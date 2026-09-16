@@ -1,5 +1,18 @@
 # EuroTour France
 
+<p align="center">
+  <a href="#english">English</a> ·
+  <a href="#中文">中文</a>
+</p>
+
+---
+
+<a id="english"></a>
+
+## English
+
+Language: **English** | [切换到中文](#中文)
+
 **A pocket-sized France survival kit for exchange students.**
 
 EuroTour France is a mobile-first travel companion for students doing an exchange in France. It is not trying to be another giant travel guide full of perfectly polished tourist plans. It is for the real exchange-student rhythm: class at 9, paperwork at 11, a cheap lunch somewhere, maybe a museum if it rains, maybe a train this weekend if the budget behaves.
@@ -129,7 +142,11 @@ tests/
 
 ---
 
-# EuroTour France 中文版
+<a id="中文"></a>
+
+## 中文
+
+语言：**中文** | [Switch to English](#english)
 
 **一个给法国交换生用的口袋旅行小助手。**
 
