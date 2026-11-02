@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793642579023,
+      "tag": "0000_petite_hellfire_club",
+      "breakpoints": true
+    }
+  ]
 }

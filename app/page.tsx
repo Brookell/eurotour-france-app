@@ -1,30 +1,62 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  countries,
+  countryName,
+  limits,
+  reviewTags,
+  spotCategories,
+  spotTags,
+  type CountryCode,
+  type ReviewTag,
+  type SharedReview,
+  type SharedSpot,
+  type SpotCategory,
+  type SpotTag,
+} from "./sharing";
 
-type Page = "home" | "search" | "saved" | "detail" | "review" | "profile";
+type Page = "home" | "search" | "saved" | "detail" | "review" | "share" | "profile";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type QuickFilter = "All" | "Free" | "Student Deal" | "Rainy Day" | "Weekend" | "Near School";
+type LoadStatus = "loading" | "ready" | "error";
 
 type Place = {
   id: string;
   name: string;
   city: string;
+  country: string;
   area: string;
-  image: string;
+  image?: string;
   tags: string[];
   price: string;
-  comments: number;
-  rating: number;
   summary: string;
   address: string;
   hours: string;
   tip: string;
+  studentDeal?: string;
+  source: "example" | "shared";
+  author?: string;
+  visitedMonth?: string;
+  createdAt?: string;
 };
 
-const places: Place[] = [
+type StoredState = {
+  onboarded: boolean;
+  lang: Lang;
+  profileName: string;
+  exchangeSchool: string;
+  exchangeCity: string;
+  interests: string[];
+  savedLists: Record<SavedListId, string[]>;
+  visited: string[];
+  myReviewIds: string[];
+};
+
+// Hand-written French places kept as examples until students share their own. Not verified.
+const seedPlaces: Omit<Place, "country" | "source">[] = [
   {
     id: "orsay",
     name: "Musée d'Orsay",
@@ -34,8 +66,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1566127444979-b3d2b654e3d7?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Student Friendly"],
     price: "Free under 26 EU",
-    comments: 142,
-    rating: 4.9,
     summary:
       "A luminous former railway station filled with Impressionist masterpieces. Go before noon on weekdays, start from the top floor, and keep two hours free for the clock view.",
     address: "1 Rue de la Légion d'Honneur, 75007 Paris",
@@ -51,8 +81,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Photo Spot", "Free"],
     price: "Free Entry",
-    comments: 98,
-    rating: 4.8,
     summary:
       "A hilly park with lake views, bridges, and one of the best sunset picnic spots in Paris. It feels local, roomy, and much less scripted than the central parks.",
     address: "1 Rue Botzaris, 75019 Paris",
@@ -68,8 +96,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1529260830199-42c24126f198?auto=format&fit=crop&w=1200&q=80",
     tags: ["History", "Hidden Gem", "Architecture"],
     price: "Self-guided",
-    comments: 64,
-    rating: 4.7,
     summary:
       "Secret passageways crossing old Lyon courtyards and staircases. Perfect for a rainy afternoon and a short weekend trip by TGV from Paris.",
     address: "Vieux Lyon, 69005 Lyon",
@@ -85,8 +111,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Weekend Trip", "Budget"],
     price: "Train + bus",
-    comments: 87,
-    rating: 4.8,
     summary:
       "Turquoise cliffs and hiking trails near Marseille. Start early, check fire-risk closures, and pack water because the best coves have few shops.",
     address: "Parc national des Calanques, Marseille",
@@ -102,8 +126,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1200&q=80",
     tags: ["Books", "Photo Spot", "Classic"],
     price: "Free to browse",
-    comments: 76,
-    rating: 4.6,
     summary:
       "A tiny English-language bookshop with old-world charm near Notre-Dame. Go early if you want quiet browsing and skip peak weekend queues.",
     address: "37 Rue de la Bûcherie, 75005 Paris",
@@ -119,8 +141,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Hidden Gem"],
     price: "Student discounts",
-    comments: 53,
-    rating: 4.5,
     summary:
       "A calm courtyard and museum complex in Marseille's oldest neighborhood. It is a good quiet reset after the port and pairs well with Le Panier cafés.",
     address: "2 Rue de la Charité, 13002 Marseille",
@@ -136,8 +156,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1565099824688-e93eb20fe622?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Classic"],
     price: "Free under 26 EU",
-    comments: 211,
-    rating: 4.8,
     summary:
       "The essential Paris museum, but best treated as a focused visit. Pick one wing, book a timed slot, and avoid trying to see everything in one afternoon.",
     address: "Rue de Rivoli, 75001 Paris",
@@ -153,8 +171,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Modern"],
     price: "Student discounts",
-    comments: 89,
-    rating: 4.6,
     summary:
       "A bold modern art center with city views from the escalators. Good for contemporary exhibitions and an easy stop before dinner in Le Marais.",
     address: "Place Georges-Pompidou, 75004 Paris",
@@ -170,8 +186,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Classic", "Budget"],
     price: "Lunch menu deals",
-    comments: 58,
-    rating: 4.5,
     summary:
       "Traditional Lyon food is filling, social, and usually best at lunch. Look for small menus and local crowds instead of picture-heavy tourist boards.",
     address: "Presqu'île, 69002 Lyon",
@@ -187,8 +201,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Science"],
     price: "Student discounts",
-    comments: 73,
-    rating: 4.6,
     summary:
       "A science and anthropology museum in a striking riverside building. It pairs well with a walk around the redeveloped Confluence district.",
     address: "86 Quai Perrache, 69002 Lyon",
@@ -204,8 +216,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Sea View"],
     price: "Student discounts",
-    comments: 101,
-    rating: 4.7,
     summary:
       "A Mediterranean culture museum connected to Fort Saint-Jean by a footbridge. The rooftop and sea-facing paths are worth visiting even on a short trip.",
     address: "1 Esplanade J4, 13002 Marseille",
@@ -221,8 +231,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1533614767277-878595e98d9b?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Hidden Gem", "Photo Spot"],
     price: "Free to wander",
-    comments: 92,
-    rating: 4.7,
     summary:
       "Narrow lanes, gelato, socca stands, and colorful facades close to the beach. It is an easy first walk when arriving in Nice.",
     address: "Vieux Nice, 06300 Nice",
@@ -238,8 +246,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Free", "Photo Spot"],
     price: "Free",
-    comments: 118,
-    rating: 4.8,
     summary:
       "A long seaside walk for sunset, running, or a cheap reset after classes. The light is strongest near golden hour.",
     address: "Promenade des Anglais, 06000 Nice",
@@ -255,8 +261,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1200&q=80",
     tags: ["History", "Photo Spot", "Hidden Gem"],
     price: "Free",
-    comments: 84,
-    rating: 4.8,
     summary:
       "Canals, half-timbered houses, and bridges that make Strasbourg feel different from the rest of France. Very walkable for a day trip.",
     address: "La Petite France, 67000 Strasbourg",
@@ -272,8 +276,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1593150345724-8a4d102c168b?auto=format&fit=crop&w=1200&q=80",
     tags: ["Architecture", "History", "Classic"],
     price: "Free entry",
-    comments: 96,
-    rating: 4.8,
     summary:
       "A dramatic Gothic cathedral at the center of Strasbourg. The surrounding streets are full of affordable bakeries and student-friendly cafés.",
     address: "Place de la Cathédrale, 67000 Strasbourg",
@@ -289,8 +291,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Food"],
     price: "Student discounts",
-    comments: 69,
-    rating: 4.5,
     summary:
       "A wine culture museum with immersive exhibits and a viewpoint over Bordeaux. Interesting even if you are more into design and culture than wine.",
     address: "134 Quai de Bacalan, 33300 Bordeaux",
@@ -306,8 +306,6 @@ const places: Place[] = [
       "https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Art", "Hidden Gem"],
     price: "Free to enter",
-    comments: 57,
-    rating: 4.6,
     summary:
       "A creative campus with street art, cafés, events, and a skate vibe. It is a good low-pressure place to hang out with friends.",
     address: "87 Quai des Queyries, 33100 Bordeaux",
@@ -316,8 +314,32 @@ const places: Place[] = [
   },
 ];
 
-const cities = ["Paris", "Lyon", "Marseille", "Nice", "Strasbourg", "Bordeaux"];
+const examplePlaces: Place[] = seedPlaces.map((place) => ({ ...place, country: "FR", source: "example" }));
+
+function sharedSpotToPlace(spot: SharedSpot): Place {
+  return {
+    id: spot.id,
+    name: spot.name,
+    city: spot.city,
+    country: spot.country,
+    area: countryName(spot.country, "en"),
+    tags: [spot.category, ...spot.tags],
+    price: spot.cost,
+    summary: spot.tip,
+    address: spot.address,
+    hours: "",
+    tip: "",
+    studentDeal: spot.studentDeal,
+    source: "shared",
+    author: spot.author,
+    visitedMonth: spot.visitedMonth,
+    createdAt: spot.createdAt,
+  };
+}
+
+const cities = ["Aix-en-Provence", "Marseille", "Paris", "Lyon", "Nice", "Strasbourg", "Bordeaux"];
 const cityCoordinates: Record<string, { lat: number; lng: number }> = {
+  "Aix-en-Provence": { lat: 43.5297, lng: 5.4474 },
   Paris: { lat: 48.8566, lng: 2.3522 },
   Lyon: { lat: 45.764, lng: 4.8357 },
   Marseille: { lat: 43.2965, lng: 5.3698 },
@@ -346,9 +368,9 @@ const copy = {
     useLocation: "Use my location",
     locating: "Locating...",
     locationUnavailable: "Could not access your location",
-    heroTitle: "Find your next French detour",
-    heroSubtitle: "Tiny cafés, rainy-day museums, cheap views, and weekend plans.",
-    weather: "22°C · Clear sky",
+    heroTitle: "Where should your next weekend be?",
+    heroSubtitle: "Places and tips shared by exchange students across Europe.",
+    heroBadge: "By exchange students",
     homeSearch: "Search museums, cafés, hidden spots...",
     weekend: "For your weekend",
     nearExchange: "Near your exchange life",
@@ -356,14 +378,20 @@ const copy = {
     popular: "Popular among students",
     curated: "Curated in France",
     searchFrance: "Search France",
-    searchPlaceholder: "Try Marseille coast, art, student deals...",
+    searchPlaceholder: "Try Prague, free museums, student deals...",
     allCities: "All",
     results: "results",
     spots: "spots",
     noResults: "No places found",
     noResultsHint: "Try another keyword, city, or category.",
-    comments: "comments",
-    exchangeComments: "exchange student comments",
+    reviewOne: "review",
+    reviewMany: "reviews",
+    noReviewsYet: "No reviews yet",
+    publicNotice: "Everyone using the app can see what you post. Please don't include personal details.",
+    beFirstReview: "Been here? Be the first to leave a tip.",
+    loadingReviews: "Loading reviews...",
+    loadFailed: "Couldn't load. Check your connection.",
+    retry: "Retry",
     whyGo: "Why students go",
     address: "Address",
     openMap: "Open map",
@@ -445,7 +473,7 @@ const copy = {
       starter: "Start your France journey by saving your first place.",
       collector: "Build a useful shortlist for museums, cafés, parks, and weekend ideas.",
       critic: "Help other exchange students with practical, honest reviews.",
-      cityHopper: "Explore beyond one city and connect places across France.",
+      cityHopper: "Explore beyond one city and connect places across Europe.",
       localGuide: "Check in often enough to become a reliable local reference.",
       curator: "Combine saves, reviews, cities, and check-ins into a well-rounded travel profile.",
     },
@@ -471,6 +499,50 @@ const copy = {
     navReviews: "Reviews",
     navProfile: "Profile",
     profileBio: "Exchange at Aix-Marseille University",
+    namePlaceholder: "e.g. Lin",
+    allCountries: "All",
+    unnamedStudent: "Exchange student",
+    you: "You",
+    photosComingSoon: "Photo upload coming soon",
+    studentDeal: "Student deal",
+    sharePlace: "Share a place",
+    sharePlaceTitle: "Share a Place",
+    shareIntro: "Tell other exchange students about somewhere you went in Europe.",
+    country: "Country",
+    city: "City",
+    cityPlaceholder: "e.g. Prague",
+    placeName: "Place name",
+    placeNamePlaceholder: "e.g. Letná Park beer garden",
+    category: "Category",
+    yourTip: "Your tip",
+    tipPlaceholder: "Why go? What should students know (when to go, how to save money, what to skip)?",
+    addressOptional: "Address or area (optional)",
+    costOptional: "Rough cost (optional)",
+    costPlaceholder: "e.g. Free, €12, €5 with student card",
+    studentDealOptional: "Student deal (optional)",
+    studentDealPlaceholder: "e.g. Free under 26 with EU residence",
+    visitedOptional: "When did you go? (optional)",
+    extraTags: "Tags",
+    nickname: "Your nickname",
+    publishSpot: "Publish place",
+    publishing: "Publishing...",
+    errorMissing: "Please fill in the required fields.",
+    errorRateLimited: "You've posted a lot in the last hour. Please try again later.",
+    errorGeneric: "Couldn't publish. Please try again.",
+    latestShared: "Latest from students",
+    noSharedYet: "No shared places yet",
+    noSharedYetHint: "Be the first: share a place you loved on a trip.",
+    examples: "Example places",
+    exampleBadge: "Example · not verified",
+    sharedBy: "Shared by",
+    visitedIn: "visited",
+    reviewTags: {
+      worthIt: "Worth it",
+      crowded: "Crowded",
+      cheap: "Cheap",
+      photos: "Good for photos",
+      weekdays: "Better weekdays",
+    },
   },
   zh: {
     exchangeCity: "交换城市",
@@ -492,9 +564,9 @@ const copy = {
     useLocation: "使用当前位置",
     locating: "定位中...",
     locationUnavailable: "无法获取你的位置",
-    heroTitle: "找到你的下一个法国小绕路",
-    heroSubtitle: "小咖啡馆、雨天博物馆、低预算风景和周末计划。",
-    weather: "22°C · 晴朗",
+    heroTitle: "下个周末去哪儿？",
+    heroSubtitle: "欧洲各地的交换生分享的地点和攻略。",
+    heroBadge: "来自交换生",
     homeSearch: "搜索博物馆、咖啡馆、小众地点...",
     weekend: "本周末推荐",
     nearExchange: "你的交换生活附近",
@@ -502,14 +574,20 @@ const copy = {
     popular: "交换生热门",
     curated: "法国精选",
     searchFrance: "搜索法国",
-    searchPlaceholder: "试试马赛海岸、艺术、学生优惠...",
+    searchPlaceholder: "试试布拉格、免费博物馆、学生优惠...",
     allCities: "全部",
     results: "搜索结果",
     spots: "个地点",
     noResults: "没有找到相关地点",
     noResultsHint: "可以换一个关键词、城市或分类试试。",
-    comments: "条评论",
-    exchangeComments: "条交换生评论",
+    reviewOne: "条点评",
+    reviewMany: "条点评",
+    noReviewsYet: "暂无点评",
+    publicNotice: "你发布的内容所有用户都能看到，请不要填写个人信息。",
+    beFirstReview: "去过这里？来写第一条点评吧。",
+    loadingReviews: "正在加载点评...",
+    loadFailed: "加载失败，请检查网络。",
+    retry: "重试",
     whyGo: "为什么值得去",
     address: "地址",
     openMap: "打开地图",
@@ -591,7 +669,7 @@ const copy = {
       starter: "收藏第一个地点，开启你的法国交换探索记录。",
       collector: "整理出一份真正有用的法国地点清单，包含博物馆、咖啡馆、公园和周末灵感。",
       critic: "用真实体验帮助其他交换生判断一个地点是否值得去。",
-      cityHopper: "不要只停留在一座城市，开始把法国不同城市串联起来。",
+      cityHopper: "不要只停留在一座城市，开始把欧洲不同城市串联起来。",
       localGuide: "持续打卡并积累现场经验，成为更可靠的本地参考。",
       curator: "同时积累收藏、评论、城市和打卡，形成完整的个人旅行档案。",
     },
@@ -617,6 +695,50 @@ const copy = {
     navReviews: "评论",
     navProfile: "我的",
     profileBio: "交换于艾克斯马赛大学",
+    namePlaceholder: "例如：小林",
+    allCountries: "全部",
+    unnamedStudent: "交换生",
+    you: "我",
+    photosComingSoon: "上传照片即将推出",
+    studentDeal: "学生优惠",
+    sharePlace: "分享地点",
+    sharePlaceTitle: "分享地点",
+    shareIntro: "把你在欧洲去过的好地方告诉其他交换生。",
+    country: "国家",
+    city: "城市",
+    cityPlaceholder: "例如：布拉格",
+    placeName: "地点名称",
+    placeNamePlaceholder: "例如：Letná 公园啤酒花园",
+    category: "分类",
+    yourTip: "你的攻略",
+    tipPlaceholder: "为什么值得去？学生需要知道什么（什么时候去、怎么省钱、哪些可以跳过）？",
+    addressOptional: "地址或区域（选填）",
+    costOptional: "大概花费（选填）",
+    costPlaceholder: "例如：免费、12 欧、学生证 5 欧",
+    studentDealOptional: "学生优惠（选填）",
+    studentDealPlaceholder: "例如：26 岁以下欧盟居民免费",
+    visitedOptional: "什么时候去的？（选填）",
+    extraTags: "标签",
+    nickname: "你的昵称",
+    publishSpot: "发布地点",
+    publishing: "发布中...",
+    errorMissing: "请填写必填项。",
+    errorRateLimited: "你一小时内发布得有点多，请稍后再试。",
+    errorGeneric: "发布失败，请重试。",
+    latestShared: "同学最新分享",
+    noSharedYet: "还没有人分享地点",
+    noSharedYetHint: "来当第一个吧：分享一个你旅行中喜欢的地方。",
+    examples: "示例地点",
+    exampleBadge: "示例 · 信息未核实",
+    sharedBy: "分享者",
+    visitedIn: "去于",
+    reviewTags: {
+      worthIt: "值得去",
+      crowded: "人很多",
+      cheap: "便宜",
+      photos: "适合拍照",
+      weekdays: "工作日更好",
+    },
   },
 } as const;
 
@@ -629,6 +751,14 @@ const filterCopy: Record<Lang, Record<string, string>> = {
     Nature: "Nature",
     "Hidden Gem": "Hidden Gem",
     "Student Friendly": "Student Friendly",
+    "City Walk": "City Walk",
+    Nightlife: "Nightlife",
+    Viewpoint: "Viewpoint",
+    Free: "Free",
+    "Rainy Day": "Rainy day",
+    "Weekend Trip": "Weekend trip",
+    "Photo Spot": "Photo spot",
+    "Book Ahead": "Book ahead",
   },
   zh: {
     All: "全部",
@@ -638,10 +768,18 @@ const filterCopy: Record<Lang, Record<string, string>> = {
     Nature: "自然",
     "Hidden Gem": "小众地点",
     "Student Friendly": "学生友好",
+    "City Walk": "城市漫步",
+    Nightlife: "夜生活",
+    Viewpoint: "观景点",
+    Free: "免费",
+    "Rainy Day": "雨天适合",
+    "Weekend Trip": "周末短途",
+    "Photo Spot": "适合拍照",
+    "Book Ahead": "需要预约",
   },
 };
 
-const searchFilters = ["All", "Art", "Food", "Museum", "Nature"];
+const searchFilters = ["All", ...spotCategories];
 const interestOptions = ["Art", "Food", "Museum", "Nature", "Hidden Gem"];
 const quickFilters: QuickFilter[] = ["All", "Free", "Student Deal", "Rainy Day", "Weekend", "Near School"];
 
@@ -709,7 +847,22 @@ const placeCopy: Record<string, Partial<Record<Lang, Partial<Place>>>> = {
 };
 
 function localizePlace(place: Place, lang: Lang): Place {
+  if (place.source === "shared") {
+    // Student-written text stays as written; only our own labels are translated.
+    return { ...place, area: countryName(place.country, lang), tags: place.tags.map((tag) => filterCopy[lang][tag] ?? tag) };
+  }
   return { ...place, ...(placeCopy[place.id]?.[lang] ?? {}) };
+}
+
+// D1 returns "YYYY-MM-DD HH:MM:SS" in UTC, which Safari can't parse without the ISO "T" and "Z".
+function formatDate(value: string, lang: Lang) {
+  const date = new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB");
+}
+
+function reviewCountLabel(count: number, lang: Lang) {
+  if (count === 0) return copy[lang].noReviewsYet;
+  return `${count} ${count === 1 ? copy[lang].reviewOne : copy[lang].reviewMany}`;
 }
 
 function nearestCity(lat: number, lng: number) {
@@ -724,7 +877,8 @@ function nearestCity(lat: number, lng: number) {
 }
 
 function googleMapsSearchUrl(place: Place) {
-  const query = encodeURIComponent(`${place.name}, ${place.address}`);
+  const location = place.address || `${place.city}, ${countryName(place.country, "en")}`;
+  const query = encodeURIComponent(`${place.name}, ${location}`);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
@@ -733,11 +887,11 @@ function isFreePlace(place: Place) {
 }
 
 function hasStudentDeal(place: Place) {
-  return `${place.price} ${place.tags.join(" ")}`.toLowerCase().includes("student");
+  return Boolean(place.studentDeal) || `${place.price} ${place.tags.join(" ")}`.toLowerCase().includes("student");
 }
 
 function isRainyDayPlace(place: Place) {
-  return place.tags.some((tag) => ["Museum", "Art", "Books", "Food"].includes(tag));
+  return place.tags.some((tag) => ["Museum", "Art", "Books", "Food", "Rainy Day"].includes(tag));
 }
 
 function isWeekendPlace(place: Place) {
@@ -781,33 +935,137 @@ function getStudentInfo(place: Place, lang: Lang) {
   };
 }
 
+const storageKey = "eurotour:v1";
+const mainBackground =
+  "min-h-screen bg-[radial-gradient(circle_at_top_left,#d6ecff,transparent_32%),linear-gradient(180deg,#eef8ff_0%,#f8fbff_48%,#eaf4ff_100%)] text-slate-900";
+
+const defaultState: StoredState = {
+  onboarded: false,
+  lang: "en",
+  profileName: "",
+  exchangeSchool: "",
+  exchangeCity: "Paris",
+  interests: [],
+  savedLists: { want: [], weekend: [], nearSchool: [], visited: [] },
+  visited: [],
+  myReviewIds: [],
+};
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function loadStoredState(): StoredState {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return defaultState;
+    const stored = JSON.parse(raw) as Partial<StoredState> | null;
+    if (!stored || typeof stored !== "object") return defaultState;
+    const savedLists = { ...defaultState.savedLists };
+    for (const listId of Object.keys(savedLists) as SavedListId[]) {
+      const list = stored.savedLists?.[listId];
+      if (isStringArray(list)) savedLists[listId] = list;
+    }
+    return {
+      onboarded: stored.onboarded === true,
+      lang: stored.lang === "zh" ? "zh" : "en",
+      profileName: typeof stored.profileName === "string" ? stored.profileName : "",
+      exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
+      exchangeCity: typeof stored.exchangeCity === "string" && cities.includes(stored.exchangeCity) ? stored.exchangeCity : defaultState.exchangeCity,
+      interests: isStringArray(stored.interests) ? stored.interests : [],
+      savedLists,
+      visited: isStringArray(stored.visited) ? stored.visited : [],
+      myReviewIds: isStringArray(stored.myReviewIds) ? stored.myReviewIds : [],
+    };
+  } catch {
+    return defaultState;
+  }
+}
+
+function saveStoredState(state: StoredState) {
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    // Storage can be full or blocked (private mode); the app keeps working in memory.
+  }
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = (await response.json().catch(() => ({}))) as T & { error?: string };
+    return response.ok ? { ok: true, data } : { ok: false, error: data.error ?? "failed" };
+  } catch {
+    return { ok: false, error: "network" };
+  }
+}
+
+const subscribeToNothing = () => () => {};
+
 export default function Home() {
+  // localStorage only exists in the browser, so render an empty shell on the server
+  // and mount the app once we are on the client.
+  const isClient = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  if (!isClient) return <main className={mainBackground} />;
+  return <App />;
+}
+
+function App() {
+  const [initial] = useState(loadStoredState);
   const [page, setPage] = useState<Page>("home");
-  const [lang, setLang] = useState<Lang>("en");
-  const [onboarded, setOnboarded] = useState(false);
+  const [lang, setLang] = useState<Lang>(initial.lang);
+  const [onboarded, setOnboarded] = useState(initial.onboarded);
   const [activeFilter, setActiveFilter] = useState("All");
   const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter>("All");
-  const [city, setCity] = useState("All");
+  const [country, setCountry] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [exchangeCity, setExchangeCity] = useState("Paris");
-  const [profileName, setProfileName] = useState("Brooke");
-  const [exchangeSchool, setExchangeSchool] = useState("Aix-Marseille University");
-  const [interests, setInterests] = useState<string[]>(["Art", "Museum"]);
-  const [selected, setSelected] = useState<Place>(places[0]);
-  const [savedLists, setSavedLists] = useState<Record<SavedListId, string[]>>({
-    want: ["orsay", "shakespeare"],
-    weekend: ["calanques"],
-    nearSchool: ["charite"],
-    visited: ["orsay"],
-  });
-  const [visited, setVisited] = useState<string[]>(["orsay"]);
+  const [exchangeCity, setExchangeCity] = useState(initial.exchangeCity);
+  const [profileName, setProfileName] = useState(initial.profileName);
+  const [exchangeSchool, setExchangeSchool] = useState(initial.exchangeSchool);
+  const [interests, setInterests] = useState<string[]>(initial.interests);
+  const [selected, setSelected] = useState<Place>(examplePlaces[0]);
+  const [savedLists, setSavedLists] = useState<Record<SavedListId, string[]>>(initial.savedLists);
+  const [visited, setVisited] = useState<string[]>(initial.visited);
+  const [myReviewIds, setMyReviewIds] = useState<string[]>(initial.myReviewIds);
+  const [sharedPlaces, setSharedPlaces] = useState<Place[]>([]);
+  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({});
+  const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
   const [reviewText, setReviewText] = useState("");
   const saved = useMemo(() => Array.from(new Set(Object.values(savedLists).flat())), [savedLists]);
+  const places = useMemo(() => [...sharedPlaces, ...examplePlaces], [sharedPlaces]);
+
+  useEffect(() => {
+    saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, interests, savedLists, visited, myReviewIds });
+  }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, interests, savedLists, visited, myReviewIds]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/spots")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { spots: SharedSpot[]; reviewCounts: Record<string, number> }) => {
+        if (cancelled) return;
+        setSharedPlaces(data.spots.map(sharedSpotToPlace));
+        setReviewCounts(data.reviewCounts);
+        setSharedStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setSharedStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const retryShared = () => {
+    setSharedStatus("loading");
+    setReloadKey((key) => key + 1);
+  };
 
   const filteredPlaces = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return places.filter((place) => {
-      const cityMatches = page === "search" && city !== "All" ? place.city === city : true;
+      const countryMatches = country === "All" || place.country === country;
       const filterMatches =
         activeFilter === "All" ||
         place.tags.some((tag) => tag.toLowerCase().includes(activeFilter.toLowerCase())) ||
@@ -821,6 +1079,9 @@ export default function Home() {
         place.address,
         place.summary,
         place.tip,
+        place.studentDeal ?? "",
+        countryName(place.country, "en"),
+        countryName(place.country, "zh"),
         ...place.tags,
         localized.name,
         localized.city,
@@ -833,9 +1094,14 @@ export default function Home() {
         .join(" ")
         .toLowerCase();
       const queryMatches = query.length === 0 || searchableText.includes(query);
-      return cityMatches && filterMatches && quickFilterMatches && queryMatches;
+      return countryMatches && filterMatches && quickFilterMatches && queryMatches;
     });
-  }, [activeFilter, activeQuickFilter, city, exchangeCity, lang, page, searchQuery]);
+  }, [activeFilter, activeQuickFilter, country, exchangeCity, lang, places, searchQuery]);
+
+  const countryOptions = useMemo(
+    () => countries.map((item) => item.code).filter((code) => places.some((place) => place.country === code)),
+    [places],
+  );
 
   const toggleSaved = (id: string, listId: SavedListId = "want") => {
     setSavedLists((current) => ({
@@ -866,8 +1132,20 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleShared = (spot: SharedSpot) => {
+    const place = sharedSpotToPlace(spot);
+    setSharedPlaces((current) => [place, ...current]);
+    openPlace(place);
+  };
+
+  const handleReviewed = (review: SharedReview) => {
+    setMyReviewIds((current) => [...current, review.id]);
+    setReviewCounts((current) => ({ ...current, [review.placeId]: (current[review.placeId] ?? 0) + 1 }));
+    setReviewText("");
+  };
+
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,#d6ecff,transparent_32%),linear-gradient(180deg,#eef8ff_0%,#f8fbff_48%,#eaf4ff_100%)] text-slate-900">
+    <main className={mainBackground}>
       <div className="mx-auto min-h-screen w-full max-w-md overflow-hidden pb-28">
         <div>
           {!onboarded && (
@@ -879,10 +1157,7 @@ export default function Home() {
               exchangeSchool={exchangeSchool}
               setExchangeSchool={setExchangeSchool}
               exchangeCity={exchangeCity}
-              setExchangeCity={(nextCity) => {
-                setExchangeCity(nextCity);
-                setCity(nextCity);
-              }}
+              setExchangeCity={setExchangeCity}
               interests={interests}
               setInterests={setInterests}
               onDone={() => setOnboarded(true)}
@@ -894,17 +1169,22 @@ export default function Home() {
               setLang={setLang}
               exchangeCity={exchangeCity}
               setExchangeCity={setExchangeCity}
-              setSearchCity={setCity}
+              sharedPlaces={sharedPlaces}
+              sharedStatus={sharedStatus}
+              onRetry={retryShared}
+              onShare={() => navigateTo("share")}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={saved}
+              reviewCounts={reviewCounts}
             />
           )}
           {onboarded && page === "search" && (
             <SearchPage
               lang={lang}
-              city={city}
-              setCity={setCity}
+              country={country}
+              setCountry={setCountry}
+              countryOptions={countryOptions}
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}
               activeFilter={activeFilter}
@@ -925,10 +1205,12 @@ export default function Home() {
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={saved}
+              reviewCounts={reviewCounts}
             />
           )}
           {onboarded && page === "detail" && (
             <DetailPage
+              key={selected.id}
               lang={lang}
               place={selected}
               saved={saved.includes(selected.id)}
@@ -945,6 +1227,18 @@ export default function Home() {
               place={selected}
               reviewText={reviewText}
               setReviewText={setReviewText}
+              profileName={profileName}
+              setProfileName={setProfileName}
+              onPublished={handleReviewed}
+              setPage={navigateTo}
+            />
+          )}
+          {onboarded && page === "share" && (
+            <SharePage
+              lang={lang}
+              profileName={profileName}
+              setProfileName={setProfileName}
+              onShared={handleShared}
               setPage={navigateTo}
             />
           )}
@@ -953,16 +1247,13 @@ export default function Home() {
               lang={lang}
               savedPlaces={places.filter((place) => saved.includes(place.id))}
               visitedPlaces={places.filter((place) => visited.includes(place.id))}
-              reviewText={reviewText}
+              reviewCount={myReviewIds.length}
               profileName={profileName}
               setProfileName={setProfileName}
               exchangeSchool={exchangeSchool}
               setExchangeSchool={setExchangeSchool}
               profileCity={exchangeCity}
-              setProfileCity={(nextCity) => {
-                setExchangeCity(nextCity);
-                setCity(nextCity);
-              }}
+              setProfileCity={setExchangeCity}
             />
           )}
         </div>
@@ -1059,7 +1350,7 @@ function OnboardingPage({
           {step === 0 && (
             <label className="block text-xs font-bold text-slate-500">
               {c.yourName}
-              <input className="profile-field mt-3 text-lg" value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+              <input className="profile-field mt-3 text-lg" placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
             </label>
           )}
           {step === 1 && (
@@ -1126,42 +1417,42 @@ function DiscoveryPage({
   setLang,
   exchangeCity,
   setExchangeCity,
-  setSearchCity,
+  sharedPlaces,
+  sharedStatus,
+  onRetry,
+  onShare,
   onOpenPlace,
   onSave,
   saved,
+  reviewCounts,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
   exchangeCity: string;
   setExchangeCity: (city: string) => void;
-  setSearchCity: (city: string) => void;
+  sharedPlaces: Place[];
+  sharedStatus: LoadStatus;
+  onRetry: () => void;
+  onShare: () => void;
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
+  reviewCounts: Record<string, number>;
 }) {
   const c = copy[lang];
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [showMoreCities, setShowMoreCities] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
-  const primaryCities = ["Paris", "Lyon", "Marseille", "Nice"];
+  const primaryCities = ["Aix-en-Provence", "Marseille", "Paris", "Lyon"];
   const moreCities = cities.filter((cityName) => !primaryCities.includes(cityName));
-  const cityPlaces = places.filter((place) => place.city === exchangeCity);
-  const weekendPlaces = [
-    ...cityPlaces.filter((place) => isWeekendPlace(place)),
-    ...places.filter((place) => place.city !== exchangeCity && isWeekendPlace(place)),
-    ...cityPlaces,
-  ].filter((place, index, list) => list.findIndex((item) => item.id === place.id) === index);
-  const localLifePlaces = [
-    ...cityPlaces.filter((place) => isFreePlace(place) || hasStudentDeal(place) || place.tags.includes("Food")),
-    ...cityPlaces,
-    ...places.filter((place) => place.city !== exchangeCity && (isFreePlace(place) || hasStudentDeal(place))),
+  const featuredExamples = [
+    ...examplePlaces.filter((place) => isWeekendPlace(place)),
+    ...examplePlaces,
   ].filter((place, index, list) => list.findIndex((item) => item.id === place.id) === index);
 
   const selectExchangeCity = (cityName: string) => {
     setExchangeCity(cityName);
-    setSearchCity(cityName);
     setCityPickerOpen(false);
     setShowMoreCities(false);
     setLocationError(false);
@@ -1250,48 +1541,67 @@ function DiscoveryPage({
       <section className="relative overflow-hidden rounded-[2rem] border border-white/40 bg-gradient-to-br from-sky-400 via-sky-300 to-cyan-200 p-5 text-white shadow-sky">
         <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-white/20 blur-2xl" />
         <div className="absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-cyan-100/30 blur-2xl" />
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/25 px-3 py-1 text-xs font-bold backdrop-blur">
-              <Icon name="wb_sunny" filled /> {c.weather}
-            </div>
-            <h1 className="text-xl font-bold leading-tight">{c.heroTitle}</h1>
-            <p className="text-sm text-sky-50">{c.heroSubtitle}</p>
+        <div className="relative space-y-3">
+          <div className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/25 px-3 py-1 text-xs font-bold backdrop-blur">
+            <Icon name="diversity_3" filled /> {c.heroBadge}
           </div>
-          <div className="relative h-20 w-20 shrink-0">
-            <span className="absolute right-2 top-1 grid h-10 w-10 place-items-center rounded-full bg-amber-300 text-white shadow-[0_0_18px_rgba(251,191,36,.75)]">
-              <Icon name="wb_sunny" filled />
-            </span>
-            <span className="absolute bottom-2 left-1 grid h-12 w-16 place-items-center rounded-3xl bg-white/90 text-sky-400 shadow-soft">
-              <Icon name="cloud" />
-            </span>
-          </div>
+          <h1 className="text-xl font-bold leading-tight">{c.heroTitle}</h1>
+          <p className="text-sm text-sky-50">{c.heroSubtitle}</p>
+          <button
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-sky-600 shadow-soft transition active:scale-95"
+            onClick={onShare}
+          >
+            <Icon name="add_location_alt" /> {c.sharePlace}
+          </button>
         </div>
       </section>
 
-      <SectionHeader title={c.weekend} icon="backpack" action={c.seeAll} />
-      <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 no-scrollbar">
-        {weekendPlaces.slice(0, 4).map((place) => (
-          <WidePlaceCard
-            key={place.id}
-            place={localizePlace(place, lang)}
-            saved={saved.includes(place.id)}
-            onOpen={() => onOpenPlace(place)}
-            onSave={() => onSave(place.id)}
-            commentLabel={c.comments}
-          />
-        ))}
-      </div>
+      <SectionHeader title={c.latestShared} icon="diversity_3" />
+      {sharedStatus === "loading" ? (
+        <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
+      ) : sharedStatus === "error" ? (
+        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-6 text-center shadow-soft">
+          <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
+          <button className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue" onClick={onRetry}>
+            {c.retry}
+          </button>
+        </section>
+      ) : sharedPlaces.length === 0 ? (
+        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
+            <Icon name="add_location_alt" />
+          </span>
+          <h2 className="mt-4 text-lg font-bold">{c.noSharedYet}</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">{c.noSharedYetHint}</p>
+          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={onShare}>
+            {c.sharePlace}
+          </button>
+        </section>
+      ) : (
+        <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 no-scrollbar">
+          {sharedPlaces.slice(0, 8).map((place) => (
+            <WidePlaceCard
+              key={place.id}
+              place={localizePlace(place, lang)}
+              saved={saved.includes(place.id)}
+              onOpen={() => onOpenPlace(place)}
+              onSave={() => onSave(place.id)}
+              reviewLabel={reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
+            />
+          ))}
+        </div>
+      )}
 
-      <SectionHeader title={c.nearExchange} icon="school" badge={exchangeCity} />
+      <SectionHeader title={c.examples} icon="backpack" badge={c.exampleBadge} />
       <div className="grid grid-cols-2 gap-3">
-        {localLifePlaces.slice(0, 4).map((place) => (
+        {featuredExamples.slice(0, 4).map((place) => (
           <SmallPlaceCard
             key={place.id}
             place={localizePlace(place, lang)}
             saved={saved.includes(place.id)}
             onOpen={() => onOpenPlace(place)}
             onSave={() => onSave(place.id)}
+            reviewLabel={reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
           />
         ))}
       </div>
@@ -1301,8 +1611,9 @@ function DiscoveryPage({
 
 function SearchPage({
   lang,
-  city,
-  setCity,
+  country,
+  setCountry,
+  countryOptions,
   searchQuery,
   setSearchQuery,
   activeFilter,
@@ -1315,8 +1626,9 @@ function SearchPage({
   saved,
 }: {
   lang: Lang;
-  city: string;
-  setCity: (city: string) => void;
+  country: string;
+  setCountry: (country: string) => void;
+  countryOptions: string[];
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   activeFilter: string;
@@ -1329,11 +1641,11 @@ function SearchPage({
   saved: string[];
 }) {
   const c = copy[lang];
-  const cityOptions = ["All", ...cities];
-  const [expandedCities, setExpandedCities] = useState(false);
+  const allCountryOptions = ["All", ...countryOptions];
+  const [expandedCountries, setExpandedCountries] = useState(false);
   const [expandedFilters, setExpandedFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const visibleCities = expandedCities ? cityOptions : cityOptions.slice(0, 2);
+  const visibleCountries = expandedCountries ? allCountryOptions : allCountryOptions.slice(0, 2);
   const visibleFilters = expandedFilters ? searchFilters : searchFilters.slice(0, 2);
   useEffect(() => {
     const startTimer = window.setTimeout(() => setIsLoading(true), 0);
@@ -1342,7 +1654,7 @@ function SearchPage({
       window.clearTimeout(startTimer);
       window.clearTimeout(endTimer);
     };
-  }, [searchQuery, city, activeFilter, activeQuickFilter]);
+  }, [searchQuery, country, activeFilter, activeQuickFilter]);
   return (
     <div className="space-y-5 px-5 pt-5">
       <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
@@ -1359,21 +1671,23 @@ function SearchPage({
       </div>
       <section className="rounded-[1.35rem] border border-white/70 bg-white/70 p-2 shadow-soft backdrop-blur">
         <div className="grid grid-cols-3 gap-1.5">
-          {visibleCities.map((item) => (
+          {visibleCountries.map((item) => (
             <button
               key={item}
-              className={`rounded-full px-2.5 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${city === item ? "bg-sky-100 text-sky-700 shadow-soft" : "bg-white/75 text-slate-600 hover:bg-sky-50"}`}
-              onClick={() => setCity(item)}
+              className={`truncate rounded-full px-2.5 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${country === item ? "bg-sky-100 text-sky-700 shadow-soft" : "bg-white/75 text-slate-600 hover:bg-sky-50"}`}
+              onClick={() => setCountry(item)}
             >
-              {item === "All" ? c.allCities : item}
+              {item === "All" ? c.allCountries : countryName(item, lang)}
             </button>
           ))}
-          <button
-            className="flex items-center justify-center gap-0.5 rounded-full bg-white/75 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition duration-300 active:scale-95 hover:bg-sky-50"
-            onClick={() => setExpandedCities((expanded) => !expanded)}
-          >
-            {c.moreCities} <Icon name={expandedCities ? "expand_less" : "expand_more"} />
-          </button>
+          {allCountryOptions.length > 2 && (
+            <button
+              className="flex items-center justify-center gap-0.5 rounded-full bg-white/75 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition duration-300 active:scale-95 hover:bg-sky-50"
+              onClick={() => setExpandedCountries((expanded) => !expanded)}
+            >
+              {c.moreCities} <Icon name={expandedCountries ? "expand_less" : "expand_more"} />
+            </button>
+          )}
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {visibleFilters.map((filter) => (
@@ -1396,7 +1710,7 @@ function SearchPage({
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/80 p-4 shadow-soft backdrop-blur">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{city === "All" ? c.allCities : city} {c.results}</h2>
+          <h2 className="text-lg font-bold">{country === "All" ? c.allCountries : countryName(country, lang)} {c.results}</h2>
           <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-600">{places.length} {c.spots}</span>
         </div>
         {isLoading ? (
@@ -1416,9 +1730,10 @@ function SearchPage({
                 if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
               }}
             >
-              <img alt="" className="h-24 w-24 rounded-2xl object-cover" src={place.image} />
+              <PlaceImage place={place} className="h-24 w-24 rounded-2xl object-cover" />
               <span className="min-w-0 flex-1 py-1">
                 <span className="block truncate text-base font-bold">{localizePlace(place, lang).name}</span>
+                <span className="block truncate text-xs font-semibold text-slate-400">{place.city} · {localizePlace(place, lang).area}</span>
                 <span className="mt-1 line-clamp-2 text-sm text-slate-500">{localizePlace(place, lang).summary}</span>
                 <span className="mt-2 flex items-center justify-between">
                   <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{localizePlace(place, lang).tags[0]}</span>
@@ -1465,6 +1780,26 @@ function DetailPage({
   const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
   const studentInfo = getStudentInfo(place, lang);
+  const isExample = place.source === "example";
+  const [reviews, setReviews] = useState<SharedReview[]>([]);
+  const [reviewsStatus, setReviewsStatus] = useState<LoadStatus>("loading");
+  const [reviewsKey, setReviewsKey] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/reviews?placeId=${encodeURIComponent(place.id)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { reviews: SharedReview[] }) => {
+        if (cancelled) return;
+        setReviews(data.reviews);
+        setReviewsStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setReviewsStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [place.id, reviewsKey]);
   const listActions: { id: SavedListId; label: string; icon: string }[] = [
     { id: "want", label: c.wantToGo, icon: "favorite" },
     { id: "weekend", label: c.weekendPlan, icon: "weekend" },
@@ -1473,7 +1808,7 @@ function DetailPage({
   return (
     <div className="pb-6">
       <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
-        <img alt="" className="h-full w-full object-cover" src={displayPlace.image} />
+        <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-transparent to-slate-950/75" />
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
           <button className="glass-icon" onClick={() => setPage("home")} aria-label="Back home">
@@ -1497,14 +1832,25 @@ function DetailPage({
             ))}
           </div>
           <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
-          <p className="mt-2 text-sm text-sky-50">{displayPlace.city} · {displayPlace.area} · {displayPlace.comments} {c.exchangeComments}</p>
+          <p className="mt-2 text-sm text-sky-50">{displayPlace.city} · {displayPlace.area}{reviewsStatus === "ready" ? ` · ${reviewCountLabel(reviews.length, lang)}` : ""}</p>
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
+        {isExample ? (
+          <p className="flex items-center gap-1.5 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-700">
+            <Icon name="info" /> {c.exampleBadge}
+          </p>
+        ) : (
+          <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
+            <Icon name="person" /> {c.sharedBy} {place.author}
+            {place.createdAt ? ` · ${formatDate(place.createdAt, lang)}` : ""}
+            {place.visitedMonth ? ` · ${c.visitedIn} ${place.visitedMonth}` : ""}
+          </p>
+        )}
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
           <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
-          <p className="text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
-          <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-700">{displayPlace.tip}</p>
+          <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
+          {displayPlace.tip && <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-700">{displayPlace.tip}</p>}
         </section>
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
           <div className="flex items-center gap-3">
@@ -1545,28 +1891,57 @@ function DetailPage({
           <InfoRow
             icon="pin_drop"
             title={c.address}
-            value={displayPlace.address}
+            value={displayPlace.address || `${displayPlace.city}, ${displayPlace.area}`}
             action={c.openMap}
             actionHref={googleMapsSearchUrl(place)}
           />
-          <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />
-          <InfoRow icon="confirmation_number" title={c.budget} value={displayPlace.price} />
+          {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
+          {displayPlace.price && <InfoRow icon="confirmation_number" title={c.budget} value={displayPlace.price} />}
+          {displayPlace.studentDeal && <InfoRow icon="school" title={c.studentDeal} value={displayPlace.studentDeal} />}
         </section>
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-          <SectionHeader title={c.studentInfo} icon="school" />
-          <div className="mt-4 grid gap-2">
-            <MiniInfo icon="payments" title={c.estimatedCost} value={studentInfo.cost} />
-            <MiniInfo icon="hourglass_top" title={c.stayTime} value={studentInfo.duration} />
-            <MiniInfo icon="wb_twilight" title={c.bestTime} value={studentInfo.bestTime} />
-            <MiniInfo icon="event_available" title={c.bookingTip} value={studentInfo.booking} />
-            <MiniInfo icon="directions_transit" title={c.transportTip} value={studentInfo.transport} />
+        {isExample && (
+          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+            <SectionHeader title={c.studentInfo} icon="school" />
+            <div className="mt-4 grid gap-2">
+              <MiniInfo icon="payments" title={c.estimatedCost} value={studentInfo.cost} />
+              <MiniInfo icon="hourglass_top" title={c.stayTime} value={studentInfo.duration} />
+              <MiniInfo icon="wb_twilight" title={c.bestTime} value={studentInfo.bestTime} />
+              <MiniInfo icon="event_available" title={c.bookingTip} value={studentInfo.booking} />
+              <MiniInfo icon="directions_transit" title={c.transportTip} value={studentInfo.transport} />
+            </div>
+          </section>
+        )}
+        <SectionHeader title={c.notes} icon="chat_bubble" />
+        {reviewsStatus === "loading" ? (
+          <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
+        ) : reviewsStatus === "error" ? (
+          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
+            <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
+            <button
+              className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
+              onClick={() => {
+                setReviewsStatus("loading");
+                setReviewsKey((key) => key + 1);
+              }}
+            >
+              {c.retry}
+            </button>
+          </section>
+        ) : reviews.length === 0 ? (
+          <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
+        ) : (
+          <div className="space-y-3">
+            {reviews.map((review) => (
+              <Comment
+                key={review.id}
+                name={review.author}
+                school={formatDate(review.createdAt, lang)}
+                text={review.text}
+                tags={review.tags.map((tag) => c.reviewTags[tag])}
+              />
+            ))}
           </div>
-        </section>
-        <SectionHeader title={c.notes} icon="chat_bubble" action={c.latest} />
-        <div className="space-y-3">
-          <Comment name="Xiao Wang" school={lang === "zh" ? "交换于巴黎政治学院" : "Exchange at Sciences Po"} text={lang === "zh" ? "建议先直接去顶层。大钟窗景很漂亮，午饭前展厅也会安静很多。" : "Go straight to the top floor first. The clock window is beautiful and the rooms feel quieter before lunch."} />
-          <Comment name="Julie" school={lang === "zh" ? "交换于艾克斯马赛大学" : "Exchange at Aix-Marseille"} text={lang === "zh" ? "值得去，但一定要提前订。学生优惠能明显减轻预算压力。" : "Worth it, but book ahead. The student discount is the difference between a casual visit and overthinking the budget."} />
-        </div>
+        )}
         <button
           className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
           onClick={() => setPage("review")}
@@ -1585,6 +1960,7 @@ function SavedPage({
   onOpenPlace,
   onSave,
   saved,
+  reviewCounts,
 }: {
   lang: Lang;
   savedLists: Record<SavedListId, string[]>;
@@ -1592,6 +1968,7 @@ function SavedPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string, listId?: SavedListId) => void;
   saved: string[];
+  reviewCounts: Record<string, number>;
 }) {
   const c = copy[lang];
   const [activeList, setActiveList] = useState<SavedListId | "all">("all");
@@ -1649,7 +2026,7 @@ function SavedPage({
                   if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
                 }}
               >
-                <img alt="" className="h-28 w-28 rounded-[1.35rem] object-cover" src={place.image} />
+                <PlaceImage place={place} className="h-28 w-28 rounded-[1.35rem] object-cover" />
                 <div className="min-w-0 flex-1 py-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -1670,8 +2047,8 @@ function SavedPage({
                   <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{displayPlace.tags[0]}</span>
-                    <span className="flex items-center gap-1 text-xs font-bold text-amber-500">
-                      <Icon name="star" filled /> {displayPlace.rating}
+                    <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
+                      <Icon name="rate_review" /> {reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
                     </span>
                   </div>
                 </div>
@@ -1684,29 +2061,63 @@ function SavedPage({
   );
 }
 
+function publishErrorMessage(error: string, lang: Lang) {
+  const c = copy[lang];
+  if (error === "rate_limited") return c.errorRateLimited;
+  if (["missing", "country", "category", "placeId"].includes(error)) return c.errorMissing;
+  return c.errorGeneric;
+}
+
 function ReviewPage({
   lang,
   place,
   reviewText,
   setReviewText,
+  profileName,
+  setProfileName,
+  onPublished,
   setPage,
 }: {
   lang: Lang;
   place: Place;
   reviewText: string;
   setReviewText: (value: string) => void;
+  profileName: string;
+  setProfileName: (value: string) => void;
+  onPublished: (review: SharedReview) => void;
   setPage: (page: Page) => void;
 }) {
   const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
-  const chips = lang === "zh"
-    ? ["值得去", "人很多", "便宜", "适合拍照", "工作日更好"]
-    : ["Worth it", "Crowded", "Cheap", "Good for photos", "Better weekdays"];
+  const [selectedTags, setSelectedTags] = useState<ReviewTag[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const canPublish = reviewText.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
+  const toggleTag = (tag: ReviewTag) => {
+    setSelectedTags((current) => (current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]));
+  };
+  const publish = async () => {
+    setSubmitting(true);
+    setError("");
+    const result = await postJson<{ review: SharedReview }>("/api/reviews", {
+      placeId: place.id,
+      text: reviewText,
+      tags: selectedTags,
+      author: profileName,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(publishErrorMessage(result.error, lang));
+      return;
+    }
+    onPublished(result.data.review);
+    setPage("detail");
+  };
   return (
     <div className="space-y-5 px-5 pt-5">
       <BackHeader title={c.writeReviewTitle} onBack={() => setPage("detail")} />
       <section className="flex gap-3 rounded-[2rem] border border-white/70 bg-white/85 p-3 shadow-soft">
-        <img alt="" className="h-20 w-20 rounded-3xl object-cover" src={displayPlace.image} />
+        <PlaceImage place={displayPlace} className="h-20 w-20 shrink-0 rounded-3xl object-cover" />
         <div className="min-w-0 py-1">
           <h1 className="truncate text-lg font-bold">{displayPlace.name}</h1>
           <p className="text-sm text-slate-500">{displayPlace.city} · {displayPlace.area}</p>
@@ -1720,34 +2131,230 @@ function ReviewPage({
         <textarea
           id="review"
           className="mt-3 min-h-40 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm outline-none focus:border-sky-300"
-          maxLength={2000}
+          maxLength={limits.review}
           placeholder={c.reviewPlaceholder}
           value={reviewText}
           onChange={(event) => setReviewText(event.target.value)}
         />
-        <div className="mt-2 text-right text-xs font-semibold text-slate-400">{reviewText.length}/2000</div>
+        <div className="mt-2 text-right text-xs font-semibold text-slate-400">{reviewText.length}/{limits.review}</div>
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <h2 className="text-sm font-bold text-slate-700">{c.addTags}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <button key={chip} className="rounded-full border border-sky-100 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700">
-              {chip}
-            </button>
-          ))}
+          {reviewTags.map((tag) => {
+            const active = selectedTags.includes(tag);
+            return (
+              <button
+                key={tag}
+                className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold transition active:scale-95 ${active ? "border-sky-500 bg-sky-500 text-white shadow-blue" : "border-sky-100 bg-sky-50 text-sky-700"}`}
+                onClick={() => toggleTag(tag)}
+                aria-pressed={active}
+              >
+                {active && <Icon name="check" />}
+                {c.reviewTags[tag]}
+              </button>
+            );
+          })}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <UploadTile />
-          <UploadTile />
-          <UploadTile />
+        <div className="mt-4 flex items-center gap-2 rounded-3xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3 text-xs font-bold text-slate-400">
+          <Icon name="add_photo_alternate" /> {c.photosComingSoon}
         </div>
       </section>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <label className="block text-xs font-bold text-slate-500">
+          {c.nickname} *
+          <input
+            className="profile-field"
+            maxLength={limits.nickname}
+            placeholder={c.namePlaceholder}
+            value={profileName}
+            onChange={(event) => setProfileName(event.target.value)}
+          />
+        </label>
+      </section>
+      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
+      {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={reviewText.trim().length < 5}
-        onClick={() => setPage("detail")}
+        disabled={!canPublish}
+        onClick={publish}
       >
-        {c.publish}
+        {submitting ? c.publishing : c.publish}
+      </button>
+    </div>
+  );
+}
+
+function SharePage({
+  lang,
+  profileName,
+  setProfileName,
+  onShared,
+  setPage,
+}: {
+  lang: Lang;
+  profileName: string;
+  setProfileName: (value: string) => void;
+  onShared: (spot: SharedSpot) => void;
+  setPage: (page: Page) => void;
+}) {
+  const c = copy[lang];
+  const [countryCode, setCountryCode] = useState<CountryCode>("FR");
+  const [city, setCity] = useState("");
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<SpotCategory | "">("");
+  const [tip, setTip] = useState("");
+  const [address, setAddress] = useState("");
+  const [cost, setCost] = useState("");
+  const [studentDeal, setStudentDeal] = useState("");
+  const [visitedMonth, setVisitedMonth] = useState("");
+  const [tags, setTags] = useState<SpotTag[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const sortedCountries = [...countries].sort((a, b) => a[lang].localeCompare(b[lang], lang === "zh" ? "zh-CN" : "en"));
+  const canPublish =
+    city.trim().length > 0 &&
+    name.trim().length > 0 &&
+    category !== "" &&
+    tip.trim().length >= limits.tipMin &&
+    profileName.trim().length > 0 &&
+    !submitting;
+
+  const toggleTag = (tag: SpotTag) => {
+    setTags((current) => (current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]));
+  };
+
+  const publish = async () => {
+    setSubmitting(true);
+    setError("");
+    const result = await postJson<{ spot: SharedSpot }>("/api/spots", {
+      country: countryCode,
+      city,
+      name,
+      category,
+      tip,
+      address,
+      cost,
+      studentDeal,
+      visitedMonth,
+      tags,
+      author: profileName,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(publishErrorMessage(result.error, lang));
+      return;
+    }
+    onShared(result.data.spot);
+  };
+
+  return (
+    <div className="space-y-5 px-5 pt-5">
+      <BackHeader title={c.sharePlaceTitle} onBack={() => setPage("home")} />
+      <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
+      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <label className="block text-xs font-bold text-slate-500">
+          {c.country} *
+          <select className="profile-field" value={countryCode} onChange={(event) => setCountryCode(event.target.value as CountryCode)}>
+            {sortedCountries.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item[lang]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.city} *
+          <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.placeName} *
+          <input className="profile-field" maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <div>
+          <p className="text-xs font-bold text-slate-500">{c.category} *</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {spotCategories.map((item) => (
+              <button
+                key={item}
+                className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${category === item ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50 text-sky-700"}`}
+                onClick={() => setCategory(item)}
+                aria-pressed={category === item}
+              >
+                {filterCopy[lang][item]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.yourTip} *
+          <textarea
+            className="mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300"
+            maxLength={limits.tip}
+            placeholder={c.tipPlaceholder}
+            value={tip}
+            onChange={(event) => setTip(event.target.value)}
+          />
+          <span className="mt-1 block text-right font-semibold text-slate-400">{tip.length}/{limits.tip}</span>
+        </label>
+      </section>
+      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <label className="block text-xs font-bold text-slate-500">
+          {c.addressOptional}
+          <input className="profile-field" maxLength={limits.address} value={address} onChange={(event) => setAddress(event.target.value)} />
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.costOptional}
+          <input className="profile-field" maxLength={limits.cost} placeholder={c.costPlaceholder} value={cost} onChange={(event) => setCost(event.target.value)} />
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.studentDealOptional}
+          <input className="profile-field" maxLength={limits.studentDeal} placeholder={c.studentDealPlaceholder} value={studentDeal} onChange={(event) => setStudentDeal(event.target.value)} />
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.visitedOptional}
+          <input className="profile-field" type="month" value={visitedMonth} onChange={(event) => setVisitedMonth(event.target.value)} />
+        </label>
+        <div>
+          <p className="text-xs font-bold text-slate-500">{c.extraTags}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {spotTags.map((tag) => {
+              const active = tags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold transition active:scale-95 ${active ? "border-sky-500 bg-sky-500 text-white shadow-blue" : "border-sky-100 bg-sky-50 text-sky-700"}`}
+                  onClick={() => toggleTag(tag)}
+                  aria-pressed={active}
+                >
+                  {active && <Icon name="check" />}
+                  {filterCopy[lang][tag]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <label className="block text-xs font-bold text-slate-500">
+          {c.nickname} *
+          <input
+            className="profile-field"
+            maxLength={limits.nickname}
+            placeholder={c.namePlaceholder}
+            value={profileName}
+            onChange={(event) => setProfileName(event.target.value)}
+          />
+        </label>
+      </section>
+      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
+      {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
+      <button
+        className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
+        disabled={!canPublish}
+        onClick={publish}
+      >
+        {submitting ? c.publishing : c.publishSpot}
       </button>
     </div>
   );
@@ -1757,7 +2364,7 @@ function ProfilePage({
   lang,
   savedPlaces,
   visitedPlaces,
-  reviewText,
+  reviewCount,
   profileName,
   setProfileName,
   exchangeSchool,
@@ -1768,7 +2375,7 @@ function ProfilePage({
   lang: Lang;
   savedPlaces: Place[];
   visitedPlaces: Place[];
-  reviewText: string;
+  reviewCount: number;
   profileName: string;
   setProfileName: (value: string) => void;
   exchangeSchool: string;
@@ -1780,9 +2387,8 @@ function ProfilePage({
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
-  const reviewCount = 12 + (reviewText.trim().length >= 5 ? 1 : 0);
   const checkInCount = visitedPlaces.length;
-  const cityCount = Math.max(1, new Set([profileCity, ...savedPlaces.map((place) => place.city), ...visitedPlaces.map((place) => place.city)]).size);
+  const cityCount = new Set([...savedPlaces.map((place) => place.city), ...visitedPlaces.map((place) => place.city)]).size;
   const travelScore = savedPlaces.length * 12 + reviewCount * 8 + checkInCount * 10 + cityCount * 14;
   const levelProgress = Math.min(100, Math.round((travelScore / 260) * 100));
   const currentTitle = travelScore >= 220 ? c.titles.localGuide : travelScore >= 150 ? c.titles.cityHopper : c.titles.starter;
@@ -1798,7 +2404,7 @@ function ProfilePage({
   const activeAchievement = achievements.find((achievement) => achievement.id === selectedAchievement);
   const quests = [
     { title: c.quests.saveTwo, done: Math.min(2, savedPlaces.length), total: 2, icon: "bookmark_add" },
-    { title: c.quests.reviewOne, done: reviewText.trim().length >= 5 ? 1 : 0, total: 1, icon: "edit_note" },
+    { title: c.quests.reviewOne, done: Math.min(1, reviewCount), total: 1, icon: "edit_note" },
     { title: c.quests.checkOne, done: Math.min(1, checkInCount), total: 1, icon: "where_to_vote" },
   ];
   const initials = profileName
@@ -1824,7 +2430,7 @@ function ProfilePage({
             <input className="sr-only" type="file" accept="image/*" onChange={(event) => uploadAvatar(event.target.files?.[0])} />
           </label>
           <div className="mt-3 flex items-center justify-center gap-2">
-            <h1 className="text-2xl font-bold">{profileName}</h1>
+            <h1 className="text-2xl font-bold">{profileName.trim() || c.unnamedStudent}</h1>
             <button className="grid h-8 w-8 place-items-center rounded-full bg-sky-50 text-sky-600" onClick={() => setProfileEditorOpen((open) => !open)} aria-label={c.editProfile}>
               <Icon name="edit" />
             </button>
@@ -1837,7 +2443,7 @@ function ProfilePage({
             <div className="picker-popover mt-4 space-y-3 rounded-[1.5rem] bg-white/85 p-4 text-left shadow-soft">
               <label className="block text-xs font-bold text-slate-500">
                 {c.displayName}
-                <input className="profile-field" value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+                <input className="profile-field" placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
               </label>
               <label className="block text-xs font-bold text-slate-500">
                 {c.exchangeSchool}
@@ -1999,7 +2605,7 @@ function SectionHeader({ title, icon, action, badge }: { title: string; icon?: s
   );
 }
 
-function WidePlaceCard({ place, saved, onOpen, onSave, commentLabel }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void; commentLabel: string }) {
+function WidePlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void; reviewLabel: string }) {
   return (
     <article className="min-w-[270px] snap-start overflow-hidden rounded-[2rem] border border-sky-100/70 bg-white shadow-soft">
       <div
@@ -2012,11 +2618,8 @@ function WidePlaceCard({ place, saved, onOpen, onSave, commentLabel }: { place: 
         }}
       >
         <div className="relative h-44 overflow-hidden">
-          <img alt="" className="h-full w-full object-cover" src={place.image} />
+          <PlaceImage place={place} className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 to-transparent" />
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-1 text-xs font-bold">
-            <Icon name="star" filled /> {place.rating} ({place.comments})
-          </span>
           <button
             aria-label="Save place"
             className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 ${saved ? "text-rose-500" : "text-slate-400"}`}
@@ -2034,7 +2637,7 @@ function WidePlaceCard({ place, saved, onOpen, onSave, commentLabel }: { place: 
           <p className="mt-1 text-sm text-slate-500">{place.city} · {place.area}</p>
           <div className="mt-3 flex items-center justify-between">
             <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{place.tags[0]}</span>
-            <span className="text-xs font-bold text-sky-700">{place.comments} {commentLabel}</span>
+            <span className="text-xs font-bold text-slate-400">{reviewLabel}</span>
           </div>
         </div>
       </div>
@@ -2042,7 +2645,7 @@ function WidePlaceCard({ place, saved, onOpen, onSave, commentLabel }: { place: 
   );
 }
 
-function SmallPlaceCard({ place, saved, onOpen, onSave }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void }) {
+function SmallPlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void; reviewLabel: string }) {
   return (
     <div
       className="cursor-pointer rounded-[1.7rem] border border-sky-100/70 bg-white p-2 text-left shadow-soft"
@@ -2054,7 +2657,7 @@ function SmallPlaceCard({ place, saved, onOpen, onSave }: { place: Place; saved:
       }}
     >
       <div className="relative h-32 overflow-hidden rounded-[1.3rem]">
-        <img alt="" className="h-full w-full object-cover" src={place.image} />
+        <PlaceImage place={place} className="h-full w-full object-cover" />
         <button
           aria-label="Save"
           className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${saved ? "text-rose-500" : "text-slate-400"}`}
@@ -2068,8 +2671,8 @@ function SmallPlaceCard({ place, saved, onOpen, onSave }: { place: Place; saved:
       </div>
       <h3 className="mt-3 truncate font-bold">{place.name}</h3>
       <p className="text-xs text-slate-500">{place.city}</p>
-      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-amber-500">
-        <Icon name="star" filled /> {place.rating} · {place.comments}
+      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-400">
+        <Icon name="rate_review" /> {reviewLabel}
       </p>
     </div>
   );
@@ -2077,7 +2680,7 @@ function SmallPlaceCard({ place, saved, onOpen, onSave }: { place: Place; saved:
 
 function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (page: Page) => void }) {
   const c = copy[lang];
-  const navPage = page === "detail" || page === "review" ? "saved" : page;
+  const navPage = page === "detail" || page === "review" ? "saved" : page === "share" ? "home" : page;
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
     { page: "search", icon: "travel_explore", label: c.navSearch },
@@ -2168,7 +2771,7 @@ function MiniInfo({ icon, title, value }: { icon: string; title: string; value: 
   );
 }
 
-function Comment({ name, school, text }: { name: string; school: string; text: string }) {
+function Comment({ name, school, text, tags = [] }: { name: string; school: string; text: string; tags?: string[] }) {
   return (
     <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex gap-3">
@@ -2178,16 +2781,39 @@ function Comment({ name, school, text }: { name: string; school: string; text: s
           <p className="text-xs font-semibold text-slate-400">{school}</p>
         </div>
       </div>
-      <p className="mt-3 text-sm leading-6 text-slate-600">{text}</p>
+      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
+      {tags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span key={tag} className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">{tag}</span>
+          ))}
+        </div>
+      )}
     </article>
   );
 }
 
-function UploadTile() {
+const categoryArt: Record<string, { icon: string; gradient: string }> = {
+  Museum: { icon: "museum", gradient: "from-indigo-300 to-sky-200" },
+  Art: { icon: "palette", gradient: "from-fuchsia-300 to-rose-200" },
+  Food: { icon: "restaurant", gradient: "from-amber-300 to-orange-200" },
+  Nature: { icon: "forest", gradient: "from-emerald-300 to-teal-200" },
+  "Hidden Gem": { icon: "diamond", gradient: "from-violet-300 to-sky-200" },
+  "City Walk": { icon: "directions_walk", gradient: "from-sky-300 to-cyan-200" },
+  Nightlife: { icon: "nightlife", gradient: "from-slate-500 to-indigo-300" },
+  Viewpoint: { icon: "landscape", gradient: "from-cyan-300 to-blue-200" },
+};
+
+// Shared spots have no photos yet, so they get a colored tile based on their category.
+function PlaceImage({ place, className }: { place: Place; className: string }) {
+  if (place.image) return <img alt="" className={className} src={place.image} />;
+  const art = categoryArt[place.source === "shared" ? (spotCategories.find((category) => place.tags.includes(filterCopy.en[category]) || place.tags.includes(filterCopy.zh[category])) ?? "") : ""] ?? categoryArt["City Walk"];
   return (
-    <button className="grid aspect-square place-items-center rounded-3xl border border-dashed border-sky-200 bg-sky-50 text-sky-500">
-      <Icon name="add_photo_alternate" />
-    </button>
+    <div className={`${className} grid place-items-center bg-gradient-to-br ${art.gradient} text-white`} aria-hidden="true">
+      <span className="material-symbols-outlined opacity-90" style={{ fontSize: "3rem", fontVariationSettings: "'FILL' 1" }}>
+        {art.icon}
+      </span>
+    </div>
   );
 }
 
