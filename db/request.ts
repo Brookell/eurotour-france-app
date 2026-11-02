@@ -1,5 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import { isRating, ratingAspects, type AspectRatings, type RatingAspect } from "../app/sharing";
 import { getDb } from ".";
 import { ensureLocalSchema } from "./ensure-schema";
 
@@ -48,4 +49,16 @@ export function routeError(error: unknown) {
 
 export function cleanLine(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+export function parseAspects(value: string): AspectRatings {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([key, score]) => ratingAspects.includes(key as RatingAspect) && isRating(score)),
+    ) as AspectRatings;
+  } catch {
+    return {};
+  }
 }

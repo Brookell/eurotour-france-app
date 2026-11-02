@@ -3,21 +3,28 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
+  aspectsForCategory,
   countries,
   countryName,
   limits,
+  popularCountries,
   reviewTags,
   spotCategories,
   spotTags,
+  type AspectRatings,
   type CountryCode,
+  type RatingAspect,
+  type ReviewStats,
   type ReviewTag,
   type SharedReview,
   type SharedSpot,
   type SpotCategory,
   type SpotTag,
 } from "./sharing";
+import { chineseNames, europeExamples } from "./examples";
+import { placeImages } from "./place-images";
 
-type Page = "home" | "search" | "saved" | "detail" | "review" | "share" | "profile";
+type Page = "home" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "review" | "share" | "profile";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type QuickFilter = "All" | "Free" | "Student Deal" | "Rainy Day" | "Weekend" | "Near School";
@@ -30,6 +37,10 @@ type Place = {
   country: string;
   area: string;
   image?: string;
+  // Wikimedia Commons file name, for the photo credit link.
+  imageFile?: string;
+  // Chinese name shown under the original name; built-in places only.
+  nameZh?: string;
   tags: string[];
   price: string;
   summary: string;
@@ -43,16 +54,33 @@ type Place = {
   createdAt?: string;
 };
 
+// A private journal entry. Lives only in this browser, like saved places.
+type Trip = {
+  id: string;
+  country: string;
+  city: string;
+  month: string;
+  placeIds: string[];
+  customPlaces: string[];
+  thoughts: string;
+  createdAt: string;
+};
+
+type ShareDraft = { country: CountryCode; city: string; name: string };
+
 type StoredState = {
   onboarded: boolean;
   lang: Lang;
   profileName: string;
   exchangeSchool: string;
   exchangeCity: string;
-  interests: string[];
+  wishCountries: string[];
   savedLists: Record<SavedListId, string[]>;
   visited: string[];
   myReviewIds: string[];
+  mySpotIds: string[];
+  visitedCountries: string[];
+  trips: Trip[];
 };
 
 // Hand-written French places kept as examples until students share their own. Not verified.
@@ -62,8 +90,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Musée d'Orsay",
     city: "Paris",
     area: "7th Arrondissement",
-    image:
-      "https://images.unsplash.com/photo-1566127444979-b3d2b654e3d7?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Student Friendly"],
     price: "Free under 26 EU",
     summary:
@@ -77,8 +103,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Parc des Buttes-Chaumont",
     city: "Paris",
     area: "19th Arrondissement",
-    image:
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Photo Spot", "Free"],
     price: "Free Entry",
     summary:
@@ -92,8 +116,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Traboules of Lyon",
     city: "Lyon",
     area: "Vieux Lyon",
-    image:
-      "https://images.unsplash.com/photo-1529260830199-42c24126f198?auto=format&fit=crop&w=1200&q=80",
     tags: ["History", "Hidden Gem", "Architecture"],
     price: "Self-guided",
     summary:
@@ -107,8 +129,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Calanques National Park",
     city: "Marseille",
     area: "Cassis route",
-    image:
-      "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Weekend Trip", "Budget"],
     price: "Train + bus",
     summary:
@@ -122,8 +142,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Shakespeare and Company",
     city: "Paris",
     area: "Latin Quarter",
-    image:
-      "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1200&q=80",
     tags: ["Books", "Photo Spot", "Classic"],
     price: "Free to browse",
     summary:
@@ -137,8 +155,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "La Vieille Charité",
     city: "Marseille",
     area: "Le Panier",
-    image:
-      "https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Hidden Gem"],
     price: "Student discounts",
     summary:
@@ -152,8 +168,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Louvre Museum",
     city: "Paris",
     area: "1st Arrondissement",
-    image:
-      "https://images.unsplash.com/photo-1565099824688-e93eb20fe622?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Classic"],
     price: "Free under 26 EU",
     summary:
@@ -167,8 +181,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Centre Pompidou",
     city: "Paris",
     area: "Beaubourg",
-    image:
-      "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80",
     tags: ["Art", "Museum", "Modern"],
     price: "Student discounts",
     summary:
@@ -182,8 +194,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Bouchon Lyonnais",
     city: "Lyon",
     area: "Presqu'île",
-    image:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Classic", "Budget"],
     price: "Lunch menu deals",
     summary:
@@ -197,8 +207,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Musée des Confluences",
     city: "Lyon",
     area: "Confluence",
-    image:
-      "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Science"],
     price: "Student discounts",
     summary:
@@ -212,8 +220,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Mucem",
     city: "Marseille",
     area: "Vieux-Port",
-    image:
-      "https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Sea View"],
     price: "Student discounts",
     summary:
@@ -227,8 +233,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Vieux Nice",
     city: "Nice",
     area: "Old Town",
-    image:
-      "https://images.unsplash.com/photo-1533614767277-878595e98d9b?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Hidden Gem", "Photo Spot"],
     price: "Free to wander",
     summary:
@@ -242,8 +246,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Promenade des Anglais",
     city: "Nice",
     area: "Seafront",
-    image:
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nature", "Free", "Photo Spot"],
     price: "Free",
     summary:
@@ -257,8 +259,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "La Petite France",
     city: "Strasbourg",
     area: "Grande Île",
-    image:
-      "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1200&q=80",
     tags: ["History", "Photo Spot", "Hidden Gem"],
     price: "Free",
     summary:
@@ -272,8 +272,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Strasbourg Cathedral",
     city: "Strasbourg",
     area: "City Center",
-    image:
-      "https://images.unsplash.com/photo-1593150345724-8a4d102c168b?auto=format&fit=crop&w=1200&q=80",
     tags: ["Architecture", "History", "Classic"],
     price: "Free entry",
     summary:
@@ -287,8 +285,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Cité du Vin",
     city: "Bordeaux",
     area: "Bassins à Flot",
-    image:
-      "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=1200&q=80",
     tags: ["Museum", "Architecture", "Food"],
     price: "Student discounts",
     summary:
@@ -302,8 +298,6 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
     name: "Darwin Ecosystem",
     city: "Bordeaux",
     area: "Right Bank",
-    image:
-      "https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1200&q=80",
     tags: ["Food", "Art", "Hidden Gem"],
     price: "Free to enter",
     summary:
@@ -314,7 +308,25 @@ const seedPlaces: Omit<Place, "country" | "source">[] = [
   },
 ];
 
-const examplePlaces: Place[] = seedPlaces.map((place) => ({ ...place, country: "FR", source: "example" }));
+const examplePlaces: Place[] = [
+  ...seedPlaces.map((place): Place => ({ ...place, country: "FR", source: "example" })),
+  ...europeExamples.map(
+    (place): Place => ({
+      id: place.id,
+      name: place.name,
+      city: place.city.en,
+      country: place.country,
+      area: countryName(place.country, "en"),
+      tags: [place.category, ...place.tags],
+      price: place.price.en,
+      summary: place.summary.en,
+      address: "",
+      hours: "",
+      tip: place.tip.en,
+      source: "example",
+    }),
+  ),
+].map((place) => ({ ...place, image: placeImages[place.id]?.src, imageFile: placeImages[place.id]?.file, nameZh: chineseNames[place.id] }));
 
 function sharedSpotToPlace(spot: SharedSpot): Place {
   return {
@@ -334,6 +346,8 @@ function sharedSpotToPlace(spot: SharedSpot): Place {
     author: spot.author,
     visitedMonth: spot.visitedMonth,
     createdAt: spot.createdAt,
+    image: spot.image || undefined,
+    imageFile: spot.imageFile || undefined,
   };
 }
 
@@ -349,17 +363,16 @@ const cityCoordinates: Record<string, { lat: number; lng: number }> = {
 };
 const copy = {
   en: {
-    exchangeCity: "Exchange City",
+    exchangeCity: "Your city",
     onboardingTitle: "Set up your France exchange",
-    onboardingSubtitle: "Choose your city, school, and interests so the app starts with useful recommendations.",
+    onboardingSubtitle: "A few quick questions so the app starts with what matters to you.",
     onboardingStep: "Step",
     yourName: "Your name",
     nameQuestion: "What should we call you?",
     schoolPlaceholder: "Your exchange school",
-    schoolQuestion: "Which school are you exchanging at?",
-    cityQuestion: "Which French city will you live in?",
-    chooseInterests: "Choose interests",
-    interestsQuestion: "What do you want to discover first?",
+    cityQuestion: "Which city do you live in?",
+    wishQuestion: "Which countries do you want to explore?",
+    wishHint: "We'll show you what other students shared there.",
     next: "Next",
     back: "Back",
     startExploring: "Start exploring",
@@ -412,12 +425,14 @@ const copy = {
     editProfile: "Edit profile",
     displayName: "Display name",
     exchangeSchool: "Exchange school",
-    exchangeCityLabel: "Exchange city",
+    exchangeCityLabel: "Your city",
     saveChanges: "Save changes",
     changeAvatar: "Upload photo",
     savedInFrance: "Saved in France",
     savedList: "Saved places",
-    savedListHint: "Your personal France shortlist",
+    savedListHint: "Places you want to go and places you've been",
+    emptyVisited: "Nothing checked in yet",
+    emptyVisitedHint: "Tap “Check in” on a place after you've been there.",
     emptySaved: "No saved places yet",
     emptySavedHint: "Tap the heart on a place to keep it here.",
     emptyList: "This list is empty",
@@ -438,7 +453,7 @@ const copy = {
     bookingTip: "Booking",
     transportTip: "Getting there",
     loadingPlaces: "Finding student-friendly places",
-    loadingHint: "Matching your city and interests...",
+    loadingHint: "Gathering tips from other students...",
     saved: "Saved",
     reviews: "Reviews",
     cities: "Cities",
@@ -446,6 +461,8 @@ const copy = {
     travelLevel: "Travel level",
     nextTitle: "Next title",
     badgeWall: "Honor titles",
+    unlockedCount: "{n}/{total} unlocked",
+    nextUp: "Next",
     weeklyQuest: "This week's quests",
     progress: "progress",
     completed: "Completed",
@@ -454,15 +471,20 @@ const copy = {
     unlockRule: "Unlock rule",
     currentProgress: "Current progress",
     close: "Close",
+    cancel: "Cancel",
+    signOut: "Sign out",
+    signOutTitle: "Sign out on this device?",
+    signOutBody: "This clears your name, saved places, check-ins, visited countries and trip journal from this device, and takes you back to the start. Places and reviews you've already published stay public.",
+    signOutConfirm: "Sign out",
     unlocked: "Unlocked",
     locked: "Locked",
     titles: {
-      starter: "Campus Explorer",
-      collector: "France Collector",
-      critic: "Student Critic",
-      cityHopper: "City Hopper",
-      localGuide: "Local Guide",
-      curator: "Taste Curator",
+      starter: "First Steps",
+      sharer: "Trailblazer",
+      critic: "Honest Reviewer",
+      globetrotter: "Border Hopper",
+      storyteller: "Storyteller",
+      collector: "Europe Collector",
     },
     quests: {
       saveTwo: "Save 2 new places",
@@ -470,20 +492,20 @@ const copy = {
       checkOne: "Check in at 1 place",
     },
     titleDetails: {
-      starter: "Start your France journey by saving your first place.",
-      collector: "Build a useful shortlist for museums, cafés, parks, and weekend ideas.",
-      critic: "Help other exchange students with practical, honest reviews.",
-      cityHopper: "Explore beyond one city and connect places across Europe.",
-      localGuide: "Check in often enough to become a reliable local reference.",
-      curator: "Combine saves, reviews, cities, and check-ins into a well-rounded travel profile.",
+      starter: "Your exchange adventure starts with the first place you want to see.",
+      sharer: "Tell other students about a place you loved.",
+      critic: "Honest ratings help everyone decide where to spend their weekend.",
+      globetrotter: "Halfway through the exchange and already crossing borders.",
+      storyteller: "Write down your trips while the memories are fresh.",
+      collector: "A real shortlist for the rest of your exchange.",
     },
     titleRules: {
-      starter: "Save at least 1 place",
-      collector: "Save 5 places",
-      critic: "Write 15 reviews",
-      cityHopper: "Explore 4 cities",
-      localGuide: "Check in 8 times",
-      curator: "Reach 260 XP",
+      starter: "Save 1 place",
+      sharer: "Share 1 place",
+      critic: "Write 5 reviews",
+      globetrotter: "Visit 5 countries",
+      storyteller: "Record 3 trips",
+      collector: "Save 10 places",
     },
     quickFilters: {
       All: "All",
@@ -498,9 +520,74 @@ const copy = {
     navSaved: "Saved",
     navReviews: "Reviews",
     navProfile: "Profile",
+    navTrips: "Trips",
+    myTrips: "My trips",
+    journal: "Journal",
+    myTripsHint: "Your private travel journal. Only you can see it.",
+    addTrip: "Add a trip",
+    editTrip: "Edit trip",
+    noTrips: "No trips yet",
+    noTripsHint: "Write down where you went and how it felt, while you still remember.",
+    tripCountry: "Country",
+    tripCity: "City or region",
+    tripMonth: "When",
+    tripPlaces: "Places you went",
+    tripPlaceSearch: "Search or type a place",
+    remove: "Remove",
+    add: "Add",
+    tripThoughts: "Thoughts & feelings",
+    tripThoughtsPlaceholder: "Who did you go with? What surprised you? What would you do differently?",
+    saveTrip: "Save trip",
+    deleteTrip: "Delete trip",
+    deleteTripConfirm: "Delete this trip? This can't be undone.",
+    privateNote: "Private · only on this device",
+    shareThisPlace: "Share",
+    showMore: "More",
+    showLess: "Less",
+    edit: "Edit",
     profileBio: "Exchange at Aix-Marseille University",
     namePlaceholder: "e.g. Lin",
     allCountries: "All",
+    wishTitle: "Picked for you",
+    wishPromptTitle: "Where do you want to go next?",
+    wishPromptHint: "Pick countries and we'll show what other students shared there.",
+    wishEmpty: "No one has shared places in these countries yet.",
+    visitedQuestion: "Where have you already traveled?",
+    visitedHint: "Pick every country you've visited during your exchange. We'll help you share what you found.",
+    visitedNone: "Not yet, skip",
+    yourTrips: "Your trips",
+    editCountries: "Edit",
+    tripsPromptTitle: "Where have you been so far?",
+    tripsPromptHint: "Halfway through the exchange, you've probably seen a lot. Pick the countries and share what's worth it.",
+    pickCountries: "Pick countries",
+    moreCountries: "More countries ({n})",
+    fewerCountries: "Show fewer",
+    doneCountries: "Done",
+    shareFromCountry: "Share a place",
+    placesCount: "{n} places",
+    countriesVisited: "{n} countries visited",
+    yourRating: "Your rating",
+    ratingRequired: "Rate every item to publish.",
+    ratingSummary: "Student ratings",
+    tapToRate: "Tap to rate",
+    aspects: {
+      overall: "Overall",
+      value: "Value for money",
+      scenery: "Views & photos",
+      food: "Food",
+      atmosphere: "Atmosphere",
+      access: "Easy to get to",
+      crowd: "Not too crowded",
+    },
+    aspectHints: {
+      overall: "Would you tell a friend to go?",
+      value: "Worth what you paid? Free and great = 5.",
+      scenery: "Views, architecture, photo spots",
+      food: "Taste and portions",
+      atmosphere: "Vibe and how it feels to be there",
+      access: "By public transport from the center",
+      crowd: "5 = calm, 1 = packed",
+    },
     unnamedStudent: "Exchange student",
     you: "You",
     photosComingSoon: "Photo upload coming soon",
@@ -516,12 +603,9 @@ const copy = {
     category: "Category",
     yourTip: "Your tip",
     tipPlaceholder: "Why go? What should students know (when to go, how to save money, what to skip)?",
-    addressOptional: "Address or area (optional)",
-    costOptional: "Rough cost (optional)",
+    moreDetails: "More details (optional)",
+    costOptional: "Rough cost",
     costPlaceholder: "e.g. Free, €12, €5 with student card",
-    studentDealOptional: "Student deal (optional)",
-    studentDealPlaceholder: "e.g. Free under 26 with EU residence",
-    visitedOptional: "When did you go? (optional)",
     extraTags: "Tags",
     nickname: "Your nickname",
     publishSpot: "Publish place",
@@ -532,8 +616,8 @@ const copy = {
     latestShared: "Latest from students",
     noSharedYet: "No shared places yet",
     noSharedYetHint: "Be the first: share a place you loved on a trip.",
-    examples: "Example places",
     exampleBadge: "Example · not verified",
+    photoCredit: "Photo: Wikimedia Commons",
     sharedBy: "Shared by",
     visitedIn: "visited",
     reviewTags: {
@@ -545,17 +629,16 @@ const copy = {
     },
   },
   zh: {
-    exchangeCity: "交换城市",
+    exchangeCity: "所在城市",
     onboardingTitle: "设置你的法国交换旅程",
-    onboardingSubtitle: "选择城市、学校和兴趣，让首页从一开始就更贴近你。",
+    onboardingSubtitle: "回答几个小问题，让首页从一开始就更贴近你。",
     onboardingStep: "步骤",
     yourName: "你的名字",
     nameQuestion: "我们应该怎么称呼你？",
     schoolPlaceholder: "你的交换学校",
-    schoolQuestion: "你在哪所学校交换？",
-    cityQuestion: "你会住在哪个法国城市？",
-    chooseInterests: "选择兴趣",
-    interestsQuestion: "你想先探索什么？",
+    cityQuestion: "你住在哪个城市？",
+    wishQuestion: "你想探索哪些国家？",
+    wishHint: "我们会把同学在这些国家分享的地点推荐给你。",
     next: "下一步",
     back: "上一步",
     startExploring: "开始探索",
@@ -608,12 +691,14 @@ const copy = {
     editProfile: "编辑资料",
     displayName: "显示名称",
     exchangeSchool: "交换学校",
-    exchangeCityLabel: "交换城市",
+    exchangeCityLabel: "所在城市",
     saveChanges: "保存修改",
     changeAvatar: "上传照片",
     savedInFrance: "法国收藏",
     savedList: "收藏清单",
-    savedListHint: "你的法国旅行候选列表",
+    savedListHint: "想去的地方，和已经去过的地方",
+    emptyVisited: "还没有打卡记录",
+    emptyVisitedHint: "去过一个地方后，在详情页点「打卡」。",
     emptySaved: "还没有收藏地点",
     emptySavedHint: "点击地点卡片上的爱心，就会出现在这里。",
     emptyList: "这个清单还是空的",
@@ -634,7 +719,7 @@ const copy = {
     bookingTip: "预约建议",
     transportTip: "怎么去",
     loadingPlaces: "正在寻找适合学生的地点",
-    loadingHint: "根据你的城市和兴趣匹配中...",
+    loadingHint: "正在整理同学们的分享...",
     saved: "收藏",
     reviews: "评论",
     cities: "城市",
@@ -642,6 +727,8 @@ const copy = {
     travelLevel: "旅程等级",
     nextTitle: "下一称号",
     badgeWall: "荣誉称号",
+    unlockedCount: "已解锁 {n}/{total}",
+    nextUp: "下一个",
     weeklyQuest: "本周挑战",
     progress: "进度",
     completed: "已完成",
@@ -650,15 +737,20 @@ const copy = {
     unlockRule: "解锁条件",
     currentProgress: "当前进度",
     close: "关闭",
+    cancel: "取消",
+    signOut: "退出登录",
+    signOutTitle: "要在这台设备上退出吗？",
+    signOutBody: "这会清除这台设备上的姓名、收藏、打卡、去过的国家和旅途日记，并回到开始页面。你已经发布的地点和点评会继续公开显示。",
+    signOutConfirm: "退出",
     unlocked: "已解锁",
     locked: "未解锁",
     titles: {
-      starter: "校园探索者",
-      collector: "法国收藏家",
-      critic: "学生点评官",
-      cityHopper: "城市跳跃者",
-      localGuide: "本地向导",
-      curator: "品味策展人",
+      starter: "启程者",
+      sharer: "分享先锋",
+      critic: "点评达人",
+      globetrotter: "跨国旅人",
+      storyteller: "旅途记录者",
+      collector: "欧洲收藏家",
     },
     quests: {
       saveTwo: "收藏 2 个新地点",
@@ -666,20 +758,20 @@ const copy = {
       checkOne: "完成 1 次地点打卡",
     },
     titleDetails: {
-      starter: "收藏第一个地点，开启你的法国交换探索记录。",
-      collector: "整理出一份真正有用的法国地点清单，包含博物馆、咖啡馆、公园和周末灵感。",
-      critic: "用真实体验帮助其他交换生判断一个地点是否值得去。",
-      cityHopper: "不要只停留在一座城市，开始把欧洲不同城市串联起来。",
-      localGuide: "持续打卡并积累现场经验，成为更可靠的本地参考。",
-      curator: "同时积累收藏、评论、城市和打卡，形成完整的个人旅行档案。",
+      starter: "从第一个想去的地方开始你的交换旅程。",
+      sharer: "把你喜欢的地方告诉其他同学。",
+      critic: "真实的评分能帮大家决定周末去哪儿。",
+      globetrotter: "交换才过一半，你已经跨越了好几个国家。",
+      storyteller: "趁还记得，把旅途写下来。",
+      collector: "为剩下的交换时光攒一份真正想去的清单。",
     },
     titleRules: {
-      starter: "收藏至少 1 个地点",
-      collector: "收藏 5 个地点",
-      critic: "写下 15 条评论",
-      cityHopper: "探索 4 座城市",
-      localGuide: "完成 8 次打卡",
-      curator: "达到 260 XP",
+      starter: "收藏 1 个地点",
+      sharer: "分享 1 个地点",
+      critic: "写 5 条点评",
+      globetrotter: "去过 5 个国家",
+      storyteller: "记录 3 段旅途",
+      collector: "收藏 10 个地点",
     },
     quickFilters: {
       All: "全部",
@@ -694,9 +786,74 @@ const copy = {
     navSaved: "收藏",
     navReviews: "评论",
     navProfile: "我的",
+    navTrips: "旅途",
+    myTrips: "我的旅途",
+    journal: "旅途日记",
+    myTripsHint: "你的私人旅行日记，只有你自己看得到。",
+    addTrip: "记录一段旅途",
+    editTrip: "编辑旅途",
+    noTrips: "还没有记录旅途",
+    noTripsHint: "趁还记得，把去过的地方和当时的感受写下来。",
+    tripCountry: "国家",
+    tripCity: "城市或地区",
+    tripMonth: "时间",
+    tripPlaces: "去过的地方",
+    tripPlaceSearch: "搜索或输入一个地方",
+    remove: "移除",
+    add: "添加",
+    tripThoughts: "想法和感受",
+    tripThoughtsPlaceholder: "和谁一起去的？什么让你印象最深？下次会怎么安排？",
+    saveTrip: "保存旅途",
+    deleteTrip: "删除这段旅途",
+    deleteTripConfirm: "确定删除这段旅途吗？删除后无法恢复。",
+    privateNote: "私密 · 仅保存在本机",
+    shareThisPlace: "分享",
+    showMore: "展开",
+    showLess: "收起",
+    edit: "编辑",
     profileBio: "交换于艾克斯马赛大学",
     namePlaceholder: "例如：小林",
     allCountries: "全部",
+    wishTitle: "为你推荐",
+    wishPromptTitle: "接下来想去哪儿？",
+    wishPromptHint: "选几个想去的国家，这里会推荐同学们在那里的分享。",
+    wishEmpty: "这些国家还没有同学分享地点。",
+    visitedQuestion: "你已经去过哪些国家？",
+    visitedHint: "选出交换期间去过的所有国家，我们会帮你把经验分享出来。",
+    visitedNone: "还没去过，跳过",
+    yourTrips: "你的旅行",
+    editCountries: "修改",
+    tripsPromptTitle: "到目前为止去过哪些地方？",
+    tripsPromptHint: "交换已经过半，你应该已经去过不少地方。选出国家，分享哪些值得去。",
+    pickCountries: "选择国家",
+    moreCountries: "更多国家（{n}）",
+    fewerCountries: "收起",
+    doneCountries: "完成",
+    shareFromCountry: "分享一个地点",
+    placesCount: "{n} 个地点",
+    countriesVisited: "去过 {n} 个国家",
+    yourRating: "你的评分",
+    ratingRequired: "每一项都打分后才能发布。",
+    ratingSummary: "同学评分",
+    tapToRate: "点击打分",
+    aspects: {
+      overall: "总体推荐",
+      value: "性价比",
+      scenery: "景色/拍照",
+      food: "食物",
+      atmosphere: "氛围",
+      access: "交通便利",
+      crowd: "人少程度",
+    },
+    aspectHints: {
+      overall: "会推荐朋友去吗？",
+      value: "花的钱值不值？免费又好玩就给 5 分。",
+      scenery: "风景、建筑、适合拍照的地方",
+      food: "味道和分量",
+      atmosphere: "整体感觉和氛围",
+      access: "从市中心坐公共交通方不方便",
+      crowd: "5 = 很清静，1 = 人挤人",
+    },
     unnamedStudent: "交换生",
     you: "我",
     photosComingSoon: "上传照片即将推出",
@@ -712,12 +869,9 @@ const copy = {
     category: "分类",
     yourTip: "你的攻略",
     tipPlaceholder: "为什么值得去？学生需要知道什么（什么时候去、怎么省钱、哪些可以跳过）？",
-    addressOptional: "地址或区域（选填）",
-    costOptional: "大概花费（选填）",
+    moreDetails: "更多信息（选填）",
+    costOptional: "大概花费",
     costPlaceholder: "例如：免费、12 欧、学生证 5 欧",
-    studentDealOptional: "学生优惠（选填）",
-    studentDealPlaceholder: "例如：26 岁以下欧盟居民免费",
-    visitedOptional: "什么时候去的？（选填）",
     extraTags: "标签",
     nickname: "你的昵称",
     publishSpot: "发布地点",
@@ -728,8 +882,8 @@ const copy = {
     latestShared: "同学最新分享",
     noSharedYet: "还没有人分享地点",
     noSharedYetHint: "来当第一个吧：分享一个你旅行中喜欢的地方。",
-    examples: "示例地点",
     exampleBadge: "示例 · 信息未核实",
+    photoCredit: "图片：Wikimedia Commons",
     sharedBy: "分享者",
     visitedIn: "去于",
     reviewTags: {
@@ -780,7 +934,6 @@ const filterCopy: Record<Lang, Record<string, string>> = {
 };
 
 const searchFilters = ["All", ...spotCategories];
-const interestOptions = ["Art", "Food", "Museum", "Nature", "Hidden Gem"];
 const quickFilters: QuickFilter[] = ["All", "Free", "Student Deal", "Rainy Day", "Weekend", "Near School"];
 
 const placeCopy: Record<string, Partial<Record<Lang, Partial<Place>>>> = {
@@ -846,7 +999,32 @@ const placeCopy: Record<string, Partial<Record<Lang, Partial<Place>>>> = {
   },
 };
 
+for (const place of europeExamples) {
+  placeCopy[place.id] = {
+    zh: {
+      city: place.city.zh,
+      area: countryName(place.country, "zh"),
+      tags: [place.category, ...place.tags].map((tag) => filterCopy.zh[tag] ?? tag),
+      price: place.price.zh,
+      summary: place.summary.zh,
+      tip: place.tip.zh,
+    },
+  };
+}
+
+const frenchCitiesZh: Record<string, string> = {
+  Paris: "巴黎",
+  Lyon: "里昂",
+  Marseille: "马赛",
+  Nice: "尼斯",
+  Strasbourg: "斯特拉斯堡",
+  Bordeaux: "波尔多",
+};
+
 function localizePlace(place: Place, lang: Lang): Place {
+  if (place.source === "example" && place.country === "FR" && lang === "zh") {
+    return { ...place, ...(placeCopy[place.id]?.zh ?? {}), city: frenchCitiesZh[place.city] ?? place.city };
+  }
   if (place.source === "shared") {
     // Student-written text stays as written; only our own labels are translated.
     return { ...place, area: countryName(place.country, lang), tags: place.tags.map((tag) => filterCopy[lang][tag] ?? tag) };
@@ -860,9 +1038,34 @@ function formatDate(value: string, lang: Lang) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB");
 }
 
-function reviewCountLabel(count: number, lang: Lang) {
+// Second line under a place's name: "罗马斗兽场 · 罗马 · 意大利" in Chinese, "Rome · Italy" in English.
+// Expects a place already passed through localizePlace so the city is translated.
+function placeSubtitle(place: Place, lang: Lang) {
+  return [lang === "zh" ? place.nameZh : "", place.city, countryName(place.country, lang)].filter(Boolean).join(" · ");
+}
+
+function reviewSummary(stats: ReviewStats | undefined, lang: Lang) {
+  const count = stats?.count ?? 0;
   if (count === 0) return copy[lang].noReviewsYet;
-  return `${count} ${count === 1 ? copy[lang].reviewOne : copy[lang].reviewMany}`;
+  const reviews = `${count} ${count === 1 ? copy[lang].reviewOne : copy[lang].reviewMany}`;
+  return stats?.rating ? `★ ${stats.rating.toFixed(1)} · ${reviews}` : reviews;
+}
+
+// The rating aspects for a place come from its category; example places use their first category tag.
+function placeAspects(place: Place) {
+  return aspectsForCategory(place.tags.find((tag) => (spotCategories as readonly string[]).includes(tag)) ?? "");
+}
+
+function averageAspects(reviews: SharedReview[]): AspectRatings {
+  const totals: Partial<Record<RatingAspect, number[]>> = {};
+  for (const review of reviews) {
+    for (const [aspect, score] of Object.entries(review.aspects) as [RatingAspect, number][]) {
+      (totals[aspect] ??= []).push(score);
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(totals).map(([aspect, scores]) => [aspect, Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10]),
+  ) as AspectRatings;
 }
 
 function nearestCity(lat: number, lng: number) {
@@ -945,14 +1148,32 @@ const defaultState: StoredState = {
   profileName: "",
   exchangeSchool: "",
   exchangeCity: "Paris",
-  interests: [],
+  wishCountries: [],
   savedLists: { want: [], weekend: [], nearSchool: [], visited: [] },
   visited: [],
   myReviewIds: [],
+  mySpotIds: [],
+  visitedCountries: [],
+  trips: [],
 };
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isTrip(value: unknown): value is Trip {
+  const trip = value as Partial<Trip> | null;
+  return (
+    !!trip &&
+    typeof trip.id === "string" &&
+    typeof trip.country === "string" &&
+    typeof trip.city === "string" &&
+    typeof trip.month === "string" &&
+    isStringArray(trip.placeIds) &&
+    isStringArray(trip.customPlaces) &&
+    typeof trip.thoughts === "string" &&
+    typeof trip.createdAt === "string"
+  );
 }
 
 function loadStoredState(): StoredState {
@@ -972,10 +1193,17 @@ function loadStoredState(): StoredState {
       profileName: typeof stored.profileName === "string" ? stored.profileName : "",
       exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
       exchangeCity: typeof stored.exchangeCity === "string" && cities.includes(stored.exchangeCity) ? stored.exchangeCity : defaultState.exchangeCity,
-      interests: isStringArray(stored.interests) ? stored.interests : [],
+      wishCountries: isStringArray(stored.wishCountries)
+        ? stored.wishCountries.filter((code) => countries.some((item) => item.code === code))
+        : [],
       savedLists,
       visited: isStringArray(stored.visited) ? stored.visited : [],
       myReviewIds: isStringArray(stored.myReviewIds) ? stored.myReviewIds : [],
+      mySpotIds: isStringArray(stored.mySpotIds) ? stored.mySpotIds : [],
+      trips: Array.isArray(stored.trips) ? stored.trips.filter(isTrip) : [],
+      visitedCountries: isStringArray(stored.visitedCountries)
+        ? stored.visitedCountries.filter((code) => countries.some((item) => item.code === code))
+        : [],
     };
   } catch {
     return defaultState;
@@ -1006,11 +1234,19 @@ export default function Home() {
   // localStorage only exists in the browser, so render an empty shell on the server
   // and mount the app once we are on the client.
   const isClient = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  // Bumping the session remounts App, so every piece of state starts over from storage.
+  const [session, setSession] = useState(0);
   if (!isClient) return <main className={mainBackground} />;
-  return <App />;
+  const signOut = (lang: Lang) => {
+    // There are no accounts: signing out forgets this device's profile, but keeps the language.
+    saveStoredState({ ...defaultState, lang });
+    setSession((current) => current + 1);
+    window.scrollTo({ top: 0 });
+  };
+  return <App key={session} onSignOut={signOut} />;
 }
 
-function App() {
+function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [initial] = useState(loadStoredState);
   const [page, setPage] = useState<Page>("home");
   const [lang, setLang] = useState<Lang>(initial.lang);
@@ -1022,31 +1258,38 @@ function App() {
   const [exchangeCity, setExchangeCity] = useState(initial.exchangeCity);
   const [profileName, setProfileName] = useState(initial.profileName);
   const [exchangeSchool, setExchangeSchool] = useState(initial.exchangeSchool);
-  const [interests, setInterests] = useState<string[]>(initial.interests);
+  const [wishCountries, setWishCountries] = useState<string[]>(initial.wishCountries);
   const [selected, setSelected] = useState<Place>(examplePlaces[0]);
   const [savedLists, setSavedLists] = useState<Record<SavedListId, string[]>>(initial.savedLists);
   const [visited, setVisited] = useState<string[]>(initial.visited);
   const [myReviewIds, setMyReviewIds] = useState<string[]>(initial.myReviewIds);
+  const [mySpotIds, setMySpotIds] = useState<string[]>(initial.mySpotIds);
+  const [visitedCountries, setVisitedCountries] = useState<string[]>(initial.visitedCountries);
+  const [shareDraft, setShareDraft] = useState<ShareDraft>({ country: "FR", city: "", name: "" });
+  const [trips, setTrips] = useState<Trip[]>(initial.trips);
+  const [editingTripId, setEditingTripId] = useState<string | null>(null);
   const [sharedPlaces, setSharedPlaces] = useState<Place[]>([]);
-  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({});
+  const [reviewStats, setReviewStats] = useState<Record<string, ReviewStats>>({});
   const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const [reviewText, setReviewText] = useState("");
   const saved = useMemo(() => Array.from(new Set(Object.values(savedLists).flat())), [savedLists]);
+  // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
+  const wanted = useMemo(() => Array.from(new Set([...savedLists.want, ...savedLists.weekend, ...savedLists.nearSchool])), [savedLists]);
   const places = useMemo(() => [...sharedPlaces, ...examplePlaces], [sharedPlaces]);
 
   useEffect(() => {
-    saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, interests, savedLists, visited, myReviewIds });
-  }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, interests, savedLists, visited, myReviewIds]);
+    saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips });
+  }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips]);
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/spots")
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((data: { spots: SharedSpot[]; reviewCounts: Record<string, number> }) => {
+      .then((data: { spots: SharedSpot[]; reviewStats: Record<string, ReviewStats> }) => {
         if (cancelled) return;
         setSharedPlaces(data.spots.map(sharedSpotToPlace));
-        setReviewCounts(data.reviewCounts);
+        setReviewStats(data.reviewStats);
         setSharedStatus("ready");
       })
       .catch(() => {
@@ -1080,6 +1323,7 @@ function App() {
         place.summary,
         place.tip,
         place.studentDeal ?? "",
+        place.nameZh ?? "",
         countryName(place.country, "en"),
         countryName(place.country, "zh"),
         ...place.tags,
@@ -1103,13 +1347,17 @@ function App() {
     [places],
   );
 
-  const toggleSaved = (id: string, listId: SavedListId = "want") => {
-    setSavedLists((current) => ({
-      ...current,
-      [listId]: current[listId].includes(id)
-        ? current[listId].filter((item) => item !== id)
-        : [...current[listId], id],
-    }));
+  const toggleSaved = (id: string) => {
+    setSavedLists((current) =>
+      [current.want, current.weekend, current.nearSchool].some((list) => list.includes(id))
+        ? {
+            ...current,
+            want: current.want.filter((item) => item !== id),
+            weekend: current.weekend.filter((item) => item !== id),
+            nearSchool: current.nearSchool.filter((item) => item !== id),
+          }
+        : { ...current, want: [...current.want, id] },
+    );
   };
 
   const toggleVisited = (id: string) => {
@@ -1135,13 +1383,36 @@ function App() {
   const handleShared = (spot: SharedSpot) => {
     const place = sharedSpotToPlace(spot);
     setSharedPlaces((current) => [place, ...current]);
+    setMySpotIds((current) => [...current, spot.id]);
     openPlace(place);
   };
 
   const handleReviewed = (review: SharedReview) => {
     setMyReviewIds((current) => [...current, review.id]);
-    setReviewCounts((current) => ({ ...current, [review.placeId]: (current[review.placeId] ?? 0) + 1 }));
     setReviewText("");
+    // Refresh averages in the background; the detail page loads its own reviews.
+    setReloadKey((key) => key + 1);
+  };
+
+  const openShare = (countryCode: CountryCode = "FR", city = "", name = "") => {
+    setShareDraft({ country: countryCode, city, name });
+    navigateTo("share");
+  };
+
+  const openTripEditor = (tripId: string | null) => {
+    setEditingTripId(tripId);
+    navigateTo("tripEdit");
+  };
+
+  const saveTrip = (trip: Trip) => {
+    setTrips((current) => (current.some((item) => item.id === trip.id) ? current.map((item) => (item.id === trip.id ? trip : item)) : [trip, ...current]));
+    setVisitedCountries((current) => (current.includes(trip.country) ? current : [...current, trip.country]));
+    navigateTo("trips");
+  };
+
+  const deleteTrip = (tripId: string) => {
+    setTrips((current) => current.filter((item) => item.id !== tripId));
+    navigateTo("trips");
   };
 
   return (
@@ -1154,12 +1425,12 @@ function App() {
               setLang={setLang}
               profileName={profileName}
               setProfileName={setProfileName}
-              exchangeSchool={exchangeSchool}
-              setExchangeSchool={setExchangeSchool}
               exchangeCity={exchangeCity}
               setExchangeCity={setExchangeCity}
-              interests={interests}
-              setInterests={setInterests}
+              wishCountries={wishCountries}
+              setWishCountries={setWishCountries}
+              visitedCountries={visitedCountries}
+              setVisitedCountries={setVisitedCountries}
               onDone={() => setOnboarded(true)}
             />
           )}
@@ -1170,13 +1441,16 @@ function App() {
               exchangeCity={exchangeCity}
               setExchangeCity={setExchangeCity}
               sharedPlaces={sharedPlaces}
+              allPlaces={places}
               sharedStatus={sharedStatus}
               onRetry={retryShared}
-              onShare={() => navigateTo("share")}
+              onShare={openShare}
+              wishCountries={wishCountries}
+              setWishCountries={setWishCountries}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
-              saved={saved}
-              reviewCounts={reviewCounts}
+              saved={wanted}
+              reviewStats={reviewStats}
             />
           )}
           {onboarded && page === "search" && (
@@ -1194,18 +1468,18 @@ function App() {
               places={filteredPlaces}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
-              saved={saved}
+              saved={wanted}
             />
           )}
           {onboarded && page === "saved" && (
             <SavedPage
               lang={lang}
-              savedLists={savedLists}
+              wanted={wanted}
+              visited={visited}
               allPlaces={places}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
-              saved={saved}
-              reviewCounts={reviewCounts}
+              reviewStats={reviewStats}
             />
           )}
           {onboarded && page === "detail" && (
@@ -1213,10 +1487,9 @@ function App() {
               key={selected.id}
               lang={lang}
               place={selected}
-              saved={saved.includes(selected.id)}
-              savedListIds={(Object.keys(savedLists) as SavedListId[]).filter((listId) => savedLists[listId].includes(selected.id))}
+              saved={wanted.includes(selected.id)}
               visited={visited.includes(selected.id)}
-              onSave={(listId) => toggleSaved(selected.id, listId)}
+              onSave={() => toggleSaved(selected.id)}
               onToggleVisited={() => toggleVisited(selected.id)}
               setPage={navigateTo}
             />
@@ -1236,10 +1509,39 @@ function App() {
           {onboarded && page === "share" && (
             <SharePage
               lang={lang}
+              initialDraft={shareDraft}
               profileName={profileName}
               setProfileName={setProfileName}
               onShared={handleShared}
               setPage={navigateTo}
+            />
+          )}
+          {onboarded && page === "trips" && (
+            <TripsPage
+              lang={lang}
+              trips={trips}
+              places={places}
+              visitedCountries={visitedCountries}
+              setVisitedCountries={setVisitedCountries}
+              onBrowseCountry={(code) => {
+                setCountry(code);
+                navigateTo("search");
+              }}
+              onAdd={() => openTripEditor(null)}
+              onEdit={(tripId) => openTripEditor(tripId)}
+              onOpenPlace={openPlace}
+              onShare={openShare}
+            />
+          )}
+          {onboarded && page === "tripEdit" && (
+            <TripEditor
+              key={editingTripId ?? "new"}
+              lang={lang}
+              trip={trips.find((trip) => trip.id === editingTripId) ?? null}
+              places={places}
+              onSave={saveTrip}
+              onDelete={deleteTrip}
+              onCancel={() => navigateTo("trips")}
             />
           )}
           {onboarded && page === "profile" && (
@@ -1248,12 +1550,16 @@ function App() {
               savedPlaces={places.filter((place) => saved.includes(place.id))}
               visitedPlaces={places.filter((place) => visited.includes(place.id))}
               reviewCount={myReviewIds.length}
+              shareCount={mySpotIds.length}
+              tripCount={trips.length}
+              visitedCountryCount={visitedCountries.length}
               profileName={profileName}
               setProfileName={setProfileName}
               exchangeSchool={exchangeSchool}
               setExchangeSchool={setExchangeSchool}
               profileCity={exchangeCity}
               setProfileCity={setExchangeCity}
+              onSignOut={() => onSignOut(lang)}
             />
           )}
         </div>
@@ -1279,33 +1585,30 @@ function OnboardingPage({
   setLang,
   profileName,
   setProfileName,
-  exchangeSchool,
-  setExchangeSchool,
   exchangeCity,
   setExchangeCity,
-  interests,
-  setInterests,
+  wishCountries,
+  setWishCountries,
+  visitedCountries,
+  setVisitedCountries,
   onDone,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
   profileName: string;
   setProfileName: (value: string) => void;
-  exchangeSchool: string;
-  setExchangeSchool: (value: string) => void;
   exchangeCity: string;
   setExchangeCity: (value: string) => void;
-  interests: string[];
-  setInterests: (value: string[]) => void;
+  wishCountries: string[];
+  setWishCountries: (value: string[]) => void;
+  visitedCountries: string[];
+  setVisitedCountries: (value: string[]) => void;
   onDone: () => void;
 }) {
   const c = copy[lang];
   const [step, setStep] = useState(0);
   const [stepDirection, setStepDirection] = useState<"forward" | "back">("forward");
   const totalSteps = 4;
-  const toggleInterest = (interest: string) => {
-    setInterests(interests.includes(interest) ? interests.filter((item) => item !== interest) : [...interests, interest]);
-  };
   const goNext = () => {
     if (step === totalSteps - 1) {
       onDone();
@@ -1340,11 +1643,11 @@ function OnboardingPage({
           <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">{c.onboardingStep} {step + 1}/{totalSteps}</p>
           <h1 className="mt-2 text-3xl font-extrabold leading-tight">
             {step === 0 && c.nameQuestion}
-            {step === 1 && c.schoolQuestion}
-            {step === 2 && c.cityQuestion}
-            {step === 3 && c.interestsQuestion}
+            {step === 1 && c.cityQuestion}
+            {step === 2 && c.visitedQuestion}
+            {step === 3 && c.wishQuestion}
           </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500">{c.onboardingSubtitle}</p>
+          <p className="mt-3 text-sm leading-6 text-slate-500">{step === 2 ? c.visitedHint : step === 3 ? c.wishHint : c.onboardingSubtitle}</p>
         </div>
         <div key={`step-${step}`} className={`onboarding-step mt-7 min-h-[245px] ${stepDirection === "forward" ? "onboarding-step-forward" : "onboarding-step-back"}`}>
           {step === 0 && (
@@ -1354,12 +1657,6 @@ function OnboardingPage({
             </label>
           )}
           {step === 1 && (
-            <label className="block text-xs font-bold text-slate-500">
-              {c.exchangeSchool}
-              <input className="profile-field mt-3 text-lg" placeholder={c.schoolPlaceholder} value={exchangeSchool} onChange={(event) => setExchangeSchool(event.target.value)} />
-            </label>
-          )}
-          {step === 2 && (
             <div>
               <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1375,22 +1672,8 @@ function OnboardingPage({
               </div>
             </div>
           )}
-          {step === 3 && (
-            <div>
-              <p className="text-xs font-bold text-slate-500">{c.chooseInterests}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {interestOptions.map((interest) => (
-                  <button
-                    key={interest}
-                    className={`rounded-full px-3 py-3 text-xs font-bold transition duration-300 active:scale-95 ${interests.includes(interest) ? "bg-sky-100 text-sky-700 shadow-soft" : "bg-slate-50 text-slate-500 hover:bg-sky-50"}`}
-                    onClick={() => toggleInterest(interest)}
-                  >
-                    {filterCopy[lang][interest] ?? interest}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
+          {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
         </div>
         <div className="mt-5 grid grid-cols-[0.75fr_1fr] gap-3">
           <button
@@ -1400,7 +1683,7 @@ function OnboardingPage({
           >
             {c.back}
           </button>
-          <button className="rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-3 text-sm font-bold text-white shadow-blue" onClick={goNext}>
+          <button className="rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-3 text-sm font-bold text-white" onClick={goNext}>
             {step === totalSteps - 1 ? c.startExploring : c.next}
           </button>
         </div>
@@ -1418,26 +1701,32 @@ function DiscoveryPage({
   exchangeCity,
   setExchangeCity,
   sharedPlaces,
+  allPlaces,
   sharedStatus,
   onRetry,
   onShare,
+  wishCountries,
+  setWishCountries,
   onOpenPlace,
   onSave,
   saved,
-  reviewCounts,
+  reviewStats,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
   exchangeCity: string;
   setExchangeCity: (city: string) => void;
   sharedPlaces: Place[];
+  allPlaces: Place[];
   sharedStatus: LoadStatus;
   onRetry: () => void;
-  onShare: () => void;
+  onShare: (countryCode?: CountryCode) => void;
+  wishCountries: string[];
+  setWishCountries: (codes: string[]) => void;
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
-  reviewCounts: Record<string, number>;
+  reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -1446,10 +1735,6 @@ function DiscoveryPage({
   const [locationError, setLocationError] = useState(false);
   const primaryCities = ["Aix-en-Provence", "Marseille", "Paris", "Lyon"];
   const moreCities = cities.filter((cityName) => !primaryCities.includes(cityName));
-  const featuredExamples = [
-    ...examplePlaces.filter((place) => isWeekendPlace(place)),
-    ...examplePlaces,
-  ].filter((place, index, list) => list.findIndex((item) => item.id === place.id) === index);
 
   const selectExchangeCity = (cityName: string) => {
     setExchangeCity(cityName);
@@ -1538,6 +1823,17 @@ function DiscoveryPage({
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
 
+      <WishList
+        lang={lang}
+        wishCountries={wishCountries}
+        setWishCountries={setWishCountries}
+        places={allPlaces}
+        reviewStats={reviewStats}
+        saved={saved}
+        onSave={onSave}
+        onOpenPlace={onOpenPlace}
+      />
+
       <section className="relative overflow-hidden rounded-[2rem] border border-white/40 bg-gradient-to-br from-sky-400 via-sky-300 to-cyan-200 p-5 text-white shadow-sky">
         <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-white/20 blur-2xl" />
         <div className="absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-cyan-100/30 blur-2xl" />
@@ -1549,7 +1845,7 @@ function DiscoveryPage({
           <p className="text-sm text-sky-50">{c.heroSubtitle}</p>
           <button
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-sky-600 shadow-soft transition active:scale-95"
-            onClick={onShare}
+            onClick={() => onShare()}
           >
             <Icon name="add_location_alt" /> {c.sharePlace}
           </button>
@@ -1573,39 +1869,274 @@ function DiscoveryPage({
           </span>
           <h2 className="mt-4 text-lg font-bold">{c.noSharedYet}</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">{c.noSharedYetHint}</p>
-          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={onShare}>
+          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={() => onShare()}>
             {c.sharePlace}
           </button>
         </section>
       ) : (
-        <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 no-scrollbar">
+        <div className="-mx-5 -mb-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
           {sharedPlaces.slice(0, 8).map((place) => (
             <WidePlaceCard
               key={place.id}
               place={localizePlace(place, lang)}
+              subtitle={placeSubtitle(localizePlace(place, lang), lang)}
               saved={saved.includes(place.id)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
-              reviewLabel={reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
+              reviewLabel={reviewSummary(reviewStats[place.id], lang)}
             />
           ))}
         </div>
       )}
 
-      <SectionHeader title={c.examples} icon="backpack" badge={c.exampleBadge} />
-      <div className="grid grid-cols-2 gap-3">
-        {featuredExamples.slice(0, 4).map((place) => (
-          <SmallPlaceCard
-            key={place.id}
-            place={localizePlace(place, lang)}
-            saved={saved.includes(place.id)}
-            onOpen={() => onOpenPlace(place)}
-            onSave={() => onSave(place.id)}
-            reviewLabel={reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
-          />
-        ))}
-      </div>
     </div>
+  );
+}
+
+function YourTrips({
+  lang,
+  visitedCountries,
+  setVisitedCountries,
+  places,
+  onShare,
+  onOpenPlace,
+  onBrowseCountry,
+}: {
+  lang: Lang;
+  visitedCountries: string[];
+  setVisitedCountries: (codes: string[]) => void;
+  places: Place[];
+  onShare: (countryCode?: CountryCode) => void;
+  onOpenPlace: (place: Place) => void;
+  onBrowseCountry: (countryCode: string) => void;
+}) {
+  const c = copy[lang];
+  const [picking, setPicking] = useState(false);
+
+  if (picking || visitedCountries.length === 0) {
+    return (
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+          {c.tripsPromptTitle} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">{c.tripsPromptHint}</p>
+        {picking ? (
+          <>
+            <div className="mt-4">
+              <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />
+            </div>
+            <button className="mt-4 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={() => setPicking(false)}>
+              {c.doneCountries}
+            </button>
+          </>
+        ) : (
+          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={() => setPicking(true)}>
+            {c.pickCountries}
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+          {c.yourTrips} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+        </h2>
+        <button className="flex items-center gap-1 text-sm font-semibold text-sky-600" onClick={() => setPicking(true)}>
+          <Icon name="edit" /> {c.editCountries}
+        </button>
+      </div>
+      <div className="-mx-5 -mb-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
+        {countries
+          .filter((item) => visitedCountries.includes(item.code))
+          .map((item) => {
+            const countryPlaces = places.filter((place) => place.country === item.code);
+            return (
+              <article key={item.code} className="flex w-[72%] max-w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] bg-white shadow-soft">
+                <div className="px-4 py-4 text-white" style={flagHeader(item.code)}>
+                  <h3 className="text-xl font-extrabold">{item[lang]}</h3>
+                </div>
+                <FlagStripes code={item.code} />
+                <div className="flex flex-1 flex-col gap-1 p-3">
+                  {countryPlaces.slice(0, 2).map((place) => {
+                    const displayPlace = localizePlace(place, lang);
+                    return (
+                      <button key={place.id} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition hover:bg-sky-50 active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
+                        <PlaceImage place={displayPlace} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold">{displayPlace.name}</span>
+                          <span className="block truncate text-[11px] text-slate-500">{lang === "zh" && place.nameZh ? place.nameZh : displayPlace.city}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  <div className="mt-auto flex items-center justify-between pt-1">
+                    <button className="flex items-center text-xs font-bold text-sky-600" onClick={() => onBrowseCountry(item.code)}>
+                      {c.placesCount.replace("{n}", String(countryPlaces.length))} <Icon name="chevron_right" />
+                    </button>
+                    <button
+                      className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white transition active:scale-95"
+                      onClick={() => onShare(item.code)}
+                      aria-label={`${c.shareFromCountry} · ${item[lang]}`}
+                    >
+                      <Icon name="add" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+      </div>
+    </section>
+  );
+}
+
+// Each country's flag colors. `base` is the flag color used behind white text (picked dark
+// enough to read), `stripes` is the whole flag, shown as a thin band.
+const flagColors: Record<string, { base: string; stripes: string[] }> = {
+  FR: { base: "#0055A4", stripes: ["#0055A4", "#FFFFFF", "#EF4135"] },
+  DE: { base: "#DD0000", stripes: ["#000000", "#DD0000", "#FFCE00"] },
+  IT: { base: "#009246", stripes: ["#009246", "#FFFFFF", "#CE2B37"] },
+  ES: { base: "#AA151B", stripes: ["#AA151B", "#F1BF00", "#AA151B"] },
+  CH: { base: "#DA291C", stripes: ["#DA291C", "#FFFFFF", "#DA291C"] },
+  NL: { base: "#21468B", stripes: ["#AE1C28", "#FFFFFF", "#21468B"] },
+  PT: { base: "#046A38", stripes: ["#046A38", "#DA291C"] },
+  BE: { base: "#EF3340", stripes: ["#000000", "#FDDA24", "#EF3340"] },
+  GB: { base: "#012169", stripes: ["#012169", "#FFFFFF", "#C8102E"] },
+  AT: { base: "#ED2939", stripes: ["#ED2939", "#FFFFFF", "#ED2939"] },
+  CZ: { base: "#11457E", stripes: ["#FFFFFF", "#D7141A", "#11457E"] },
+  HU: { base: "#436F4D", stripes: ["#CD2A3E", "#FFFFFF", "#436F4D"] },
+  PL: { base: "#DC143C", stripes: ["#FFFFFF", "#DC143C"] },
+  GR: { base: "#0D5EAF", stripes: ["#0D5EAF", "#FFFFFF", "#0D5EAF"] },
+  HR: { base: "#171796", stripes: ["#FF0000", "#FFFFFF", "#171796"] },
+  DK: { base: "#C8102E", stripes: ["#C8102E", "#FFFFFF", "#C8102E"] },
+  SE: { base: "#006AA7", stripes: ["#006AA7", "#FECC00", "#006AA7"] },
+  NO: { base: "#BA0C2F", stripes: ["#BA0C2F", "#FFFFFF", "#00205B"] },
+  FI: { base: "#002F6C", stripes: ["#FFFFFF", "#002F6C", "#FFFFFF"] },
+  IS: { base: "#02529C", stripes: ["#02529C", "#FFFFFF", "#DC1E35"] },
+  MT: { base: "#CF142B", stripes: ["#FFFFFF", "#CF142B"] },
+  SI: { base: "#005DA4", stripes: ["#FFFFFF", "#005DA4", "#ED1C24"] },
+  SK: { base: "#0B4EA2", stripes: ["#FFFFFF", "#0B4EA2", "#EE1C25"] },
+  BG: { base: "#00966E", stripes: ["#FFFFFF", "#00966E", "#D62612"] },
+  RO: { base: "#002B7F", stripes: ["#002B7F", "#FCD116", "#CE1126"] },
+  EE: { base: "#0072CE", stripes: ["#0072CE", "#000000", "#FFFFFF"] },
+  LV: { base: "#9E3039", stripes: ["#9E3039", "#FFFFFF", "#9E3039"] },
+  LT: { base: "#006A44", stripes: ["#FDB913", "#006A44", "#C1272D"] },
+  LU: { base: "#EF3340", stripes: ["#EF3340", "#FFFFFF", "#00A3E0"] },
+  LI: { base: "#002B7F", stripes: ["#002B7F", "#CE1126"] },
+  MC: { base: "#CE1126", stripes: ["#CE1126", "#FFFFFF"] },
+  SM: { base: "#2F7FB8", stripes: ["#FFFFFF", "#5EB6E4"] },
+  VA: { base: "#A88A00", stripes: ["#FFE000", "#FFFFFF"] },
+  IE: { base: "#169B62", stripes: ["#169B62", "#FFFFFF", "#FF883E"] },
+  TR: { base: "#E30A17", stripes: ["#E30A17", "#FFFFFF", "#E30A17"] },
+};
+const defaultFlag = { base: "#0EA5E9", stripes: ["#0EA5E9"] };
+
+function flagHeader(code: string) {
+  const { base } = flagColors[code] ?? defaultFlag;
+  return { background: `linear-gradient(135deg, ${base}, ${base}d0)` };
+}
+
+function FlagStripes({ code, className = "h-1.5" }: { code: string; className?: string }) {
+  const { stripes } = flagColors[code] ?? defaultFlag;
+  return (
+    <span className={`flex overflow-hidden ${className}`} aria-hidden="true">
+      {stripes.map((color, index) => (
+        <span key={index} className="flex-1" style={{ background: color }} />
+      ))}
+    </span>
+  );
+}
+
+
+function WishList({
+  lang,
+  wishCountries,
+  setWishCountries,
+  places,
+  reviewStats,
+  saved,
+  onSave,
+  onOpenPlace,
+}: {
+  lang: Lang;
+  wishCountries: string[];
+  setWishCountries: (codes: string[]) => void;
+  places: Place[];
+  reviewStats: Record<string, ReviewStats>;
+  saved: string[];
+  onSave: (id: string) => void;
+  onOpenPlace: (place: Place) => void;
+}) {
+  const c = copy[lang];
+  const [picking, setPicking] = useState(false);
+  // Shared places come first in `places`, so students' tips lead and examples fill in after.
+  const wishPlaces = places.filter((place) => wishCountries.includes(place.country));
+
+  if (picking || wishCountries.length === 0) {
+    return (
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+          {c.wishPromptTitle} <span className="text-sky-500"><Icon name="explore" /></span>
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">{c.wishPromptHint}</p>
+        {picking ? (
+          <>
+            <div className="mt-4">
+              <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />
+            </div>
+            <button className="mt-4 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={() => setPicking(false)}>
+              {c.doneCountries}
+            </button>
+          </>
+        ) : (
+          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={() => setPicking(true)}>
+            {c.pickCountries}
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+          {c.wishTitle} <span className="text-sky-500"><Icon name="explore" /></span>
+        </h2>
+        <button className="flex items-center gap-1 text-sm font-semibold text-sky-600" onClick={() => setPicking(true)}>
+          <Icon name="edit" /> {c.editCountries}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {countries
+          .filter((item) => wishCountries.includes(item.code))
+          .map((item) => (
+            <span key={item.code} className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-sky-700 shadow-soft">
+              {item[lang]}
+            </span>
+          ))}
+      </div>
+      {wishPlaces.length === 0 ? (
+        <p className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.wishEmpty}</p>
+      ) : (
+        <div className="-mx-5 -mb-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
+          {wishPlaces.slice(0, 8).map((place) => (
+            <WidePlaceCard
+              key={place.id}
+              place={localizePlace(place, lang)}
+              subtitle={placeSubtitle(localizePlace(place, lang), lang)}
+              saved={saved.includes(place.id)}
+              onOpen={() => onOpenPlace(place)}
+              onSave={() => onSave(place.id)}
+              reviewLabel={reviewSummary(reviewStats[place.id], lang)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -1733,7 +2264,7 @@ function SearchPage({
               <PlaceImage place={place} className="h-24 w-24 rounded-2xl object-cover" />
               <span className="min-w-0 flex-1 py-1">
                 <span className="block truncate text-base font-bold">{localizePlace(place, lang).name}</span>
-                <span className="block truncate text-xs font-semibold text-slate-400">{place.city} · {localizePlace(place, lang).area}</span>
+                <span className="block truncate text-xs font-semibold text-slate-400">{placeSubtitle(localizePlace(place, lang), lang)}</span>
                 <span className="mt-1 line-clamp-2 text-sm text-slate-500">{localizePlace(place, lang).summary}</span>
                 <span className="mt-2 flex items-center justify-between">
                   <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{localizePlace(place, lang).tags[0]}</span>
@@ -1762,7 +2293,6 @@ function DetailPage({
   lang,
   place,
   saved,
-  savedListIds,
   visited,
   onSave,
   onToggleVisited,
@@ -1771,9 +2301,8 @@ function DetailPage({
   lang: Lang;
   place: Place;
   saved: boolean;
-  savedListIds: SavedListId[];
   visited: boolean;
-  onSave: (listId?: SavedListId) => void;
+  onSave: () => void;
   onToggleVisited: () => void;
   setPage: (page: Page) => void;
 }) {
@@ -1800,11 +2329,13 @@ function DetailPage({
       cancelled = true;
     };
   }, [place.id, reviewsKey]);
-  const listActions: { id: SavedListId; label: string; icon: string }[] = [
-    { id: "want", label: c.wantToGo, icon: "favorite" },
-    { id: "weekend", label: c.weekendPlan, icon: "weekend" },
-    { id: "nearSchool", label: c.nearSchool, icon: "school" },
-  ];
+  const aspectAverages = averageAspects(reviews);
+  const ratedReviews = reviews.filter((review) => review.rating !== null);
+  const detailStats: ReviewStats = {
+    count: reviews.length,
+    rating: ratedReviews.length ? Math.round((ratedReviews.reduce((sum, review) => sum + (review.rating ?? 0), 0) / ratedReviews.length) * 10) / 10 : null,
+    aspects: aspectAverages,
+  };
   return (
     <div className="pb-6">
       <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
@@ -1832,19 +2363,42 @@ function DetailPage({
             ))}
           </div>
           <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
-          <p className="mt-2 text-sm text-sky-50">{displayPlace.city} · {displayPlace.area}{reviewsStatus === "ready" ? ` · ${reviewCountLabel(reviews.length, lang)}` : ""}</p>
+          <p className="mt-1 text-sm font-semibold text-sky-50">{placeSubtitle(displayPlace, lang)}</p>
+          {reviewsStatus === "ready" && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
         {isExample ? (
-          <p className="flex items-center gap-1.5 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-700">
-            <Icon name="info" /> {c.exampleBadge}
-          </p>
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
+              <Icon name="info" /> {c.exampleBadge}
+            </p>
+            {place.imageFile && (
+              <a
+                className="shrink-0 text-[11px] font-semibold text-amber-700/80 underline"
+                href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(place.imageFile)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {c.photoCredit}
+              </a>
+            )}
+          </div>
         ) : (
           <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
             <Icon name="person" /> {c.sharedBy} {place.author}
             {place.createdAt ? ` · ${formatDate(place.createdAt, lang)}` : ""}
             {place.visitedMonth ? ` · ${c.visitedIn} ${place.visitedMonth}` : ""}
+            {place.imageFile && (
+              <a
+                className="ml-auto shrink-0 text-[11px] underline"
+                href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(place.imageFile)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {c.photoCredit}
+              </a>
+            )}
           </p>
         )}
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
@@ -1869,24 +2423,6 @@ function DetailPage({
             </button>
           </div>
         </section>
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-          <h2 className="text-base font-bold">{c.addToList}</h2>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {listActions.map((item) => {
-              const active = savedListIds.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-2 py-3 text-xs font-bold transition active:scale-95 ${active ? "bg-sky-100 text-sky-700 shadow-soft" : "bg-sky-50/70 text-slate-500"}`}
-                  onClick={() => onSave(item.id)}
-                >
-                  <Icon name={item.icon} filled={active} />
-                  <span className="max-w-full truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
         <section className="grid gap-3">
           <InfoRow
             icon="pin_drop"
@@ -1908,6 +2444,24 @@ function DetailPage({
               <MiniInfo icon="wb_twilight" title={c.bestTime} value={studentInfo.bestTime} />
               <MiniInfo icon="event_available" title={c.bookingTip} value={studentInfo.booking} />
               <MiniInfo icon="directions_transit" title={c.transportTip} value={studentInfo.transport} />
+            </div>
+          </section>
+        )}
+        {ratedReviews.length > 0 && (
+          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+            <SectionHeader title={c.ratingSummary} icon="star" />
+            <div className="mt-3 space-y-2.5">
+              {placeAspects(place)
+                .filter((aspect) => aspectAverages[aspect] !== undefined)
+                .map((aspect) => (
+                  <div key={aspect} className="flex items-center gap-3">
+                    <span className="w-28 shrink-0 text-xs font-bold text-slate-500">{c.aspects[aspect]}</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sky-50">
+                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${((aspectAverages[aspect] ?? 0) / 5) * 100}%` }} />
+                    </div>
+                    <span className="w-8 shrink-0 text-right text-xs font-bold text-slate-700">{aspectAverages[aspect]?.toFixed(1)}</span>
+                  </div>
+                ))}
             </div>
           </section>
         )}
@@ -1936,6 +2490,7 @@ function DetailPage({
                 key={review.id}
                 name={review.author}
                 school={formatDate(review.createdAt, lang)}
+                rating={review.rating}
                 text={review.text}
                 tags={review.tags.map((tag) => c.reviewTags[tag])}
               />
@@ -1955,31 +2510,28 @@ function DetailPage({
 
 function SavedPage({
   lang,
-  savedLists,
+  wanted,
+  visited,
   allPlaces,
   onOpenPlace,
   onSave,
-  saved,
-  reviewCounts,
+  reviewStats,
 }: {
   lang: Lang;
-  savedLists: Record<SavedListId, string[]>;
+  wanted: string[];
+  visited: string[];
   allPlaces: Place[];
   onOpenPlace: (place: Place) => void;
-  onSave: (id: string, listId?: SavedListId) => void;
-  saved: string[];
-  reviewCounts: Record<string, number>;
+  onSave: (id: string) => void;
+  reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
-  const [activeList, setActiveList] = useState<SavedListId | "all">("all");
-  const listTabs: { id: SavedListId | "all"; label: string; icon: string }[] = [
-    { id: "all", label: c.allSaved, icon: "bookmark" },
-    { id: "want", label: c.wantToGo, icon: "favorite" },
-    { id: "weekend", label: c.weekendPlan, icon: "weekend" },
-    { id: "nearSchool", label: c.nearSchool, icon: "school" },
-    { id: "visited", label: c.beenThere, icon: "where_to_vote" },
+  const [activeList, setActiveList] = useState<"want" | "visited">("want");
+  const listTabs: { id: "want" | "visited"; label: string; icon: string; count: number }[] = [
+    { id: "want", label: c.wantToGo, icon: "favorite", count: wanted.length },
+    { id: "visited", label: c.beenThere, icon: "where_to_vote", count: visited.length },
   ];
-  const activeIds = activeList === "all" ? saved : savedLists[activeList];
+  const activeIds = activeList === "want" ? wanted : visited;
   const savedPlaces = allPlaces.filter((place) => activeIds.includes(place.id));
   return (
     <div className="space-y-5 px-5 pt-5">
@@ -1996,21 +2548,26 @@ function SavedPage({
           </span>
         </div>
       </section>
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 no-scrollbar">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
         {listTabs.map((tab) => (
           <button
             key={tab.id}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition duration-300 active:scale-95 ${activeList === tab.id ? "bg-sky-500 text-white shadow-blue" : "bg-white/80 text-slate-500 shadow-soft"}`}
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 text-sm font-bold transition duration-300 ${activeList === tab.id ? "bg-sky-500 text-white" : "text-slate-500"}`}
             onClick={() => setActiveList(tab.id)}
+            aria-pressed={activeList === tab.id}
           >
             <Icon name={tab.icon} filled={activeList === tab.id} />
-            {tab.label}
+            {tab.label} · {tab.count}
           </button>
         ))}
       </div>
 
       {savedPlaces.length === 0 ? (
-        <EmptyState icon="bookmark_add" title={activeList === "all" ? c.emptySaved : c.emptyList} hint={activeList === "all" ? c.emptySavedHint : c.emptyListHint} />
+        <EmptyState
+          icon={activeList === "want" ? "bookmark_add" : "where_to_vote"}
+          title={activeList === "want" ? c.emptySaved : c.emptyVisited}
+          hint={activeList === "want" ? c.emptySavedHint : c.emptyVisitedHint}
+        />
       ) : (
         <section className="space-y-3">
           {savedPlaces.map((place) => {
@@ -2031,24 +2588,24 @@ function SavedPage({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h2 className="truncate text-lg font-bold">{displayPlace.name}</h2>
-                      <p className="mt-1 text-sm text-slate-500">{displayPlace.city} · {displayPlace.area}</p>
+                      <p className="mt-1 truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
                     </div>
                     <button
                       aria-label={c.navSaved}
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 ${saved.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-	                      onClick={(event) => {
-	                        event.stopPropagation();
-	                        onSave(place.id, activeList === "all" ? "want" : activeList);
-	                      }}
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSave(place.id);
+                      }}
                     >
-                      <Icon name="favorite" filled={saved.includes(place.id)} />
+                      <Icon name="favorite" filled={wanted.includes(place.id)} />
                     </button>
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{displayPlace.tags[0]}</span>
                     <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
-                      <Icon name="rate_review" /> {reviewCountLabel(reviewCounts[place.id] ?? 0, lang)}
+                      <Icon name="rate_review" /> {reviewSummary(reviewStats[place.id], lang)}
                     </span>
                   </div>
                 </div>
@@ -2064,6 +2621,7 @@ function SavedPage({
 function publishErrorMessage(error: string, lang: Lang) {
   const c = copy[lang];
   if (error === "rate_limited") return c.errorRateLimited;
+  if (error === "rating") return c.ratingRequired;
   if (["missing", "country", "category", "placeId"].includes(error)) return c.errorMissing;
   return c.errorGeneric;
 }
@@ -2090,9 +2648,12 @@ function ReviewPage({
   const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
   const [selectedTags, setSelectedTags] = useState<ReviewTag[]>([]);
+  const [ratings, setRatings] = useState<AspectRatings>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const canPublish = reviewText.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
+  const aspects = placeAspects(place);
+  const allRated = aspects.every((aspect) => ratings[aspect] !== undefined);
+  const canPublish = allRated && reviewText.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
   const toggleTag = (tag: ReviewTag) => {
     setSelectedTags((current) => (current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]));
   };
@@ -2101,6 +2662,7 @@ function ReviewPage({
     setError("");
     const result = await postJson<{ review: SharedReview }>("/api/reviews", {
       placeId: place.id,
+      aspects: ratings,
       text: reviewText,
       tags: selectedTags,
       author: profileName,
@@ -2120,8 +2682,22 @@ function ReviewPage({
         <PlaceImage place={displayPlace} className="h-20 w-20 shrink-0 rounded-3xl object-cover" />
         <div className="min-w-0 py-1">
           <h1 className="truncate text-lg font-bold">{displayPlace.name}</h1>
-          <p className="text-sm text-slate-500">{displayPlace.city} · {displayPlace.area}</p>
+          <p className="truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
           <p className="mt-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-600">{c.realTip}</p>
+        </div>
+      </section>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <h2 className="text-sm font-bold text-slate-700">{c.yourRating} *</h2>
+        <div className="mt-3 space-y-3">
+          {aspects.map((aspect) => (
+            <StarInput
+              key={aspect}
+              label={c.aspects[aspect]}
+              hint={c.aspectHints[aspect]}
+              value={ratings[aspect] ?? 0}
+              onChange={(score) => setRatings((current) => ({ ...current, [aspect]: score }))}
+            />
+          ))}
         </div>
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
@@ -2150,7 +2726,6 @@ function ReviewPage({
                 onClick={() => toggleTag(tag)}
                 aria-pressed={active}
               >
-                {active && <Icon name="check" />}
                 {c.reviewTags[tag]}
               </button>
             );
@@ -2173,6 +2748,7 @@ function ReviewPage({
         </label>
       </section>
       <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
+      {!allRated && <p className="px-1 text-xs font-bold text-amber-600">{c.ratingRequired}</p>}
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
@@ -2187,31 +2763,30 @@ function ReviewPage({
 
 function SharePage({
   lang,
+  initialDraft,
   profileName,
   setProfileName,
   onShared,
   setPage,
 }: {
   lang: Lang;
+  initialDraft: ShareDraft;
   profileName: string;
   setProfileName: (value: string) => void;
   onShared: (spot: SharedSpot) => void;
   setPage: (page: Page) => void;
 }) {
   const c = copy[lang];
-  const [countryCode, setCountryCode] = useState<CountryCode>("FR");
-  const [city, setCity] = useState("");
-  const [name, setName] = useState("");
+  const [countryCode, setCountryCode] = useState<CountryCode>(initialDraft.country);
+  const [city, setCity] = useState(initialDraft.city);
+  const [name, setName] = useState(initialDraft.name);
   const [category, setCategory] = useState<SpotCategory | "">("");
   const [tip, setTip] = useState("");
-  const [address, setAddress] = useState("");
   const [cost, setCost] = useState("");
-  const [studentDeal, setStudentDeal] = useState("");
-  const [visitedMonth, setVisitedMonth] = useState("");
   const [tags, setTags] = useState<SpotTag[]>([]);
+  const [showMore, setShowMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const sortedCountries = [...countries].sort((a, b) => a[lang].localeCompare(b[lang], lang === "zh" ? "zh-CN" : "en"));
   const canPublish =
     city.trim().length > 0 &&
     name.trim().length > 0 &&
@@ -2233,10 +2808,7 @@ function SharePage({
       name,
       category,
       tip,
-      address,
       cost,
-      studentDeal,
-      visitedMonth,
       tags,
       author: profileName,
     });
@@ -2253,16 +2825,7 @@ function SharePage({
       <BackHeader title={c.sharePlaceTitle} onBack={() => setPage("home")} />
       <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
       <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500">
-          {c.country} *
-          <select className="profile-field" value={countryCode} onChange={(event) => setCountryCode(event.target.value as CountryCode)}>
-            {sortedCountries.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item[lang]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
         <label className="block text-xs font-bold text-slate-500">
           {c.city} *
           <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
@@ -2298,42 +2861,37 @@ function SharePage({
           <span className="mt-1 block text-right font-semibold text-slate-400">{tip.length}/{limits.tip}</span>
         </label>
       </section>
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500">
-          {c.addressOptional}
-          <input className="profile-field" maxLength={limits.address} value={address} onChange={(event) => setAddress(event.target.value)} />
-        </label>
-        <label className="block text-xs font-bold text-slate-500">
-          {c.costOptional}
-          <input className="profile-field" maxLength={limits.cost} placeholder={c.costPlaceholder} value={cost} onChange={(event) => setCost(event.target.value)} />
-        </label>
-        <label className="block text-xs font-bold text-slate-500">
-          {c.studentDealOptional}
-          <input className="profile-field" maxLength={limits.studentDeal} placeholder={c.studentDealPlaceholder} value={studentDeal} onChange={(event) => setStudentDeal(event.target.value)} />
-        </label>
-        <label className="block text-xs font-bold text-slate-500">
-          {c.visitedOptional}
-          <input className="profile-field" type="month" value={visitedMonth} onChange={(event) => setVisitedMonth(event.target.value)} />
-        </label>
-        <div>
-          <p className="text-xs font-bold text-slate-500">{c.extraTags}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {spotTags.map((tag) => {
-              const active = tags.includes(tag);
-              return (
-                <button
-                  key={tag}
-                  className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold transition active:scale-95 ${active ? "border-sky-500 bg-sky-500 text-white shadow-blue" : "border-sky-100 bg-sky-50 text-sky-700"}`}
-                  onClick={() => toggleTag(tag)}
-                  aria-pressed={active}
-                >
-                  {active && <Icon name="check" />}
-                  {filterCopy[lang][tag]}
-                </button>
-              );
-            })}
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <button className="flex w-full items-center justify-between text-sm font-bold text-slate-600" onClick={() => setShowMore((open) => !open)} aria-expanded={showMore}>
+          {c.moreDetails}
+          <span className="text-sky-500"><Icon name={showMore ? "expand_less" : "expand_more"} /></span>
+        </button>
+        {showMore && (
+          <div className="mt-4 space-y-4">
+            <label className="block text-xs font-bold text-slate-500">
+              {c.costOptional}
+              <input className="profile-field" maxLength={limits.cost} placeholder={c.costPlaceholder} value={cost} onChange={(event) => setCost(event.target.value)} />
+            </label>
+            <div>
+              <p className="text-xs font-bold text-slate-500">{c.extraTags}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {spotTags.map((tag) => {
+                  const active = tags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      className={`rounded-full border px-3 py-2 text-xs font-bold transition active:scale-95 ${active ? "border-sky-500 bg-sky-500 text-white" : "border-sky-100 bg-sky-50 text-sky-700"}`}
+                      onClick={() => toggleTag(tag)}
+                      aria-pressed={active}
+                    >
+                      {filterCopy[lang][tag]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <label className="block text-xs font-bold text-slate-500">
@@ -2360,47 +2918,371 @@ function SharePage({
   );
 }
 
+function formatMonth(month: string, lang: Lang) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (!year || !monthNumber) return "";
+  return new Date(Date.UTC(year, monthNumber - 1, 1)).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB", { year: "numeric", month: "long", timeZone: "UTC" });
+}
+
+function TripsPage({
+  lang,
+  trips,
+  places,
+  visitedCountries,
+  setVisitedCountries,
+  onBrowseCountry,
+  onAdd,
+  onEdit,
+  onOpenPlace,
+  onShare,
+}: {
+  lang: Lang;
+  trips: Trip[];
+  places: Place[];
+  visitedCountries: string[];
+  setVisitedCountries: (codes: string[]) => void;
+  onBrowseCountry: (countryCode: string) => void;
+  onAdd: () => void;
+  onEdit: (tripId: string) => void;
+  onOpenPlace: (place: Place) => void;
+  onShare: (countryCode?: CountryCode, city?: string, name?: string) => void;
+}) {
+  const c = copy[lang];
+  const [expanded, setExpanded] = useState<string | null>(null);
+  // Newest trip first: by month when given, otherwise by when it was written down.
+  const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
+  return (
+    <div className="space-y-5 px-5 pt-5">
+      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-200/60 blur-2xl" />
+        <div className="relative">
+          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-sky-600">
+            <Icon name="lock" /> {c.privateNote}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold">{c.myTrips}</h1>
+          <p className="mt-1 text-sm text-slate-500">{c.myTripsHint}</p>
+          <button className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white transition active:scale-95" onClick={onAdd}>
+            <Icon name="add" /> {c.addTrip}
+          </button>
+        </div>
+      </section>
+      <YourTrips
+        lang={lang}
+        visitedCountries={visitedCountries}
+        setVisitedCountries={setVisitedCountries}
+        places={places}
+        onShare={onShare}
+        onOpenPlace={onOpenPlace}
+        onBrowseCountry={onBrowseCountry}
+      />
+      <SectionHeader title={c.journal} icon="edit_note" />
+      {sorted.length === 0 ? (
+        <EmptyState icon="luggage" title={c.noTrips} hint={c.noTripsHint} />
+      ) : (
+        <div className="space-y-4">
+          {sorted.map((trip) => {
+            const knownPlaces = trip.placeIds.flatMap((id) => places.filter((place) => place.id === id));
+            const open = expanded === trip.id;
+            return (
+              <article key={trip.id} className="overflow-hidden rounded-[1.8rem] bg-white shadow-soft">
+                <div className="flex items-center justify-between gap-3 px-4 py-3 text-white" style={flagHeader(trip.country)}>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="min-w-0">
+                      <h2 className="truncate text-base font-extrabold">
+                        {countryName(trip.country, lang)}
+                        {trip.city ? ` · ${trip.city}` : ""}
+                      </h2>
+                      {trip.month && <p className="text-xs font-semibold text-white/85">{formatMonth(trip.month, lang)}</p>}
+                    </div>
+                  </div>
+                  <button className="shrink-0 rounded-full bg-white/25 px-3 py-1.5 text-xs font-bold backdrop-blur transition active:scale-95" onClick={() => onEdit(trip.id)}>
+                    {c.edit}
+                  </button>
+                </div>
+                <FlagStripes code={trip.country} />
+                <div className="space-y-3 p-4">
+                  {(knownPlaces.length > 0 || trip.customPlaces.length > 0) && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {knownPlaces.map((place) => (
+                        <button
+                          key={place.id}
+                          className="flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 transition active:scale-95"
+                          onClick={() => onOpenPlace(place)}
+                        >
+                          <Icon name="place" /> {localizePlace(place, lang).name}
+                        </button>
+                      ))}
+                      {trip.customPlaces.map((name) => (
+                        <span key={name} className="flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-3 pr-1 text-xs font-bold text-amber-800">
+                          {name}
+                          <button
+                            className="rounded-full bg-white px-2 py-0.5 text-[11px] text-sky-600 transition active:scale-95"
+                            onClick={() => onShare(trip.country as CountryCode, trip.city, name)}
+                          >
+                            {c.shareThisPlace}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {trip.thoughts && (
+                    <div>
+                      <p className={`whitespace-pre-line text-sm leading-6 text-slate-600 ${open ? "" : "line-clamp-3"}`}>{trip.thoughts}</p>
+                      {trip.thoughts.length > 90 && (
+                        <button className="mt-1 text-xs font-bold text-sky-600" onClick={() => setExpanded(open ? null : trip.id)}>
+                          {open ? c.showLess : c.showMore}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TripEditor({
+  lang,
+  trip,
+  places,
+  onSave,
+  onDelete,
+  onCancel,
+}: {
+  lang: Lang;
+  trip: Trip | null;
+  places: Place[];
+  onSave: (trip: Trip) => void;
+  onDelete: (tripId: string) => void;
+  onCancel: () => void;
+}) {
+  const c = copy[lang];
+  const [country, setCountry] = useState(trip?.country ?? "FR");
+  const [city, setCity] = useState(trip?.city ?? "");
+  const [month, setMonth] = useState(trip?.month ?? "");
+  const [placeIds, setPlaceIds] = useState<string[]>(trip?.placeIds ?? []);
+  const [customPlaces, setCustomPlaces] = useState<string[]>(trip?.customPlaces ?? []);
+  const [customDraft, setCustomDraft] = useState("");
+  const [thoughts, setThoughts] = useState(trip?.thoughts ?? "");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const countryPlaces = places.filter((place) => place.country === country);
+  // Suggest known places as the user types; with an empty box, offer a few to get started.
+  const query = customDraft.trim().toLowerCase();
+  const suggestions = countryPlaces
+    .filter((place) => !placeIds.includes(place.id))
+    .filter((place) => {
+      if (!query) return true;
+      const localized = localizePlace(place, lang);
+      return `${place.name} ${place.nameZh ?? ""} ${place.city} ${localized.city}`.toLowerCase().includes(query);
+    })
+    .slice(0, query ? 5 : 3);
+
+  const addCustomPlace = () => {
+    const name = customDraft.replace(/\s+/g, " ").trim().slice(0, limits.name);
+    if (name && !customPlaces.includes(name) && customPlaces.length < 20) setCustomPlaces([...customPlaces, name]);
+    setCustomDraft("");
+  };
+
+  const save = () => {
+    onSave({
+      id: trip?.id ?? `trip-${crypto.randomUUID()}`,
+      country,
+      city: city.trim().slice(0, limits.city),
+      month,
+      // Only keep places that belong to the chosen country, in case the country changed.
+      placeIds: placeIds.filter((id) => countryPlaces.some((place) => place.id === id)),
+      customPlaces,
+      thoughts: thoughts.trim(),
+      createdAt: trip?.createdAt ?? new Date().toISOString(),
+    });
+  };
+
+  return (
+    <div className="space-y-5 px-5 pt-5">
+      <BackHeader title={trip ? c.editTrip : c.addTrip} onBack={onCancel} />
+      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <CountryField lang={lang} label={c.tripCountry} value={country} onChange={setCountry} />
+        <label className="block text-xs font-bold text-slate-500">
+          {c.tripCity}
+          <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+        </label>
+        <label className="block text-xs font-bold text-slate-500">
+          {c.tripMonth}
+          <input className="profile-field" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+        </label>
+      </section>
+      <section className="space-y-3 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <h2 className="text-sm font-bold text-slate-700">{c.tripPlaces}</h2>
+        {(placeIds.length > 0 || customPlaces.length > 0) && (
+          <div className="flex flex-wrap gap-1.5">
+            {placeIds.flatMap((id) => countryPlaces.filter((place) => place.id === id)).map((place) => (
+              <span key={place.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1 text-xs font-bold text-sky-700">
+                {localizePlace(place, lang).name}
+                <button
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-sky-600"
+                  onClick={() => setPlaceIds(placeIds.filter((id) => id !== place.id))}
+                  aria-label={`${c.remove} ${place.name}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {customPlaces.map((name) => (
+              <span key={name} className="flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-3 pr-1 text-xs font-bold text-amber-800">
+                {name}
+                <button
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-amber-700"
+                  onClick={() => setCustomPlaces(customPlaces.filter((item) => item !== name))}
+                  aria-label={`${c.remove} ${name}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <input
+            className="profile-field mt-0 flex-1"
+            maxLength={limits.name}
+            placeholder={c.tripPlaceSearch}
+            value={customDraft}
+            onChange={(event) => setCustomDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                addCustomPlace();
+              }
+            }}
+          />
+          <button className="shrink-0 rounded-full bg-sky-500 px-4 text-sm font-bold text-white disabled:opacity-40" disabled={!customDraft.trim()} onClick={addCustomPlace}>
+            {c.add}
+          </button>
+        </div>
+        {suggestions.length > 0 && (
+          <ul className="overflow-hidden rounded-[1.25rem] border border-sky-100 bg-white">
+            {suggestions.map((place) => (
+              <li key={place.id}>
+                <button
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-sky-50"
+                  onClick={() => {
+                    setPlaceIds([...placeIds, place.id]);
+                    setCustomDraft("");
+                  }}
+                >
+                  <span className="text-sky-500"><Icon name="add_circle" /></span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{localizePlace(place, lang).name}</span>
+                  <span className="shrink-0 text-xs text-slate-400">{lang === "zh" && place.nameZh ? place.nameZh : localizePlace(place, lang).city}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <label className="text-sm font-bold text-slate-700" htmlFor="trip-thoughts">
+          {c.tripThoughts}
+        </label>
+        <textarea
+          id="trip-thoughts"
+          className="mt-3 min-h-40 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm outline-none focus:border-sky-300"
+          maxLength={2000}
+          placeholder={c.tripThoughtsPlaceholder}
+          value={thoughts}
+          onChange={(event) => setThoughts(event.target.value)}
+        />
+        <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-slate-400">
+          <Icon name="lock" /> {c.privateNote}
+        </p>
+      </section>
+      <button className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white" onClick={save}>
+        {c.saveTrip}
+      </button>
+      {trip &&
+        (confirmingDelete ? (
+          <div className="rounded-[1.5rem] bg-rose-50 p-4" role="alertdialog" aria-label={c.deleteTrip}>
+            <p className="text-sm font-bold text-rose-700">{c.deleteTripConfirm}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button className="rounded-full bg-white py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+                {c.cancel}
+              </button>
+              <button className="rounded-full bg-rose-500 py-2.5 text-sm font-bold text-white" onClick={() => onDelete(trip.id)}>
+                {c.deleteTrip}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="w-full py-2 text-sm font-bold text-rose-500" onClick={() => setConfirmingDelete(true)}>
+            {c.deleteTrip}
+          </button>
+        ))}
+    </div>
+  );
+}
+
 function ProfilePage({
   lang,
   savedPlaces,
   visitedPlaces,
   reviewCount,
+  shareCount,
+  tripCount,
+  visitedCountryCount,
   profileName,
   setProfileName,
   exchangeSchool,
   setExchangeSchool,
   profileCity,
   setProfileCity,
+  onSignOut,
 }: {
   lang: Lang;
   savedPlaces: Place[];
   visitedPlaces: Place[];
   reviewCount: number;
+  shareCount: number;
+  tripCount: number;
+  visitedCountryCount: number;
   profileName: string;
   setProfileName: (value: string) => void;
   exchangeSchool: string;
   setExchangeSchool: (value: string) => void;
   profileCity: string;
   setProfileCity: (value: string) => void;
+  onSignOut: () => void;
 }) {
   const c = copy[lang];
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const checkInCount = visitedPlaces.length;
-  const cityCount = new Set([...savedPlaces.map((place) => place.city), ...visitedPlaces.map((place) => place.city)]).size;
-  const travelScore = savedPlaces.length * 12 + reviewCount * 8 + checkInCount * 10 + cityCount * 14;
-  const levelProgress = Math.min(100, Math.round((travelScore / 260) * 100));
-  const currentTitle = travelScore >= 220 ? c.titles.localGuide : travelScore >= 150 ? c.titles.cityHopper : c.titles.starter;
-  const nextTitle = travelScore >= 220 ? c.titles.curator : travelScore >= 150 ? c.titles.localGuide : c.titles.cityHopper;
+  const medal = (id: AchievementId, icon: string, done: number, total: number) => ({
+    id,
+    icon,
+    title: c.titles[id],
+    detail: c.titleDetails[id],
+    rule: c.titleRules[id],
+    current: done >= total,
+    done: Math.min(done, total),
+    total,
+    progress: Math.min(100, Math.round((done / total) * 100)),
+  });
   const achievements = [
-    { id: "starter", title: c.titles.starter, icon: "explore", current: savedPlaces.length >= 1, progress: Math.min(100, savedPlaces.length * 100), done: Math.min(1, savedPlaces.length), total: 1, detail: c.titleDetails.starter, rule: c.titleRules.starter },
-    { id: "collector", title: c.titles.collector, icon: "favorite", current: savedPlaces.length >= 5, progress: Math.min(100, Math.round((savedPlaces.length / 5) * 100)), done: Math.min(5, savedPlaces.length), total: 5, detail: c.titleDetails.collector, rule: c.titleRules.collector },
-    { id: "critic", title: c.titles.critic, icon: "rate_review", current: reviewCount >= 15, progress: Math.min(100, Math.round((reviewCount / 15) * 100)), done: Math.min(15, reviewCount), total: 15, detail: c.titleDetails.critic, rule: c.titleRules.critic },
-    { id: "cityHopper", title: c.titles.cityHopper, icon: "train", current: cityCount >= 4, progress: Math.min(100, Math.round((cityCount / 4) * 100)), done: Math.min(4, cityCount), total: 4, detail: c.titleDetails.cityHopper, rule: c.titleRules.cityHopper },
-    { id: "localGuide", title: c.titles.localGuide, icon: "map", current: checkInCount >= 8, progress: Math.min(100, Math.round((checkInCount / 8) * 100)), done: Math.min(8, checkInCount), total: 8, detail: c.titleDetails.localGuide, rule: c.titleRules.localGuide },
-    { id: "curator", title: c.titles.curator, icon: "workspace_premium", current: travelScore >= 260, progress: levelProgress, done: Math.min(260, travelScore), total: 260, detail: c.titleDetails.curator, rule: c.titleRules.curator },
+    medal("starter", "explore", savedPlaces.length, 1),
+    medal("sharer", "add_location_alt", shareCount, 1),
+    medal("critic", "rate_review", reviewCount, 5),
+    medal("globetrotter", "public", visitedCountryCount, 5),
+    medal("storyteller", "edit_note", tripCount, 3),
+    medal("collector", "favorite", savedPlaces.length, 10),
   ];
+  const unlockedCount = achievements.filter((achievement) => achievement.current).length;
+  // The locked medal closest to done is the one worth nudging toward.
+  const nextMedal = achievements.filter((achievement) => !achievement.current).sort((a, b) => b.progress - a.progress)[0];
   const activeAchievement = achievements.find((achievement) => achievement.id === selectedAchievement);
   const quests = [
     { title: c.quests.saveTwo, done: Math.min(2, savedPlaces.length), total: 2, icon: "bookmark_add" },
@@ -2439,6 +3321,11 @@ function ProfilePage({
           <p className="mt-1 text-sm font-bold text-sky-700">
             {profileCity}, France
           </p>
+          {visitedCountryCount > 0 && (
+            <p className="mt-1 text-xs font-bold text-slate-400">
+              {c.countriesVisited.replace("{n}", String(visitedCountryCount))}
+            </p>
+          )}
           {profileEditorOpen && (
             <div className="picker-popover mt-4 space-y-3 rounded-[1.5rem] bg-white/85 p-4 text-left shadow-soft">
               <label className="block text-xs font-bold text-slate-500">
@@ -2475,38 +3362,29 @@ function ProfilePage({
         <Stat value={reviewCount} label={c.reviews} />
         <Stat value={checkInCount} label={c.checkIns} />
       </section>
-      <section className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <div className="flex items-center gap-3">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-sky-100 text-sky-600 shadow-soft">
-            <Icon name="workspace_premium" filled />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">{c.travelLevel}</p>
-            <h2 className="truncate text-xl font-bold">{currentTitle}</h2>
-            <p className="mt-0.5 text-sm text-slate-500">{c.nextTitle}: {nextTitle}</p>
-          </div>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-bold">{c.badgeWall}</h2>
+          <span className="text-sm font-bold text-slate-400">{c.unlockedCount.replace("{n}", String(unlockedCount)).replace("{total}", String(achievements.length))}</span>
         </div>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-sky-50">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-300 to-sky-500 transition-all duration-700"
-            style={{ width: `${levelProgress}%` }}
-          />
-        </div>
-        <div className="mt-2 flex items-center justify-between text-xs font-bold text-slate-500">
-          <span>{travelScore} XP</span>
-          <span>{levelProgress}% {c.progress}</span>
-        </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <SectionHeader title={c.badgeWall} icon="military_tech" />
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        {nextMedal && (
+          <button className="mt-3 w-full rounded-2xl bg-sky-50/80 px-4 py-3 text-left" onClick={() => setSelectedAchievement(nextMedal.id)}>
+            <span className="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span>
+                {c.nextUp} · <span className="text-slate-800">{nextMedal.title}</span>
+              </span>
+              <span>
+                {nextMedal.done}/{nextMedal.total}
+              </span>
+            </span>
+            <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white">
+              <span className="block h-full rounded-full bg-sky-500 transition-all duration-700" style={{ width: `${nextMedal.progress}%` }} />
+            </span>
+          </button>
+        )}
+        <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
           {achievements.map((achievement) => (
-            <AchievementCard
-              key={achievement.id}
-              {...achievement}
-              lockHint={c.lockHint}
-              onOpen={() => setSelectedAchievement(achievement.id)}
-            />
+            <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
           ))}
         </div>
       </section>
@@ -2517,6 +3395,26 @@ function ProfilePage({
             <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
           ))}
         </div>
+      </section>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        {confirmingSignOut ? (
+          <div role="alertdialog" aria-labelledby="sign-out-title" aria-describedby="sign-out-body">
+            <h2 id="sign-out-title" className="text-base font-bold">{c.signOutTitle}</h2>
+            <p id="sign-out-body" className="mt-2 text-sm leading-6 text-slate-500">{c.signOutBody}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingSignOut(false)}>
+                {c.cancel}
+              </button>
+              <button className="rounded-full bg-rose-500 py-3 text-sm font-bold text-white shadow-soft" onClick={onSignOut}>
+                {c.signOutConfirm}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
+            <Icon name="logout" /> {c.signOut}
+          </button>
+        )}
       </section>
       {activeAchievement && (
         <AchievementDetailSheet
@@ -2605,7 +3503,21 @@ function SectionHeader({ title, icon, action, badge }: { title: string; icon?: s
   );
 }
 
-function WidePlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void; reviewLabel: string }) {
+function WidePlaceCard({
+  place,
+  subtitle,
+  saved,
+  onOpen,
+  onSave,
+  reviewLabel,
+}: {
+  place: Place;
+  subtitle: string;
+  saved: boolean;
+  onOpen: () => void;
+  onSave: () => void;
+  reviewLabel: string;
+}) {
   return (
     <article className="min-w-[270px] snap-start overflow-hidden rounded-[2rem] border border-sky-100/70 bg-white shadow-soft">
       <div
@@ -2630,11 +3542,10 @@ function WidePlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: P
           >
             <Icon name="favorite" filled={saved} />
           </button>
-          <span className="absolute bottom-3 left-3 rounded-full bg-sky-500 px-3 py-1 text-xs font-bold text-white">{place.price}</span>
         </div>
         <div className="p-4">
           <h3 className="truncate text-lg font-bold">{place.name}</h3>
-          <p className="mt-1 text-sm text-slate-500">{place.city} · {place.area}</p>
+          <p className="mt-1 truncate text-sm text-slate-500">{subtitle}</p>
           <div className="mt-3 flex items-center justify-between">
             <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{place.tags[0]}</span>
             <span className="text-xs font-bold text-slate-400">{reviewLabel}</span>
@@ -2645,45 +3556,13 @@ function WidePlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: P
   );
 }
 
-function SmallPlaceCard({ place, saved, onOpen, onSave, reviewLabel }: { place: Place; saved: boolean; onOpen: () => void; onSave: () => void; reviewLabel: string }) {
-  return (
-    <div
-      className="cursor-pointer rounded-[1.7rem] border border-sky-100/70 bg-white p-2 text-left shadow-soft"
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") onOpen();
-      }}
-    >
-      <div className="relative h-32 overflow-hidden rounded-[1.3rem]">
-        <PlaceImage place={place} className="h-full w-full object-cover" />
-        <button
-          aria-label="Save"
-          className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${saved ? "text-rose-500" : "text-slate-400"}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onSave();
-          }}
-        >
-          <Icon name="favorite" filled={saved} />
-        </button>
-      </div>
-      <h3 className="mt-3 truncate font-bold">{place.name}</h3>
-      <p className="text-xs text-slate-500">{place.city}</p>
-      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-400">
-        <Icon name="rate_review" /> {reviewLabel}
-      </p>
-    </div>
-  );
-}
-
 function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (page: Page) => void }) {
   const c = copy[lang];
-  const navPage = page === "detail" || page === "review" ? "saved" : page === "share" ? "home" : page;
+  const navPage = page === "detail" || page === "review" ? "saved" : page === "share" ? "home" : page === "tripEdit" ? "trips" : page;
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
     { page: "search", icon: "travel_explore", label: c.navSearch },
+    { page: "trips", icon: "luggage", label: c.navTrips },
     { page: "saved", icon: "bookmark_heart", label: c.navSaved },
     { page: "profile", icon: "account_circle", label: c.navProfile },
   ];
@@ -2692,10 +3571,10 @@ function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-4 items-center rounded-full border border-white/75 bg-white/78 px-2 shadow-nav backdrop-blur-3xl">
+      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/75 bg-white/78 px-2 shadow-nav backdrop-blur-3xl">
         <span
           className="nav-active-pill"
-          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          style={{ width: `calc((100% - 1rem) / ${items.length})`, transform: `translateX(${activeIndex * 100}%)` }}
           aria-hidden="true"
         />
         {items.map((item) => {
@@ -2771,7 +3650,7 @@ function MiniInfo({ icon, title, value }: { icon: string; title: string; value: 
   );
 }
 
-function Comment({ name, school, text, tags = [] }: { name: string; school: string; text: string; tags?: string[] }) {
+function Comment({ name, school, text, tags = [], rating = null }: { name: string; school: string; text: string; tags?: string[]; rating?: number | null }) {
   return (
     <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex gap-3">
@@ -2780,6 +3659,12 @@ function Comment({ name, school, text, tags = [] }: { name: string; school: stri
           <h3 className="font-bold">{name}</h3>
           <p className="text-xs font-semibold text-slate-400">{school}</p>
         </div>
+        {rating !== null && (
+          <span className="ml-auto shrink-0 text-sm tracking-tight text-amber-400" aria-label={`${rating}/5`}>
+            {"★".repeat(rating)}
+            <span className="text-slate-200">{"★".repeat(5 - rating)}</span>
+          </span>
+        )}
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
       {tags.length > 0 && (
@@ -2790,6 +3675,112 @@ function Comment({ name, school, text, tags = [] }: { name: string; school: stri
         </div>
       )}
     </article>
+  );
+}
+
+function StarInput({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-slate-700">{label}</p>
+        <p className="text-xs text-slate-400">{hint}</p>
+      </div>
+      <div className="flex shrink-0" role="radiogroup" aria-label={label}>
+        {[1, 2, 3, 4, 5].map((score) => (
+          <button
+            key={score}
+            className={`grid h-8 w-7 place-items-center text-2xl leading-none transition active:scale-90 ${score <= value ? "text-amber-400" : "text-slate-200"}`}
+            onClick={() => onChange(score)}
+            role="radio"
+            aria-checked={score === value}
+            aria-label={`${label} ${score}/5`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CountryChips({
+  lang,
+  selected,
+  onChange,
+  single = false,
+}: {
+  lang: Lang;
+  selected: string[];
+  onChange: (codes: string[]) => void;
+  single?: boolean;
+}) {
+  const c = copy[lang];
+  const popular = countries.filter((item) => popularCountries.includes(item.code));
+  const others = countries
+    .filter((item) => !popularCountries.includes(item.code))
+    .sort((a, b) => a[lang].localeCompare(b[lang], lang === "zh" ? "zh-CN" : "en"));
+  // Start expanded when something already picked is hidden behind "More".
+  const [showAll, setShowAll] = useState(() => others.some((item) => selected.includes(item.code)));
+  const chip = (item: (typeof countries)[number]) => {
+    const active = selected.includes(item.code);
+    return (
+      <button
+        key={item.code}
+        title={item[lang]}
+        className={`truncate rounded-full px-2 py-2.5 text-center text-xs font-bold transition duration-300 active:scale-95 ${active ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
+        onClick={() => onChange(single ? [item.code] : active ? selected.filter((code) => code !== item.code) : [...selected, item.code])}
+        aria-pressed={active}
+      >
+        {item[lang]}
+      </button>
+    );
+  };
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2">{popular.map(chip)}</div>
+      <button
+        className="flex w-full items-center justify-center gap-1 rounded-full border border-dashed border-sky-200 py-2 text-xs font-bold text-sky-600 transition active:scale-[0.98]"
+        onClick={() => setShowAll((open) => !open)}
+        aria-expanded={showAll}
+      >
+        {showAll ? c.fewerCountries : c.moreCountries.replace("{n}", String(others.length))} <Icon name={showAll ? "expand_less" : "expand_more"} />
+      </button>
+      {showAll && <div className="grid grid-cols-3 gap-2">{others.map(chip)}</div>}
+    </div>
+  );
+}
+
+// A form field that opens the same country grid, so picking a country looks like the rest of the app.
+function CountryField({ lang, label, value, onChange }: { lang: Lang; label: string; value: string; onChange: (code: CountryCode) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <p className="text-xs font-bold text-slate-500">{label}</p>
+      <button
+        className="profile-field flex items-center justify-between gap-2 text-left"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-2 font-bold text-slate-800">
+          <FlagStripes code={value} className="h-3 w-5 rounded-sm ring-1 ring-slate-200" />
+          {countryName(value, lang)}
+        </span>
+        <span className="text-sky-500"><Icon name={open ? "expand_less" : "expand_more"} /></span>
+      </button>
+      {open && (
+        <div className="picker-popover mt-2 rounded-[1.5rem] bg-white p-3 shadow-soft">
+          <CountryChips
+            lang={lang}
+            selected={[value]}
+            single
+            onChange={(codes) => {
+              onChange(codes[0] as CountryCode);
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -2804,10 +3795,12 @@ const categoryArt: Record<string, { icon: string; gradient: string }> = {
   Viewpoint: { icon: "landscape", gradient: "from-cyan-300 to-blue-200" },
 };
 
-// Shared spots have no photos yet, so they get a colored tile based on their category.
+// Places without a photo get a colored tile based on their category.
 function PlaceImage({ place, className }: { place: Place; className: string }) {
   if (place.image) return <img alt="" className={className} src={place.image} />;
-  const art = categoryArt[place.source === "shared" ? (spotCategories.find((category) => place.tags.includes(filterCopy.en[category]) || place.tags.includes(filterCopy.zh[category])) ?? "") : ""] ?? categoryArt["City Walk"];
+  // Tags may already be translated, so match a category by its English or Chinese label.
+  const category = spotCategories.find((item) => place.tags.includes(filterCopy.en[item]) || place.tags.includes(filterCopy.zh[item]));
+  const art = categoryArt[category ?? "City Walk"];
   return (
     <div className={`${className} grid place-items-center bg-gradient-to-br ${art.gradient} text-white`} aria-hidden="true">
       <span className="material-symbols-outlined opacity-90" style={{ fontSize: "3rem", fontVariationSettings: "'FILL' 1" }}>
@@ -2857,41 +3850,56 @@ function LoadingState({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-function AchievementCard({
+type AchievementId = "starter" | "sharer" | "critic" | "globetrotter" | "storyteller" | "collector";
+
+const medalColors: Record<AchievementId, { ring: string; fill: string }> = {
+  starter: { ring: "#0ea5e9", fill: "from-sky-400 to-cyan-300" },
+  sharer: { ring: "#10b981", fill: "from-emerald-400 to-teal-300" },
+  critic: { ring: "#f59e0b", fill: "from-amber-400 to-yellow-300" },
+  globetrotter: { ring: "#8b5cf6", fill: "from-violet-500 to-fuchsia-300" },
+  storyteller: { ring: "#6366f1", fill: "from-indigo-500 to-sky-300" },
+  collector: { ring: "#f43f5e", fill: "from-rose-400 to-orange-300" },
+};
+
+function MedalButton({
+  id,
   title,
   icon,
   current,
   progress,
-  lockHint,
+  done,
+  total,
   onOpen,
 }: {
+  id: AchievementId;
   title: string;
   icon: string;
   current: boolean;
   progress: number;
-  lockHint: string;
+  done: number;
+  total: number;
   onOpen: () => void;
 }) {
+  const colors = medalColors[id];
   return (
-    <button
-      className={`rounded-[1.5rem] border p-3 text-left transition duration-300 active:scale-[0.98] ${current ? "border-sky-100 bg-sky-50/80 text-sky-800 shadow-soft" : "border-white/70 bg-white/70 text-slate-500"}`}
-      onClick={onOpen}
-    >
-      <div className="flex items-center gap-2">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${current ? "bg-white text-sky-600" : "bg-slate-50 text-slate-400"}`}>
-          <Icon name={icon} filled={current} />
+    <button className="flex flex-col items-center gap-2 text-center transition active:scale-95" onClick={onOpen} aria-label={`${title} ${done}/${total}`}>
+      {/* The ring fills up as the medal gets closer to unlocking. */}
+      <span
+        className="grid h-[68px] w-[68px] place-items-center rounded-full"
+        style={{ background: `conic-gradient(${colors.ring} ${progress * 3.6}deg, #e2e8f0 0deg)` }}
+      >
+        <span
+          className={`grid h-[58px] w-[58px] place-items-center rounded-full ${current ? `bg-gradient-to-br ${colors.fill} text-white` : "bg-slate-50 text-slate-300"}`}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: "1.75rem", fontVariationSettings: current ? "'FILL' 1" : "'FILL' 0" }}>
+            {icon}
+          </span>
         </span>
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-extrabold">{title}</h3>
-          <p className="truncate text-[11px] font-bold opacity-70">{current ? `${progress}%` : lockHint}</p>
-        </div>
-      </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/80">
-        <div
-          className={`h-full rounded-full transition-all duration-700 ${current ? "bg-sky-500" : "bg-sky-200"}`}
-          style={{ width: `${progress}%` }}
-        />
-      </div>
+      </span>
+      <span className={`text-xs font-bold leading-tight ${current ? "text-slate-800" : "text-slate-400"}`}>{title}</span>
+      <span className="-mt-1.5 text-[11px] font-semibold text-slate-400">
+        {done}/{total}
+      </span>
     </button>
   );
 }

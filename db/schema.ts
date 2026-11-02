@@ -16,6 +16,10 @@ export const spots = sqliteTable(
     tip: text("tip").notNull(),
     tags: text("tags").notNull().default("[]"),
     visitedMonth: text("visited_month").notNull().default(""),
+    // Photo URL and its Wikimedia Commons file name (for credit). Only set by us for now:
+    // the share form has no photo upload yet, and the API ignores images sent by users.
+    image: text("image").notNull().default(""),
+    imageFile: text("image_file").notNull().default(""),
     author: text("author").notNull(),
     clientHash: text("client_hash").notNull(),
     hidden: integer("hidden").notNull().default(0),
@@ -30,6 +34,10 @@ export const reviews = sqliteTable(
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     placeId: text("place_id").notNull(),
+    // Overall score (1-5). Nullable only because reviews written before ratings existed have none.
+    rating: integer("rating"),
+    // JSON object of per-aspect scores, e.g. {"overall":5,"value":4,"food":5,"atmosphere":4}.
+    aspects: text("aspects").notNull().default("{}"),
     text: text("text").notNull(),
     tags: text("tags").notNull().default("[]"),
     author: text("author").notNull(),
