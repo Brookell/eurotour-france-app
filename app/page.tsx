@@ -709,6 +709,9 @@ const copy = {
       { icon: "open_in_browser", text: "Choose “Open in browser”" },
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
+    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, setup done in the browser doesn't carry over.",
+    welcomeInstallTitle: "Add to home screen first",
+    welcomeInstallHint: "Opens full screen like an app",
     installLater: "Maybe later",
     installDone: "I've added it",
     installGotIt: "Got it",
@@ -1103,6 +1106,9 @@ const copy = {
       { icon: "open_in_browser", text: "选「在浏览器中打开」" },
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
+    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里填的设置不会带到桌面 App 里。",
+    welcomeInstallTitle: "先添加到桌面",
+    welcomeInstallHint: "像 App 一样全屏打开，用起来更顺手",
     installLater: "以后再说",
     installDone: "我已添加",
     installGotIt: "知道了",
@@ -1865,12 +1871,16 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  // Suggest adding EuroTour to the home screen once people have set up and reached Home.
+  // Suggest adding EuroTour to the home screen right on the welcome screen. On iPhone the
+  // home-screen app keeps its own storage, so adding it before setup means setup isn't lost.
+  // Anyone who skipped it then gets asked again on Home.
   useEffect(() => {
-    if (!onboarded || page !== "home" || !shouldSuggestInstall()) return;
-    const timer = setTimeout(() => setInstallOpen(true), 1500);
+    const onWelcome = !onboarded && !welcomed;
+    const onHome = onboarded && page === "home";
+    if ((!onWelcome && !onHome) || !shouldSuggestInstall()) return;
+    const timer = setTimeout(() => setInstallOpen(true), onWelcome ? 1200 : 1500);
     return () => clearTimeout(timer);
-  }, [onboarded, page]);
+  }, [onboarded, welcomed, page]);
 
   // Anonymous usage counts (see /api/events): one "visit" per browser per day.
   useEffect(() => {
@@ -2053,9 +2063,12 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 
   return (
     <main className={mainBackground}>
-      <div className="mx-auto min-h-screen w-full max-w-md overflow-hidden pb-[calc(7rem+env(safe-area-inset-bottom))]">
+      {/* Room for the bottom nav, which only exists after setup. */}
+      <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
-          {!onboarded && !welcomed && <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} />}
+          {!onboarded && !welcomed && (
+            <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
+          )}
           {!onboarded && welcomed && (
             <OnboardingPage
               lang={lang}
@@ -2239,7 +2252,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
         </div>
       </div>
       {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} />}
-      {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} onClose={() => setInstallOpen(false)} />}
+      {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} beforeSetup={!onboarded} onClose={() => setInstallOpen(false)} />}
     </main>
   );
 }
@@ -2293,7 +2306,17 @@ function rememberInstallChoice(choice: "done" | "later") {
   }
 }
 
-function InstallGuide({ lang, installPrompt, onClose }: { lang: Lang; installPrompt: InstallPromptEvent | null; onClose: () => void }) {
+function InstallGuide({
+  lang,
+  installPrompt,
+  beforeSetup = false,
+  onClose,
+}: {
+  lang: Lang;
+  installPrompt: InstallPromptEvent | null;
+  beforeSetup?: boolean;
+  onClose: () => void;
+}) {
   const c = copy[lang];
   const platform = installPlatform();
   const close = (choice: "done" | "later") => {
@@ -2319,6 +2342,11 @@ function InstallGuide({ lang, installPrompt, onClose }: { lang: Lang; installPro
             <p className="text-sm leading-5 text-slate-500">{platform === "wechat" ? c.installWechatHint : c.installHint}</p>
           </div>
         </div>
+        {beforeSetup && platform !== "wechat" && (
+          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-800">
+            <Icon name="tips_and_updates" /> {c.installBeforeSetup}
+          </p>
+        )}
         {!oneTap && (
           <ol className="mt-5 space-y-2.5">
             {steps.map((step, index) => (
@@ -2360,8 +2388,22 @@ const welcomePostcards = [
   { id: "it-colosseum", rotate: -2, className: "left-1/2 top-36 -translate-x-1/2", delay: 1.6 },
 ];
 
-function WelcomeScreen({ lang, setLang, places, onStart }: { lang: Lang; setLang: (lang: Lang) => void; places: Place[]; onStart: () => void }) {
+function WelcomeScreen({
+  lang,
+  setLang,
+  places,
+  onStart,
+  onShowInstall,
+}: {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  places: Place[];
+  onStart: () => void;
+  onShowInstall: () => void;
+}) {
   const c = copy[lang];
+  const platform = installPlatform();
+  const canInstall = platform !== "standalone" && platform !== "desktop";
   const features = [
     { icon: "travel_explore", label: c.welcomeFeatureDiscover },
     { icon: "route", label: c.welcomeFeaturePlan },
@@ -2380,7 +2422,7 @@ function WelcomeScreen({ lang, setLang, places, onStart }: { lang: Lang; setLang
       </header>
 
       {/* Postcards from three trips, with a plane flying the route above them. */}
-      <div className="relative mx-auto mt-6 h-[300px] w-full max-w-[340px]" aria-hidden="true">
+      <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
         <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
           <path className="welcome-route" d={welcomeRoute} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
           <circle cx="12" cy="100" r="5" fill="#0ea5e9" />
@@ -2429,8 +2471,24 @@ function WelcomeScreen({ lang, setLang, places, onStart }: { lang: Lang; setLang
             </li>
           ))}
         </ul>
+        {canInstall && (
+          <button
+            className="welcome-rise mt-6 flex w-full items-center gap-3 rounded-[1.5rem] border border-sky-100 bg-white/90 p-3 text-left shadow-soft transition active:scale-[0.99]"
+            style={{ animationDelay: "380ms" }}
+            onClick={onShowInstall}
+          >
+            <img src="/apple-touch-icon.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
+              <span className="block text-xs text-slate-500">{c.welcomeInstallHint}</span>
+            </span>
+            <span className="text-sky-500">
+              <Icon name="add_to_home_screen" />
+            </span>
+          </button>
+        )}
         <button
-          className="welcome-rise mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"
+          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"`}
           style={{ animationDelay: "420ms" }}
           onClick={onStart}
         >
