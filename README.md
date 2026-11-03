@@ -47,7 +47,7 @@
 - 收藏只分两种：**想去** 和 **去过**。简单，不纠结。
 
 ### 🏅 荣誉称号
-六枚勋章，带进度环：启程者、分享先锋、点评达人、**跨国旅人**（去过 5 个国家）、旅途记录者、欧洲收藏家。下一个快解锁的会单独提醒你。
+16 枚勋章，从「启程者」到「北欧之光」「迷你国家猎人」「博物馆控」「完美一天」。「我的」页面只展示在路上的和最容易拿的，点「全部」看整本勋章册，最接近完成的那枚会单独提醒你。
 
 ### 🌏 其他小细节
 - **中英双语**，一键切换。地名也会跟着变：中文模式显示「布拉格 · 捷克」，英文模式显示「Prague · Czechia」。
@@ -62,7 +62,8 @@
 | 📍 内置地点 | **189 个**，每个国家至少 3 个，每个都配了照片 |
 | 🧭 旅途预设景点 | **227 个**，记录旅途时直接选 |
 | ⭐ 评分维度 | **7 个**：总体、性价比、景色、食物、氛围、交通、人少程度 |
-| 🏅 勋章 | **6 枚** |
+| 🏅 勋章 | **16 枚** |
+| 🏙️ 交换城市 | **131 座**，覆盖 31 个国家 |
 
 ## 跑起来
 
@@ -98,6 +99,32 @@ npm run lint
 npm run build
 ```
 
+## 上线 🚀
+
+线上地址：**https://eurotour.brookell.workers.dev**（Cloudflare Workers + D1，数据库叫 `eurotour-db`，配置在 `deploy/wrangler.production.json`）。
+
+改完代码想更新线上版本：
+
+```bash
+npm run deploy
+```
+
+如果这次加了新的数据库迁移（`drizzle/` 里多了 `.sql` 文件），**先**执行：
+
+```bash
+npm run db:migrate:prod
+```
+
+想看有多少人在用：
+
+```bash
+npm run stats
+```
+
+会打印最近 14 天每天的访客和新用户、累计数据，以及新用户最多的交换城市。访客按「每个浏览器每天一次」计，不用 cookie、不记名字（见 `scripts/stats.sql` 和 `/api/events`）。
+
+第一次在新电脑上操作要先 `npx wrangler login`。本地开发用的是另一个本地数据库，演示数据不会跑到线上。
+
 ## 想改内容？
 
 不用懂代码也能改的部分：
@@ -118,10 +145,22 @@ npm run build
 |---|---|---|
 | 分享的地点、点评 | 服务器（Cloudflare D1） | 所有人 |
 | 名字、头像、收藏、打卡、去过的国家、旅途记录 | 你自己的浏览器 | 只有你 |
+| 匿名使用统计：每日访问、完成设置的人数和所选城市 | 服务器（Cloudflare D1） | 只有管理者 |
 
 - 目前**没有账号系统**，分享时用昵称。「退出登录」会清空这台设备上的个人资料，但已经发布的分享和点评会保留。
 - 服务器只存 IP 的哈希值，用来防刷（每小时最多发 5 个地点、20 条点评），不存原始 IP。
-- 每条分享和点评都有「隐藏」开关，方便以后下架不合适的内容。
+- 每个同学分享的地点和每条点评都有「举报」按钮。**同一条内容被 3 个不同的人举报后会自动隐藏**，等你来看。
+- 「我的」页面有「意见反馈」和「隐私说明」，引导页第一步也能点开隐私说明。
+
+### 处理举报和反馈
+
+举报和反馈都存在 `reports` 表里（`target_type` 是 `spot`、`review` 或 `app`，`app` 就是意见反馈）。本地看：
+
+```bash
+DB=$(ls .wrangler/state/v3/d1/*/*.sqlite | grep -v metadata) && sqlite3 "$DB" "select * from reports order by id desc limit 20;"
+```
+
+线上数据库用 `wrangler d1 execute <数据库名> --remote --command "..."` 跑同样的 SQL。看过后觉得被误伤的，把 `spots` 或 `reviews` 表里对应那条的 `hidden` 改回 `0` 就能恢复。
 
 ## 技术栈
 
@@ -152,9 +191,9 @@ scripts/
 
 - [ ] 部署上线，拿到一个能发给同学的链接
 - [ ] 分享时上传自己拍的照片
-- [ ] 举报和内容审核
+- [ ] 简单的管理后台（现在处理举报要跑 SQL）
 - [ ] 换手机也不丢数据的账号（比如邮箱登录）
-- [ ] 隐私说明，以及导出 / 删除自己的数据
+- [ ] 导出自己的数据
 - [ ] 内置地点信息人工核对
 
 有想法？欢迎开 issue 或者直接提 PR。祝你这学期去的国家比上的课还多 🎒
@@ -176,12 +215,13 @@ Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel 
 - **Light up your map**: tap the countries you've been to and they glow in their flag colours. Each country gets a card that opens into its own page with your cities, trips, check-ins and what's still worth seeing.
 - **Trip journal**: log a trip with places (pick from 200+ well-known sights or add your own), a rating and your review. Private to you.
 - **Search & save**: five categories (nature, museums & galleries, landmarks, old towns, viewpoints), a country filter, and two simple lists: *want to go* and *been there*.
-- **Medals**: six titles with progress rings, like *Border Hopper* for visiting five countries.
+- **Medals**: sixteen titles with progress rings, from *Border Hopper* to *Northern Lights* and *Tiny Nation Hunter*.
+- **Report & feedback**: every shared place and review can be reported; three reports from different people hide it until you check. Feedback and a plain-language privacy note live on the profile.
 - **Bilingual**: switch between Chinese and English anytime; place names show the original plus the Chinese name.
 
 ### By the numbers
 
-35 countries (all 29 Schengen countries, the UK, Monaco, San Marino, Vatican City, Ireland and Türkiye) · 189 built-in places with photos · 227 quick-pick sights · 7 rating aspects · 6 medals.
+35 countries (all 29 Schengen countries, the UK, Monaco, San Marino, Vatican City, Ireland and Türkiye) · 189 built-in places with photos · 227 quick-pick sights · 7 rating aspects · 16 medals · 131 exchange cities.
 
 ### Run it
 
@@ -224,6 +264,6 @@ React 19 · Vinext (Next-style on Vite) · Tailwind CSS 4 · Cloudflare Workers 
 
 ### Still to do
 
-Deploy it · photo uploads for shares · reporting and moderation · real accounts · a privacy notice with data export and deletion · a human check of the built-in place info.
+Deploy it · photo uploads for shares · a small admin page for reports (it's SQL for now) · real accounts · data export · a human check of the built-in place info.
 
 Have fun out there. May you visit more countries than you attend lectures. 🎒

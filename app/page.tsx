@@ -26,14 +26,14 @@ import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 
-type Page = "home" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "review" | "share" | "profile";
+type Page = "home" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "review" | "share" | "profile" | "country" | "myReviews";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, search: 0, trips: 0, saved: 0, profile: 0, detail: 1, share: 1, tripEdit: 1, review: 2 };
+const pageDepth: Record<Page, number> = { home: 0, search: 0, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, review: 3 };
 
 type Place = {
   id: string;
@@ -54,7 +54,8 @@ type Place = {
   hours: string;
   tip: string;
   studentDeal?: string;
-  source: "example" | "shared";
+  // "private": added by this student only for themselves; lives in this browser.
+  source: "example" | "shared" | "private";
   author?: string;
   visitedMonth?: string;
   createdAt?: string;
@@ -390,20 +391,177 @@ function sharedSpotToPlace(spot: SharedSpot): Place {
   };
 }
 
-const cities = ["Aix-en-Provence", "Marseille", "Paris", "Lyon", "Nice", "Strasbourg", "Bordeaux"];
-const cityCoordinates: Record<string, { lat: number; lng: number }> = {
-  "Aix-en-Provence": { lat: 43.5297, lng: 5.4474 },
-  Paris: { lat: 48.8566, lng: 2.3522 },
-  Lyon: { lat: 45.764, lng: 4.8357 },
-  Marseille: { lat: 43.2965, lng: 5.3698 },
-  Nice: { lat: 43.7102, lng: 7.262 },
-  Strasbourg: { lat: 48.5734, lng: 7.7521 },
-  Bordeaux: { lat: 44.8378, lng: -0.5792 },
-};
+// Common exchange cities across Europe, for the "where's your exchange" picker and "use my location".
+const exchangeCities: { name: string; country: CountryCode; lat: number; lng: number }[] = [
+  { name: "Aix-en-Provence", country: "FR", lat: 43.5297, lng: 5.4474 },
+  { name: "Paris", country: "FR", lat: 48.8566, lng: 2.3522 },
+  { name: "Lyon", country: "FR", lat: 45.764, lng: 4.8357 },
+  { name: "Marseille", country: "FR", lat: 43.2965, lng: 5.3698 },
+  { name: "Nice", country: "FR", lat: 43.7102, lng: 7.262 },
+  { name: "Strasbourg", country: "FR", lat: 48.5734, lng: 7.7521 },
+  { name: "Bordeaux", country: "FR", lat: 44.8378, lng: -0.5792 },
+  { name: "Toulouse", country: "FR", lat: 43.6047, lng: 1.4442 },
+  { name: "Montpellier", country: "FR", lat: 43.6108, lng: 3.8767 },
+  { name: "Lille", country: "FR", lat: 50.6292, lng: 3.0573 },
+  { name: "Grenoble", country: "FR", lat: 45.1885, lng: 5.7245 },
+  { name: "Nantes", country: "FR", lat: 47.2184, lng: -1.5536 },
+  { name: "Rennes", country: "FR", lat: 48.1173, lng: -1.6778 },
+  { name: "Dijon", country: "FR", lat: 47.322, lng: 5.0415 },
+  { name: "Reims", country: "FR", lat: 49.2583, lng: 4.0317 },
+  { name: "Berlin", country: "DE", lat: 52.52, lng: 13.405 },
+  { name: "Munich", country: "DE", lat: 48.1351, lng: 11.582 },
+  { name: "Hamburg", country: "DE", lat: 53.5511, lng: 9.9937 },
+  { name: "Frankfurt", country: "DE", lat: 50.1109, lng: 8.6821 },
+  { name: "Heidelberg", country: "DE", lat: 49.3988, lng: 8.6724 },
+  { name: "Cologne", country: "DE", lat: 50.9375, lng: 6.9603 },
+  { name: "Stuttgart", country: "DE", lat: 48.7758, lng: 9.1829 },
+  { name: "Düsseldorf", country: "DE", lat: 51.2277, lng: 6.7735 },
+  { name: "Leipzig", country: "DE", lat: 51.3397, lng: 12.3731 },
+  { name: "Dresden", country: "DE", lat: 51.0504, lng: 13.7373 },
+  { name: "Freiburg", country: "DE", lat: 47.999, lng: 7.8421 },
+  { name: "Aachen", country: "DE", lat: 50.7753, lng: 6.0839 },
+  { name: "Göttingen", country: "DE", lat: 51.5413, lng: 9.9158 },
+  { name: "Münster", country: "DE", lat: 51.9607, lng: 7.6261 },
+  { name: "Milan", country: "IT", lat: 45.4642, lng: 9.19 },
+  { name: "Rome", country: "IT", lat: 41.9028, lng: 12.4964 },
+  { name: "Bologna", country: "IT", lat: 44.4949, lng: 11.3426 },
+  { name: "Turin", country: "IT", lat: 45.0703, lng: 7.6869 },
+  { name: "Florence", country: "IT", lat: 43.7696, lng: 11.2558 },
+  { name: "Naples", country: "IT", lat: 40.8518, lng: 14.2681 },
+  { name: "Padua", country: "IT", lat: 45.4064, lng: 11.8768 },
+  { name: "Venice", country: "IT", lat: 45.4408, lng: 12.3155 },
+  { name: "Pisa", country: "IT", lat: 43.7228, lng: 10.4017 },
+  { name: "Genoa", country: "IT", lat: 44.4056, lng: 8.9463 },
+  { name: "Siena", country: "IT", lat: 43.3188, lng: 11.3308 },
+  { name: "Trento", country: "IT", lat: 46.0748, lng: 11.1217 },
+  { name: "Madrid", country: "ES", lat: 40.4168, lng: -3.7038 },
+  { name: "Barcelona", country: "ES", lat: 41.3874, lng: 2.1686 },
+  { name: "Valencia", country: "ES", lat: 39.4699, lng: -0.3763 },
+  { name: "Seville", country: "ES", lat: 37.3891, lng: -5.9845 },
+  { name: "Granada", country: "ES", lat: 37.1773, lng: -3.5986 },
+  { name: "Salamanca", country: "ES", lat: 40.9701, lng: -5.6635 },
+  { name: "Bilbao", country: "ES", lat: 43.263, lng: -2.935 },
+  { name: "Málaga", country: "ES", lat: 36.7213, lng: -4.4214 },
+  { name: "Zaragoza", country: "ES", lat: 41.6488, lng: -0.8891 },
+  { name: "Santiago de Compostela", country: "ES", lat: 42.8782, lng: -8.5448 },
+  { name: "Lisbon", country: "PT", lat: 38.7223, lng: -9.1393 },
+  { name: "Porto", country: "PT", lat: 41.1579, lng: -8.6291 },
+  { name: "Coimbra", country: "PT", lat: 40.2033, lng: -8.4103 },
+  { name: "Braga", country: "PT", lat: 41.5454, lng: -8.4265 },
+  { name: "Amsterdam", country: "NL", lat: 52.3676, lng: 4.9041 },
+  { name: "Rotterdam", country: "NL", lat: 51.9244, lng: 4.4777 },
+  { name: "Utrecht", country: "NL", lat: 52.0907, lng: 5.1214 },
+  { name: "Leiden", country: "NL", lat: 52.1601, lng: 4.497 },
+  { name: "Groningen", country: "NL", lat: 53.2194, lng: 6.5665 },
+  { name: "Maastricht", country: "NL", lat: 50.8514, lng: 5.691 },
+  { name: "Eindhoven", country: "NL", lat: 51.4416, lng: 5.4697 },
+  { name: "Delft", country: "NL", lat: 52.0116, lng: 4.3571 },
+  { name: "Brussels", country: "BE", lat: 50.8503, lng: 4.3517 },
+  { name: "Ghent", country: "BE", lat: 51.0543, lng: 3.7174 },
+  { name: "Leuven", country: "BE", lat: 50.8798, lng: 4.7005 },
+  { name: "Antwerp", country: "BE", lat: 51.2194, lng: 4.4025 },
+  { name: "Liège", country: "BE", lat: 50.6326, lng: 5.5797 },
+  { name: "Zurich", country: "CH", lat: 47.3769, lng: 8.5417 },
+  { name: "Geneva", country: "CH", lat: 46.2044, lng: 6.1432 },
+  { name: "Lausanne", country: "CH", lat: 46.5197, lng: 6.6323 },
+  { name: "Basel", country: "CH", lat: 47.5596, lng: 7.5886 },
+  { name: "Bern", country: "CH", lat: 46.948, lng: 7.4474 },
+  { name: "St. Gallen", country: "CH", lat: 47.4245, lng: 9.3767 },
+  { name: "London", country: "GB", lat: 51.5072, lng: -0.1276 },
+  { name: "Edinburgh", country: "GB", lat: 55.9533, lng: -3.1883 },
+  { name: "Manchester", country: "GB", lat: 53.4808, lng: -2.2426 },
+  { name: "Glasgow", country: "GB", lat: 55.8642, lng: -4.2518 },
+  { name: "Oxford", country: "GB", lat: 51.752, lng: -1.2577 },
+  { name: "Cambridge", country: "GB", lat: 52.2053, lng: 0.1218 },
+  { name: "Bristol", country: "GB", lat: 51.4545, lng: -2.5879 },
+  { name: "Vienna", country: "AT", lat: 48.2082, lng: 16.3738 },
+  { name: "Graz", country: "AT", lat: 47.0707, lng: 15.4395 },
+  { name: "Innsbruck", country: "AT", lat: 47.2692, lng: 11.4041 },
+  { name: "Salzburg", country: "AT", lat: 47.8095, lng: 13.055 },
+  { name: "Linz", country: "AT", lat: 48.3069, lng: 14.2858 },
+  { name: "Prague", country: "CZ", lat: 50.0755, lng: 14.4378 },
+  { name: "Brno", country: "CZ", lat: 49.1951, lng: 16.6068 },
+  { name: "Budapest", country: "HU", lat: 47.4979, lng: 19.0402 },
+  { name: "Debrecen", country: "HU", lat: 47.5316, lng: 21.6273 },
+  { name: "Szeged", country: "HU", lat: 46.253, lng: 20.1414 },
+  { name: "Warsaw", country: "PL", lat: 52.2297, lng: 21.0122 },
+  { name: "Kraków", country: "PL", lat: 50.0647, lng: 19.945 },
+  { name: "Wrocław", country: "PL", lat: 51.1079, lng: 17.0385 },
+  { name: "Gdańsk", country: "PL", lat: 54.352, lng: 18.6466 },
+  { name: "Poznań", country: "PL", lat: 52.4064, lng: 16.9252 },
+  { name: "Athens", country: "GR", lat: 37.9838, lng: 23.7275 },
+  { name: "Thessaloniki", country: "GR", lat: 40.6401, lng: 22.9444 },
+  { name: "Zagreb", country: "HR", lat: 45.815, lng: 15.9819 },
+  { name: "Split", country: "HR", lat: 43.5081, lng: 16.4402 },
+  { name: "Copenhagen", country: "DK", lat: 55.6761, lng: 12.5683 },
+  { name: "Aarhus", country: "DK", lat: 56.1629, lng: 10.2039 },
+  { name: "Stockholm", country: "SE", lat: 59.3293, lng: 18.0686 },
+  { name: "Uppsala", country: "SE", lat: 59.8586, lng: 17.6389 },
+  { name: "Lund", country: "SE", lat: 55.7047, lng: 13.191 },
+  { name: "Gothenburg", country: "SE", lat: 57.7089, lng: 11.9746 },
+  { name: "Oslo", country: "NO", lat: 59.9139, lng: 10.7522 },
+  { name: "Bergen", country: "NO", lat: 60.3913, lng: 5.3221 },
+  { name: "Trondheim", country: "NO", lat: 63.4305, lng: 10.3951 },
+  { name: "Helsinki", country: "FI", lat: 60.1699, lng: 24.9384 },
+  { name: "Tampere", country: "FI", lat: 61.4978, lng: 23.761 },
+  { name: "Turku", country: "FI", lat: 60.4518, lng: 22.2666 },
+  { name: "Reykjavík", country: "IS", lat: 64.1466, lng: -21.9426 },
+  { name: "Valletta", country: "MT", lat: 35.8989, lng: 14.5146 },
+  { name: "Ljubljana", country: "SI", lat: 46.0569, lng: 14.5058 },
+  { name: "Bratislava", country: "SK", lat: 48.1486, lng: 17.1077 },
+  { name: "Sofia", country: "BG", lat: 42.6977, lng: 23.3219 },
+  { name: "Bucharest", country: "RO", lat: 44.4268, lng: 26.1025 },
+  { name: "Cluj-Napoca", country: "RO", lat: 46.7712, lng: 23.6236 },
+  { name: "Tallinn", country: "EE", lat: 59.437, lng: 24.7536 },
+  { name: "Tartu", country: "EE", lat: 58.378, lng: 26.729 },
+  { name: "Riga", country: "LV", lat: 56.9496, lng: 24.1052 },
+  { name: "Vilnius", country: "LT", lat: 54.6872, lng: 25.2797 },
+  { name: "Kaunas", country: "LT", lat: 54.8985, lng: 23.9036 },
+  { name: "Luxembourg City", country: "LU", lat: 49.6116, lng: 6.1319 },
+  { name: "Dublin", country: "IE", lat: 53.3498, lng: -6.2603 },
+  { name: "Cork", country: "IE", lat: 51.8985, lng: -8.4756 },
+  { name: "Galway", country: "IE", lat: 53.2707, lng: -9.0568 },
+  { name: "Istanbul", country: "TR", lat: 41.0082, lng: 28.9784 },
+  { name: "Ankara", country: "TR", lat: 39.9334, lng: 32.8597 },
+  { name: "Izmir", country: "TR", lat: 38.4237, lng: 27.1428 },
+];
+const cities = exchangeCities.map((city) => city.name);
+
+// Cities people typed in themselves because theirs wasn't listed. Kept in this browser,
+// next to the rest of the profile.
+const customCitiesKey = "eurotour:custom-cities";
+type ExchangeCity = { name: string; country: string };
+
+function customExchangeCities(): ExchangeCity[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(customCitiesKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((city) => typeof city?.name === "string" && typeof city?.country === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function allExchangeCities(): ExchangeCity[] {
+  return [...exchangeCities, ...customExchangeCities()];
+}
+
+// Adds a typed city under a country and returns the name to use: an existing city with the
+// same name (any case) wins, so "berlin" picks Berlin rather than adding a duplicate.
+function addCustomExchangeCity(name: string, country: string) {
+  const existing = allExchangeCities().find((city) => city.name.toLowerCase() === name.toLowerCase());
+  if (existing) return existing.name;
+  try {
+    window.localStorage.setItem(customCitiesKey, JSON.stringify([...customExchangeCities(), { name, country }]));
+  } catch {
+    // Still usable for this session even if it can't be saved.
+  }
+  return name;
+}
 const copy = {
   en: {
     exchangeCity: "Your city",
-    onboardingTitle: "Set up your France exchange",
+    onboardingTitle: "Set up your exchange in Europe",
     onboardingSubtitle: "A few quick questions so the app starts with what matters to you.",
     onboardingStep: "Step",
     yourName: "Your name",
@@ -425,8 +583,6 @@ const copy = {
     nearExchange: "Near your exchange life",
     seeAll: "See all",
     popular: "Popular among students",
-    curated: "Curated in France",
-    searchFrance: "Search France",
     searchPlaceholder: "Search",
     allCities: "All",
     results: "results",
@@ -468,10 +624,25 @@ const copy = {
     removeAvatar: "Remove photo",
     avatarFailed: "Couldn't use that image. Try another one.",
     schoolOptional: "Exchange school (optional)",
-    savedInFrance: "Saved in France",
     savedList: "Saved places",
     savedListHint: "Places you want to go and places you've been",
     emptyVisited: "Nothing checked in yet",
+    exportAll: "Export to Google Maps",
+    exportCountry: "Export this country",
+    viewMode: "View",
+    viewCards: "Cards",
+    viewList: "List",
+    planRoute: "Route",
+    routeLimit: "Google Maps routes take up to {n} stops, so the first {n} are used.",
+    exportTitle: "File downloaded",
+    exportCount: "{n} places, ready for Google My Maps",
+    exportStep1: "On a computer, open Google My Maps and create a new map (phones can't import).",
+    exportStep2: "Click “Import” and choose the file you just downloaded.",
+    exportStep3: "Use the “Address” column for positions and “Name” for titles. The map then shows up under Saved in the Google Maps app.",
+    openMyMaps: "Open My Maps",
+    cityRoute: "Route this city",
+    removedFromSaved: "Removed {name}",
+    undo: "Undo",
     emptyVisitedHint: "Tap “Check in” on a place after you've been there.",
     emptySaved: "No saved places yet",
     emptySavedHint: "Tap the heart on a place to keep it here.",
@@ -485,7 +656,7 @@ const copy = {
     addToList: "Add to list",
     checkIn: "Check in",
     checkedIn: "Checked in",
-    checkInHint: "Been here? Mark it.",
+    checkedInToast: "Checked in. Nice one!",
     loadingPlaces: "Finding student-friendly places",
     loadingHint: "Gathering tips from other students...",
     saved: "Saved",
@@ -496,9 +667,109 @@ const copy = {
     nextTitle: "Next title",
     badgeWall: "Honor titles",
     statCountries: "Countries",
-    unlockedCount: "{n}/{total} unlocked",
-    nextUp: "Next",
-    weeklyQuest: "This week's quests",
+    report: "Report",
+    reportPlace: "Report this place",
+    reportTitle: "Report this",
+    reportReasons: { wrong: "Wrong info", spam: "Spam or ads", offensive: "Offensive", other: "Something else" },
+    reportNotePlaceholder: "Anything else we should know? (optional)",
+    reportSend: "Send",
+    reportSending: "Sending…",
+    reportThanks: "Got it, thank you. We'll take a look.",
+    reportFailed: "Couldn't send that. Please try again in a bit.",
+    feedbackTitle: "Send feedback",
+    feedbackHint: "Something confusing, a feature you want, a bug you found: tell us anything.",
+    feedbackPlaceholder: "Your thoughts…",
+    feedbackThanks: "Thanks! Every message gets read.",
+    privacyTitle: "Privacy",
+    privacyIntro: "Your journal and saved places stay on your phone.",
+    privacyPoints: [
+      { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
+      { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
+      { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
+      { title: "Anonymous usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser) and how many people finish setup, with the exchange city they picked. No name, no saved places, no journal, no cookies." },
+      { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
+      { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
+    ],
+    teamPickAuthor: "EuroTour team",
+    teamPickBadge: "Team pick",
+    installTitle: "Add EuroTour to your home screen",
+    installHint: "It opens full screen like an app, and you won't need to find the link again.",
+    installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
+    installStepsIos: [
+      { icon: "ios_share", text: "Tap the Share button (bottom of Safari, top right in Chrome)" },
+      { icon: "add_box", text: "Scroll down and choose “Add to Home Screen”" },
+      { icon: "check_circle", text: "Tap “Add”. EuroTour is now on your home screen" },
+    ],
+    installStepsAndroid: [
+      { icon: "more_vert", text: "Tap the ⋮ menu in the top right of your browser" },
+      { icon: "add_to_home_screen", text: "Choose “Add to Home screen” or “Install app”" },
+      { icon: "check_circle", text: "Confirm. EuroTour is now on your home screen" },
+    ],
+    installStepsWechat: [
+      { icon: "more_horiz", text: "Tap ··· in the top right corner" },
+      { icon: "open_in_browser", text: "Choose “Open in browser”" },
+      { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
+    ],
+    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, setup done in the browser doesn't carry over.",
+    welcomeInstallTitle: "Add to home screen first",
+    welcomeInstallHint: "Opens full screen like an app",
+    installLater: "Maybe later",
+    installDone: "I've added it",
+    installGotIt: "Got it",
+    installNow: "Add now",
+    welcomeTagline: "Where exchange students swap their best European weekends.",
+    welcomeFeatureDiscover: "Places other students actually loved",
+    welcomeFeaturePlan: "Save spots and plan the route",
+    welcomeFeatureMap: "Light up every country you visit",
+    welcomeStart: "Get started",
+    addCity: "Add my city",
+    addCityPlaceholder: "Your city",
+    addCityConfirm: "Add",
+    welcomeSetupHint: "30 seconds to set up. Change it anytime.",
+    fillMissing: "Almost there. Still needed: {list}",
+    tipTooShort: "a tip of at least {n} characters",
+    tipMinHint: "At least {n} characters",
+    visibilityPublic: "Public",
+    visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
+    visibilityPrivate: "Only me",
+    visibilityPrivateHint: "Saved on this phone; nobody else can see it",
+    placePhoto: "Photo (optional)",
+    addPhoto: "Add a photo",
+    addPhotoHint: "One you took yourself works best",
+    photoProcessing: "Getting the photo ready…",
+    removePhoto: "Remove photo",
+    photoFailed: "That photo couldn't be read. Try another one.",
+    privateNotice: "Only you can see this place. It stays on this phone and goes away if you sign out or clear the browser.",
+    savePrivateSpot: "Save for myself",
+    privateStorageFull: "There's no room left on this phone for more private places. Try a smaller photo or none.",
+    privateBadge: "Only you can see this",
+    privatePlaceNote: "This place is only on your phone. Reviews are for public places.",
+    deletePlace: "Delete this place",
+    deletePlaceConfirm: "Delete",
+    allMedals: "All",
+    myReviewsTitle: "My reviews",
+    myReviewsCount: "{n} written",
+    myReviewsEmpty: "No reviews yet",
+    myReviewsEmptyHint: "Tap “Write a review” on any place. Everything you write shows up here.",
+    myReviewsError: "Couldn't load your reviews just now.",
+    myReviewsGone: "This place is no longer listed",
+    countryWish: "Want to go",
+    countryWished: "On my list",
+    countryPageCount: "{places} places · {cities} cities",
+    countryHighlights: "Don't miss",
+    countryStudentSays: "What students say",
+    countryBeFirst: "Be the first to share a spot in {country}",
+    countryBeFirstHint: "One place and one tip. Takes about thirty seconds.",
+    countryMore: "More by type",
+    countryPlacesCount: "{n} places",
+    medalsEarned: "Earned",
+    medalsInProgress: "Almost there",
+    medalsNotStarted: "Waiting for you",
+    medalsEarnedCount: "{n} earned so far",
+    medalsNoneYet: "Your first one is only a tap away.",
+    medalNext: "Up next",
+    medalToGo: "{n} to go",
+    weeklyQuest: "Getting started",
     progress: "progress",
     completed: "Completed",
     lockHint: "Keep exploring to unlock",
@@ -520,10 +791,20 @@ const copy = {
       globetrotter: "Border Hopper",
       storyteller: "Storyteller",
       collector: "Europe Collector",
+      nordic: "Northern Lights",
+      sunny: "Sun Chaser",
+      tiny: "Tiny Nation Hunter",
+      schengen: "Schengen Pro",
+      museum: "Museum Nerd",
+      wild: "Into the Wild",
+      local: "City Insider",
+      checker: "Check-in Machine",
+      seasons: "All-Season Traveller",
+      perfect: "Perfect Day",
     },
     quests: {
       saveTwo: "Save 2 new places",
-      reviewOne: "Write 1 student review",
+      reviewOne: "Write your first review",
       checkOne: "Check in at 1 place",
     },
     titleDetails: {
@@ -533,6 +814,16 @@ const copy = {
       globetrotter: "A while into your exchange and already crossing borders.",
       storyteller: "Write down your trips while the memories are fresh.",
       collector: "A real shortlist for the rest of your exchange.",
+      nordic: "Fjords, saunas and cinnamon buns. Bring a warm coat.",
+      sunny: "Wherever the sun is, that's where you'll be this weekend.",
+      tiny: "Some countries fit in an afternoon. You collect them anyway.",
+      schengen: "Your passport barely gets a rest.",
+      museum: "Audio guide on, phone on silent, three hours gone.",
+      wild: "Lakes, cliffs and hiking boots over another city day.",
+      local: "You know this city better than some locals.",
+      checker: "If you didn't check in, did you even go?",
+      seasons: "Rain, snow or heatwave, you still went.",
+      perfect: "One of those trips you'll talk about for years.",
     },
     titleRules: {
       starter: "Save 1 place",
@@ -541,6 +832,16 @@ const copy = {
       globetrotter: "Visit 5 countries",
       storyteller: "Record 3 trips",
       collector: "Save 10 places",
+      nordic: "Visit 2 Nordic countries",
+      sunny: "Visit 3 Mediterranean countries",
+      tiny: "Visit 2 microstates (Monaco, Vatican…)",
+      schengen: "Visit 10 countries",
+      museum: "Check in at 3 museums or galleries",
+      wild: "Check in at 3 nature spots",
+      local: "Check in at 3 places in one city",
+      checker: "Check in 10 times",
+      seasons: "Record trips in 4 different months",
+      perfect: "Give a trip 5 stars",
     },
     navHome: "Home",
     navSearch: "Search",
@@ -551,20 +852,18 @@ const copy = {
     myTrips: "My trips",
     journal: "Journal",
     openCountry: "Open",
-    statCities: "Cities",
-    statJournal: "Journal",
-    statCheckIns: "Check-ins",
     litUp: "Lit up on your map",
     myFootprints: "My footprints",
-    noTripsHere: "No journal entries for this country yet.",
     placesInTrip: "{n} places",
     checkedInHere: "Places I checked in",
-    noCheckInsHere: "Nothing yet. Tap “Check in” on a place page and it shows up here.",
     worthVisiting: "Worth visiting",
+    sheetTrips: "{n} trips",
+    sheetCheckIns: "{n} check-ins",
+    firstTripHere: "Log your first trip in {country}",
+    firstTripHereHint: "Cities, places and how it felt. Only you can see it.",
     seeAllPlaces: "All {n}",
     europeMap: "My Europe map",
     europeMapHint: "Tap a country to light it up once you've been there.",
-    litCount: "{n}/{total} lit up",
     mapLit: "lit up",
     mapCity: "1 city",
     mapCities: "{n} cities",
@@ -638,7 +937,6 @@ const copy = {
     unnamedStudent: "Exchange student",
     you: "You",
     photosComingSoon: "Photo upload coming soon",
-    sharePlace: "Share a place",
     shareShort: "Share",
     sharePlaceTitle: "Share a Place",
     shareIntro: "Tell other exchange students about somewhere you went in Europe.",
@@ -661,19 +959,15 @@ const copy = {
     latestShared: "Latest from students",
     greeting: "Hi, {name}",
     greetingNoName: "Hi there!",
-    heroQuestion: "Where to next weekend?",
+    heroQuestion: "Where's your next trip?",
     exploreByCountry: "Explore by country",
     allTab: "All",
     justNow: "just now",
     minutesAgo: "{n} min ago",
     hoursAgo: "{n}h ago",
     daysAgo: "{n}d ago",
-    noSharedYet: "No shared places yet",
-    noSharedYetHint: "Be the first: share a place you loved on a trip.",
-    exampleBadge: "Example · not verified",
-    photoCredit: "Photo source",
-    sharedBy: "Shared by",
-    visitedIn: "visited",
+    photoCredit: "Photo credits",
+    photoCreditsHint: "Place photos come from Wikimedia Commons. Tap one to see its photographer and licence.",
     reviewTags: {
       worthIt: "Worth it",
       crowded: "Crowded",
@@ -684,7 +978,7 @@ const copy = {
   },
   zh: {
     exchangeCity: "所在城市",
-    onboardingTitle: "设置你的法国交换旅程",
+    onboardingTitle: "设置你的欧洲交换旅程",
     onboardingSubtitle: "回答几个小问题，让首页从一开始就更贴近你。",
     onboardingStep: "步骤",
     yourName: "你的名字",
@@ -706,8 +1000,6 @@ const copy = {
     nearExchange: "你的交换生活附近",
     seeAll: "查看全部",
     popular: "交换生热门",
-    curated: "法国精选",
-    searchFrance: "搜索法国",
     searchPlaceholder: "搜索",
     allCities: "全部",
     results: "搜索结果",
@@ -749,10 +1041,25 @@ const copy = {
     removeAvatar: "移除头像",
     avatarFailed: "这张图片用不了，换一张试试。",
     schoolOptional: "交换学校（选填）",
-    savedInFrance: "法国收藏",
     savedList: "收藏清单",
     savedListHint: "想去的地方，和已经去过的地方",
     emptyVisited: "还没有打卡记录",
+    exportAll: "导出到 Google 地图",
+    exportCountry: "导出这个国家",
+    viewMode: "显示方式",
+    viewCards: "卡片",
+    viewList: "列表",
+    planRoute: "规划路线",
+    routeLimit: "Google 地图路线最多 {n} 个地点，只会带上前 {n} 个。",
+    exportTitle: "文件已下载",
+    exportCount: "共 {n} 个地点，可以导入 Google My Maps",
+    exportStep1: "在电脑上打开 Google My Maps，新建一张地图（手机上不能导入）。",
+    exportStep2: "点「导入」，选择刚下载的文件。",
+    exportStep3: "位置选「Address」列，标题选「Name」列。之后在 Google 地图 App 的「已保存」里就能看到这张地图。",
+    openMyMaps: "打开 My Maps",
+    cityRoute: "这座城市的路线",
+    removedFromSaved: "已取消收藏 {name}",
+    undo: "撤销",
     emptyVisitedHint: "去过一个地方后，在详情页点「打卡」。",
     emptySaved: "还没有收藏地点",
     emptySavedHint: "点击地点卡片上的爱心，就会出现在这里。",
@@ -766,7 +1073,7 @@ const copy = {
     addToList: "加入清单",
     checkIn: "打卡",
     checkedIn: "已打卡",
-    checkInHint: "去过了就点一下",
+    checkedInToast: "已打卡，又多去了一个地方！",
     loadingPlaces: "正在寻找适合学生的地点",
     loadingHint: "正在整理同学们的分享...",
     saved: "收藏",
@@ -777,9 +1084,109 @@ const copy = {
     nextTitle: "下一称号",
     badgeWall: "荣誉称号",
     statCountries: "国家",
-    unlockedCount: "已解锁 {n}/{total}",
-    nextUp: "下一个",
-    weeklyQuest: "本周挑战",
+    report: "举报",
+    reportPlace: "举报这个地点",
+    reportTitle: "举报这条内容",
+    reportReasons: { wrong: "信息不对", spam: "广告或刷屏", offensive: "冒犯或不当", other: "其他" },
+    reportNotePlaceholder: "可以补充说明（选填）",
+    reportSend: "提交",
+    reportSending: "提交中…",
+    reportThanks: "收到了，谢谢！我们会尽快处理。",
+    reportFailed: "没发出去，稍后再试一下。",
+    feedbackTitle: "意见反馈",
+    feedbackHint: "哪里不好用、想要什么功能、发现了 bug，都可以告诉我们。",
+    feedbackPlaceholder: "写下你的想法……",
+    feedbackThanks: "谢谢！每条反馈我们都会看。",
+    privacyTitle: "隐私说明",
+    privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
+    privacyPoints: [
+      { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
+      { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
+      { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
+      { title: "匿名使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次），以及有多少人完成了设置和他们选的交换城市。不包含名字、收藏、日记，也不用 cookie。" },
+      { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
+      { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
+    ],
+    teamPickAuthor: "EuroTour 小编",
+    teamPickBadge: "小编推荐",
+    installTitle: "把 EuroTour 添加到主屏幕",
+    installHint: "像 App 一样全屏打开，下次不用再到处找链接。",
+    installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
+    installStepsIos: [
+      { icon: "ios_share", text: "点「分享」按钮（Safari 在底部，Chrome 在右上角）" },
+      { icon: "add_box", text: "往下滑，选「添加到主屏幕」" },
+      { icon: "check_circle", text: "点「添加」，桌面上就有 EuroTour 了" },
+    ],
+    installStepsAndroid: [
+      { icon: "more_vert", text: "点浏览器右上角的 ⋮ 菜单" },
+      { icon: "add_to_home_screen", text: "选「添加到主屏幕」或「安装应用」" },
+      { icon: "check_circle", text: "确认添加，桌面上就有 EuroTour 了" },
+    ],
+    installStepsWechat: [
+      { icon: "more_horiz", text: "点右上角的 ···" },
+      { icon: "open_in_browser", text: "选「在浏览器中打开」" },
+      { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
+    ],
+    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里填的设置不会带到桌面 App 里。",
+    welcomeInstallTitle: "先添加到桌面",
+    welcomeInstallHint: "像 App 一样全屏打开，用起来更顺手",
+    installLater: "以后再说",
+    installDone: "我已添加",
+    installGotIt: "知道了",
+    installNow: "一键添加",
+    welcomeTagline: "交换生的欧洲周末，从这里起飞。",
+    welcomeFeatureDiscover: "看看同学们真心推荐的地方",
+    welcomeFeaturePlan: "收藏想去的，一键规划路线",
+    welcomeFeatureMap: "去过一个国家，就点亮一个",
+    welcomeStart: "开始",
+    addCity: "添加我的城市",
+    addCityPlaceholder: "输入城市名",
+    addCityConfirm: "添加",
+    welcomeSetupHint: "30 秒设置好，之后随时可以改",
+    fillMissing: "还差一点：{list}",
+    tipTooShort: "攻略（至少 {n} 个字）",
+    tipMinHint: "至少 {n} 个字",
+    visibilityPublic: "公开",
+    visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
+    visibilityPrivate: "仅自己可见",
+    visibilityPrivateHint: "只存在你的手机里，别人看不到",
+    placePhoto: "照片（选填）",
+    addPhoto: "添加照片",
+    addPhotoHint: "最好是你自己拍的",
+    photoProcessing: "正在处理照片…",
+    removePhoto: "删除照片",
+    photoFailed: "这张照片读不出来，换一张试试。",
+    privateNotice: "只有你自己能看到这个地点。它保存在这台手机上，退出登录或清除浏览器数据就会删除。",
+    savePrivateSpot: "保存给自己",
+    privateStorageFull: "手机上的空间不够保存更多私密地点了，试试换一张小一点的照片，或者不放照片。",
+    privateBadge: "仅自己可见",
+    privatePlaceNote: "这个地点只在你的手机上。点评功能只对公开地点开放。",
+    deletePlace: "删除这个地点",
+    deletePlaceConfirm: "删除",
+    allMedals: "全部",
+    myReviewsTitle: "我的点评",
+    myReviewsCount: "写过 {n} 条",
+    myReviewsEmpty: "还没写过点评",
+    myReviewsEmptyHint: "在任意地点页点「写点评」，写过的都会出现在这里。",
+    myReviewsError: "暂时加载不出来你的点评。",
+    myReviewsGone: "这个地点已经下架了",
+    countryWish: "想去",
+    countryWished: "已在想去",
+    countryPageCount: "{places} 个地点 · {cities} 座城市",
+    countryHighlights: "不能错过",
+    countryStudentSays: "同学们怎么说",
+    countryBeFirst: "第一个分享{country}的地点",
+    countryBeFirstHint: "一个地点加一句攻略，三十秒就好。",
+    countryMore: "按类型看更多",
+    countryPlacesCount: "{n} 个地点",
+    medalsEarned: "已获得",
+    medalsInProgress: "快拿到了",
+    medalsNotStarted: "等你解锁",
+    medalsEarnedCount: "已经拿到 {n} 枚",
+    medalsNoneYet: "第一枚，点一下就能拿到。",
+    medalNext: "下一枚",
+    medalToGo: "还差 {n} 步",
+    weeklyQuest: "新手任务",
     progress: "进度",
     completed: "已完成",
     lockHint: "继续探索即可解锁",
@@ -801,10 +1208,20 @@ const copy = {
       globetrotter: "跨国旅人",
       storyteller: "旅途记录者",
       collector: "欧洲收藏家",
+      nordic: "北欧之光",
+      sunny: "地中海晒太阳",
+      tiny: "迷你国家猎人",
+      schengen: "申根通",
+      museum: "博物馆控",
+      wild: "大自然的孩子",
+      local: "城市通",
+      checker: "打卡狂魔",
+      seasons: "四季旅人",
+      perfect: "完美一天",
     },
     quests: {
       saveTwo: "收藏 2 个新地点",
-      reviewOne: "写下 1 条学生评论",
+      reviewOne: "写下第一条点评",
       checkOne: "完成 1 次地点打卡",
     },
     titleDetails: {
@@ -814,6 +1231,16 @@ const copy = {
       globetrotter: "交换有一阵子了，你已经跨越了好几个国家。",
       storyteller: "趁还记得，把旅途写下来。",
       collector: "为剩下的交换时光攒一份真正想去的清单。",
+      nordic: "峡湾、桑拿和肉桂卷。记得带件厚外套。",
+      sunny: "哪里有太阳，周末就往哪里跑。",
+      tiny: "有的国家一个下午就能逛完，但也要集齐。",
+      schengen: "护照基本没歇过。",
+      museum: "耳机一戴，手机静音，三个小时就没了。",
+      wild: "比起逛城市，更想去湖边和悬崖上走走。",
+      local: "你比一些本地人还熟这座城市。",
+      checker: "没打卡，等于没去过。",
+      seasons: "下雨下雪还是热浪，你都出发了。",
+      perfect: "那种以后会讲好多年的旅行。",
     },
     titleRules: {
       starter: "收藏 1 个地点",
@@ -822,6 +1249,16 @@ const copy = {
       globetrotter: "去过 5 个国家",
       storyteller: "记录 3 段旅途",
       collector: "收藏 10 个地点",
+      nordic: "去过 2 个北欧国家",
+      sunny: "去过 3 个地中海国家",
+      tiny: "去过 2 个迷你国家（摩纳哥、梵蒂冈……）",
+      schengen: "去过 10 个国家",
+      museum: "在 3 个博物馆或美术馆打卡",
+      wild: "在 3 个自然风光打卡",
+      local: "在同一座城市打卡 3 个地方",
+      checker: "打卡 10 次",
+      seasons: "在 4 个不同月份记录旅途",
+      perfect: "给一段旅途打 5 星",
     },
     navHome: "首页",
     navSearch: "搜索",
@@ -832,20 +1269,18 @@ const copy = {
     myTrips: "我的旅途",
     journal: "旅途日记",
     openCountry: "展开",
-    statCities: "城市",
-    statJournal: "日记",
-    statCheckIns: "打卡",
     litUp: "已在地图上点亮",
     myFootprints: "我的足迹",
-    noTripsHere: "还没有这个国家的旅途日记。",
     placesInTrip: "{n} 个地方",
     checkedInHere: "打卡过的地方",
-    noCheckInsHere: "还没有打卡。在地点详情页点「打卡」，就会出现在这里。",
     worthVisiting: "这里值得去",
+    sheetTrips: "{n} 段日记",
+    sheetCheckIns: "{n} 次打卡",
+    firstTripHere: "记录在{country}的第一段旅途",
+    firstTripHereHint: "去了哪些城市、哪些地方、感觉怎么样。只有你自己看得到。",
     seeAllPlaces: "全部 {n} 个",
     europeMap: "我的欧洲地图",
     europeMapHint: "点一下去过的国家，把它点亮。",
-    litCount: "已点亮 {n}/{total}",
     mapLit: "已点亮",
     mapCity: "去过 1 个城市",
     mapCities: "去过 {n} 个城市",
@@ -919,7 +1354,6 @@ const copy = {
     unnamedStudent: "交换生",
     you: "我",
     photosComingSoon: "上传照片即将推出",
-    sharePlace: "分享地点",
     shareShort: "分享",
     sharePlaceTitle: "分享地点",
     shareIntro: "把你在欧洲去过的好地方告诉其他交换生。",
@@ -942,19 +1376,15 @@ const copy = {
     latestShared: "同学最新分享",
     greeting: "你好，{name}",
     greetingNoName: "你好！",
-    heroQuestion: "下个周末去哪儿？",
+    heroQuestion: "下段旅程去哪儿？",
     exploreByCountry: "按国家探索",
     allTab: "全部",
     justNow: "刚刚",
     minutesAgo: "{n} 分钟前",
     hoursAgo: "{n} 小时前",
     daysAgo: "{n} 天前",
-    noSharedYet: "还没有人分享地点",
-    noSharedYetHint: "来当第一个吧：分享一个你旅行中喜欢的地方。",
-    exampleBadge: "示例 · 信息未核实",
     photoCredit: "图片来源",
-    sharedBy: "分享者",
-    visitedIn: "去于",
+    photoCreditsHint: "地点照片来自 Wikimedia Commons，点开可以看到摄影师和授权信息。",
     reviewTags: {
       worthIt: "值得去",
       crowded: "人很多",
@@ -1087,7 +1517,7 @@ function localizePlace(place: Place, lang: Lang): Place {
   if (place.source === "example" && place.country === "FR" && lang === "zh") {
     return { ...place, ...(placeCopy[place.id]?.zh ?? {}), city: frenchCitiesZh[place.city] ?? place.city };
   }
-  if (place.source === "shared") {
+  if (place.source === "shared" || place.source === "private") {
     // Student-written text stays as written; only our own labels are translated.
     return {
       ...place,
@@ -1105,14 +1535,127 @@ function formatDate(value: string, lang: Lang) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB");
 }
 
+const lastVisitKey = "eurotour:last-visit";
+
+// Fire and forget: usage counts must never get in the way of using the app.
+function sendEvent(event: { type: "visit" | "join"; city?: string; lang: Lang }) {
+  fetch("/api/events", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 function homeCityLabel(city: string, lang: Lang) {
-  return lang === "zh" ? `${localizeCity(city, lang)}，法国` : `${city}, France`;
+  const country = allExchangeCities().find((item) => item.name === city)?.country;
+  const cityName = localizeCity(city, lang);
+  if (!country) return cityName;
+  return lang === "zh" ? `${cityName}，${countryName(country, lang)}` : `${cityName}, ${countryName(country, lang)}`;
+}
+
+// The "add my city" field appears because someone tapped to add one, so put the cursor there.
+const focusOnMount = (node: HTMLInputElement | null) => node?.focus();
+
+// Countries first; tap one to see its cities. Opens on the country of the current city.
+function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (city: string) => void }) {
+  const c = copy[lang];
+  const known = allExchangeCities();
+  const currentCountry = known.find((city) => city.name === value)?.country ?? null;
+  const [openCountry, setOpenCountry] = useState<string | null>(currentCountry);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const groups = countries.map((item) => ({ code: item.code, names: known.filter((city) => city.country === item.code).map((city) => city.name) }));
+  const addCity = (country: string) => {
+    const name = draft.trim().replace(/\s+/g, " ");
+    if (name.length < 2) return;
+    onChange(addCustomExchangeCity(name.slice(0, 40), country));
+    setDraft("");
+    setAdding(false);
+  };
+  return (
+    <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+      {groups.map((group) => {
+        const open = openCountry === group.code;
+        const picked = currentCountry === group.code;
+        return (
+          <div key={group.code}>
+            <button
+              type="button"
+              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-sky-50/70" : ""}`}
+              onClick={() => {
+                setOpenCountry(open ? null : group.code);
+                setAdding(false);
+              }}
+              aria-expanded={open}
+            >
+              <Flag code={group.code} className="h-6 w-6" round />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-800">{countryName(group.code, lang)}</span>
+                {picked && !open && <span className="block truncate text-xs font-semibold text-sky-600">{localizeCity(value, lang)}</span>}
+              </span>
+              <span className="text-xs font-semibold text-slate-400">{group.names.length}</span>
+              <span className={`text-slate-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+                <Icon name="expand_more" />
+              </span>
+            </button>
+            {open && (
+              <div className="page-fade flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
+                {group.names.map((cityName) => (
+                  <button
+                    key={cityName}
+                    type="button"
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
+                    onClick={() => onChange(cityName)}
+                    aria-pressed={value === cityName}
+                  >
+                    {localizeCity(cityName, lang)}
+                  </button>
+                ))}
+                {adding ? (
+                  <form
+                    className="flex w-full items-center gap-1.5"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      addCity(group.code);
+                    }}
+                  >
+                    <input
+                      ref={focusOnMount}
+                      className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
+                      maxLength={40}
+                      placeholder={c.addCityPlaceholder}
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                    />
+                    <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
+                      {c.addCityConfirm}
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
+                    onClick={() => setAdding(true)}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
+                    {c.addCity}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 // Second line under a place's name: "罗马斗兽场 · 罗马 · 意大利" in Chinese, "Rome · Italy" in English.
 // Expects a place already passed through localizePlace so the city is translated.
 function placeSubtitle(place: Place, lang: Lang) {
-  return [lang === "zh" ? place.nameZh : "", place.city, countryName(place.country, lang)].filter(Boolean).join(" · ");
+  const parts = [lang === "zh" ? place.nameZh : "", place.city, countryName(place.country, lang)].filter(Boolean);
+  return parts.filter((part, index) => parts.indexOf(part) === index).join(" · ");
 }
 
 function timeAgo(value: string, lang: Lang) {
@@ -1153,7 +1696,7 @@ function averageAspects(reviews: SharedReview[]): AspectRatings {
 function nearestCity(lat: number, lng: number) {
   return cities.reduce(
     (closest, cityName) => {
-      const point = cityCoordinates[cityName];
+      const point = exchangeCities.find((city) => city.name === cityName) ?? exchangeCities[0];
       const distance = Math.hypot(point.lat - lat, point.lng - lng);
       return distance < closest.distance ? { city: cityName, distance } : closest;
     },
@@ -1161,10 +1704,59 @@ function nearestCity(lat: number, lng: number) {
   ).city;
 }
 
+// "Name, address or city, Country": what Google Maps needs to find a place without coordinates.
+function mapsQuery(place: Place) {
+  return `${place.name}, ${place.address || place.city}, ${countryName(place.country, "en")}`;
+}
+
 function googleMapsSearchUrl(place: Place) {
-  const location = place.address || `${place.city}, ${countryName(place.country, "en")}`;
-  const query = encodeURIComponent(`${place.name}, ${location}`);
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(place))}`;
+}
+
+// Google Maps directions links take a destination plus up to 9 stops; the start is the
+// user's current location.
+const maxRouteStops = 10;
+
+function googleMapsRouteUrl(places: Place[]) {
+  const stops = places.slice(0, maxRouteStops).map(mapsQuery);
+  const destination = stops[stops.length - 1];
+  const waypoints = stops.slice(0, -1);
+  const params = new URLSearchParams({ api: "1", destination });
+  if (waypoints.length > 0) params.set("waypoints", waypoints.join("|"));
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+// A CSV that Google My Maps can import: it places each row by the "Address" column and
+// titles it with "Name". The BOM keeps Chinese readable when opened in Excel. My Maps only
+// imports on a computer, so on phones the file goes to the share sheet to send it over.
+async function downloadMapsCsv(places: Place[], lang: Lang, fileName: string) {
+  const cell = (value: string) => `"${value.replace(/"/g, '""').replace(/\s+/g, " ").trim()}"`;
+  const rows = [
+    ["Name", "Address", "Country", "Category", "Notes"],
+    ...places.map((place) => {
+      const displayPlace = localizePlace(place, lang);
+      const notes = [lang === "zh" ? place.nameZh : "", displayPlace.summary].filter(Boolean).join(" · ");
+      return [place.name, mapsQuery(place), countryName(place.country, lang), filterCopy[lang][place.category], notes];
+    }),
+  ];
+  const csv = "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\n");
+  const file = new File([csv], fileName, { type: "text/csv" });
+  if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: fileName });
+      return true;
+    } catch (error) {
+      // Closing the share sheet means "never mind"; any other error falls back to a download.
+      if (error instanceof DOMException && error.name === "AbortError") return false;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 const storageKey = "eurotour:v1";
@@ -1223,7 +1815,10 @@ function loadStoredState(): StoredState {
       lang: stored.lang === "zh" ? "zh" : "en",
       profileName: typeof stored.profileName === "string" ? stored.profileName : "",
       exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
-      exchangeCity: typeof stored.exchangeCity === "string" && cities.includes(stored.exchangeCity) ? stored.exchangeCity : defaultState.exchangeCity,
+      exchangeCity:
+        typeof stored.exchangeCity === "string" && allExchangeCities().some((city) => city.name === stored.exchangeCity)
+          ? stored.exchangeCity
+          : defaultState.exchangeCity,
       wishCountries: isStringArray(stored.wishCountries)
         ? stored.wishCountries.filter((code) => countries.some((item) => item.code === code))
         : [],
@@ -1240,6 +1835,55 @@ function loadStoredState(): StoredState {
   } catch {
     return defaultState;
   }
+}
+
+// Places a student keeps to themselves, photos included. Stored under their own key so a
+// full browser storage only stops new private places, never the rest of the profile.
+const privatePlacesKey = "eurotour:private-places";
+
+function loadPrivatePlaces(): Place[] {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(privatePlacesKey) ?? "[]");
+    return Array.isArray(saved)
+      ? saved.filter((place) => place && typeof place.id === "string" && typeof place.name === "string").map((place) => ({ ...place, source: "private" as const }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePrivatePlaces(places: Place[]) {
+  try {
+    window.localStorage.setItem(privatePlacesKey, JSON.stringify(places));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Shrinks a photo for upload or storage: longest side 1200px, JPEG. Re-drawing it on a
+// canvas also drops the photo's hidden data, such as where it was taken.
+function resizePhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const context = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!context) return reject(new Error("canvas"));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image"));
+    };
+    image.src = url;
+  });
 }
 
 function saveStoredState(state: StoredState) {
@@ -1272,6 +1916,7 @@ export default function Home() {
   const signOut = (lang: Lang) => {
     // There are no accounts: signing out forgets this device's profile, but keeps the language.
     saveStoredState({ ...defaultState, lang });
+    savePrivatePlaces([]);
     setSession((current) => current + 1);
     window.scrollTo({ top: 0 });
   };
@@ -1287,8 +1932,14 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const pendingScroll = useRef(0);
   const [lang, setLang] = useState<Lang>(initial.lang);
   const [onboarded, setOnboarded] = useState(initial.onboarded);
+  // First-time visitors see the welcome screen before setup; returning users never do.
+  const [welcomed, setWelcomed] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [activeFilter, setActiveFilter] = useState("All");
   const [country, setCountry] = useState("All");
+  // The country page opened from the home flag strip.
+  const [countryPage, setCountryPage] = useState<CountryCode>("FR");
   const [searchQuery, setSearchQuery] = useState("");
   const [exchangeCity, setExchangeCity] = useState(initial.exchangeCity);
   const [profileName, setProfileName] = useState(initial.profileName);
@@ -1300,6 +1951,39 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [myReviewIds, setMyReviewIds] = useState<string[]>(initial.myReviewIds);
   const [mySpotIds, setMySpotIds] = useState<string[]>(initial.mySpotIds);
   const [avatar, setAvatar] = useState(initial.avatar);
+
+  // Android Chrome offers a real "install" prompt; keep it for the guide's one-tap button.
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  // Suggest adding EuroTour to the home screen right on the welcome screen. On iPhone the
+  // home-screen app keeps its own storage, so adding it before setup means setup isn't lost.
+  // Anyone who skipped it then gets asked again on Home.
+  useEffect(() => {
+    const onWelcome = !onboarded && !welcomed;
+    const onHome = onboarded && page === "home";
+    if ((!onWelcome && !onHome) || !shouldSuggestInstall()) return;
+    const timer = setTimeout(() => setInstallOpen(true), onWelcome ? 1200 : 1500);
+    return () => clearTimeout(timer);
+  }, [onboarded, welcomed, page]);
+
+  // Anonymous usage counts (see /api/events): one "visit" per browser per day.
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      if (window.localStorage.getItem(lastVisitKey) === today) return;
+      window.localStorage.setItem(lastVisitKey, today);
+    } catch {
+      return;
+    }
+    sendEvent({ type: "visit", lang: initial.lang });
+  }, [initial.lang]);
   const [visitedCountries, setVisitedCountries] = useState<string[]>(initial.visitedCountries);
   const [shareDraft, setShareDraft] = useState<ShareDraft>({ country: "FR", city: "", name: "" });
   const [trips, setTrips] = useState<Trip[]>(initial.trips);
@@ -1314,7 +1998,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const saved = useMemo(() => Array.from(new Set(Object.values(savedLists).flat())), [savedLists]);
   // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
   const wanted = useMemo(() => Array.from(new Set([...savedLists.want, ...savedLists.weekend, ...savedLists.nearSchool])), [savedLists]);
-  const places = useMemo(() => [...sharedPlaces, ...examplePlaces], [sharedPlaces]);
+  const [privatePlaces, setPrivatePlaces] = useState<Place[]>(loadPrivatePlaces);
+  const places = useMemo(() => [...privatePlaces, ...sharedPlaces, ...examplePlaces], [privatePlaces, sharedPlaces]);
 
   useEffect(() => {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
@@ -1410,12 +2095,16 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
     if (from === 0 && to > 0) setReturnTo(page);
+    if (nextPage === "country" || nextPage === "myReviews") setHubPage(nextPage);
+    else if (to === 0) setHubPage(null);
     pendingScroll.current = to <= from ? (scrollMemory.current[nextPage] ?? 0) : 0;
     setTransition(to > from ? (nextPage === "detail" ? "expand" : "slide") : to < from ? "back" : "fade");
     setPage(nextPage);
   };
 
-  const goBack = () => navigateTo(page === "review" ? "detail" : returnTo);
+  // A page between a tab and a place (a country page, my reviews) that "back" should return to.
+  const [hubPage, setHubPage] = useState<Page | null>(null);
+  const goBack = () => navigateTo(page === "review" ? "detail" : hubPage && page !== hubPage ? hubPage : returnTo);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: pendingScroll.current, behavior: "instant" });
@@ -1424,6 +2113,22 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const openPlace = (place: Place) => {
     setSelected(place);
     navigateTo("detail");
+  };
+
+  // Returns false when the phone has no room left to store it.
+  const handleSavedPrivate = (place: Place) => {
+    const next = [place, ...privatePlaces];
+    if (!savePrivatePlaces(next)) return false;
+    setPrivatePlaces(next);
+    openPlace(place);
+    return true;
+  };
+
+  const deletePrivatePlace = (id: string) => {
+    const next = privatePlaces.filter((place) => place.id !== id);
+    savePrivatePlaces(next);
+    setPrivatePlaces(next);
+    goBack();
   };
 
   const handleShared = (spot: SharedSpot) => {
@@ -1466,9 +2171,13 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 
   return (
     <main className={mainBackground}>
-      <div className="mx-auto min-h-screen w-full max-w-md overflow-hidden pb-28">
+      {/* Room for the bottom nav, which only exists after setup. */}
+      <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
-          {!onboarded && (
+          {!onboarded && !welcomed && (
+            <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
+          )}
+          {!onboarded && welcomed && (
             <OnboardingPage
               lang={lang}
               setLang={setLang}
@@ -1480,7 +2189,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setWishCountries={setWishCountries}
               visitedCountries={visitedCountries}
               setVisitedCountries={setVisitedCountries}
-              onDone={() => setOnboarded(true)}
+              onDone={() => {
+                setOnboarded(true);
+                sendEvent({ type: "join", city: exchangeCity, lang });
+              }}
             />
           )}
           {onboarded && page === "home" && (
@@ -1491,8 +2203,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setExchangeCity={setExchangeCity}
               profileName={profileName}
               onBrowseCountry={(code) => {
-                setCountry(code);
-                navigateTo("search");
+                setCountryPage(code as CountryCode);
+                navigateTo("country");
               }}
               sharedPlaces={sharedPlaces}
               allPlaces={places}
@@ -1505,6 +2217,24 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               saved={wanted}
               reviewStats={reviewStats}
+            />
+          )}
+          {onboarded && page === "myReviews" && (
+            <MyReviewsPage lang={lang} reviewIds={myReviewIds} places={places} onBack={goBack} onOpenPlace={openPlace} />
+          )}
+          {onboarded && page === "country" && (
+            <CountryPage
+              lang={lang}
+              code={countryPage}
+              places={places}
+              saved={wanted}
+              reviewStats={reviewStats}
+              wishCountries={wishCountries}
+              setWishCountries={setWishCountries}
+              onBack={goBack}
+              onOpenPlace={openPlace}
+              onSave={toggleSaved}
+              onShare={(city) => openShare(countryPage, city)}
             />
           )}
           {onboarded && page === "search" && (
@@ -1543,6 +2273,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               visited={visited.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
               onToggleVisited={() => toggleVisited(selected.id)}
+              onDeletePrivate={() => deletePrivatePlace(selected.id)}
               setPage={navigateTo}
               onBack={goBack}
             />
@@ -1566,6 +2297,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               profileName={profileName}
               setProfileName={setProfileName}
               onShared={handleShared}
+              onSavedPrivate={handleSavedPrivate}
               onBack={goBack}
             />
           )}
@@ -1609,6 +2341,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               reviewCount={myReviewIds.length}
               shareCount={mySpotIds.length}
               tripCount={trips.length}
+              trips={trips}
               visitedCountries={visitedCountries}
               profileName={profileName}
               setProfileName={setProfileName}
@@ -1618,12 +2351,18 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setProfileCity={setExchangeCity}
               avatar={avatar}
               setAvatar={setAvatar}
+              onOpenCountries={() => navigateTo("trips")}
+              onOpenSaved={() => navigateTo("saved")}
+              onOpenReviews={() => navigateTo("myReviews")}
+              onShowInstall={() => setInstallOpen(true)}
+              photoPlaces={places}
               onSignOut={() => onSignOut(lang)}
             />
           )}
         </div>
       </div>
       {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} />}
+      {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} beforeSetup={!onboarded} onClose={() => setInstallOpen(false)} />}
     </main>
   );
 }
@@ -1636,6 +2375,240 @@ function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
     >
       {name}
     </span>
+  );
+}
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+type InstallPlatform = "standalone" | "wechat" | "ios" | "android" | "desktop";
+
+// Where the person is opening EuroTour from decides how "add to home screen" works.
+function installPlatform(): InstallPlatform {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  if (window.matchMedia("(display-mode: standalone)").matches || nav.standalone) return "standalone";
+  const ua = nav.userAgent;
+  if (/MicroMessenger/i.test(ua)) return "wechat";
+  if (/iPhone|iPad|iPod/i.test(ua) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+const installGuideKey = "eurotour:install-guide";
+const installSnoozeDays = 7;
+
+// "done" never asks again; "later" waits a week.
+function shouldSuggestInstall() {
+  const platform = installPlatform();
+  if (platform === "standalone" || platform === "desktop") return false;
+  try {
+    const saved = window.localStorage.getItem(installGuideKey);
+    if (saved === "done") return false;
+    return !saved || Date.now() - Number(saved) > installSnoozeDays * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
+function rememberInstallChoice(choice: "done" | "later") {
+  try {
+    window.localStorage.setItem(installGuideKey, choice === "done" ? "done" : String(Date.now()));
+  } catch {
+    // Without storage the guide may come back; that's fine.
+  }
+}
+
+function InstallGuide({
+  lang,
+  installPrompt,
+  beforeSetup = false,
+  onClose,
+}: {
+  lang: Lang;
+  installPrompt: InstallPromptEvent | null;
+  beforeSetup?: boolean;
+  onClose: () => void;
+}) {
+  const c = copy[lang];
+  const platform = installPlatform();
+  const close = (choice: "done" | "later") => {
+    rememberInstallChoice(choice);
+    onClose();
+  };
+  const installNow = () => {
+    installPrompt?.prompt();
+    installPrompt?.userChoice.then((result) => close(result.outcome === "accepted" ? "done" : "later")).catch(() => onClose());
+  };
+  const steps =
+    platform === "wechat" ? c.installStepsWechat : platform === "android" ? c.installStepsAndroid : c.installStepsIos;
+  const oneTap = platform === "android" && installPrompt;
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => close("later")} aria-label={c.installLater} />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.installTitle}>
+        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-200" aria-hidden="true" />
+        <div className="flex items-center gap-3.5">
+          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-blue" />
+          <div>
+            <h2 className="text-lg font-extrabold">{c.installTitle}</h2>
+            <p className="text-sm leading-5 text-slate-500">{platform === "wechat" ? c.installWechatHint : c.installHint}</p>
+          </div>
+        </div>
+        {beforeSetup && platform !== "wechat" && (
+          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-800">
+            <Icon name="tips_and_updates" /> {c.installBeforeSetup}
+          </p>
+        )}
+        {!oneTap && (
+          <ol className="mt-5 space-y-2.5">
+            {steps.map((step, index) => (
+              <li key={step.text} className="flex items-center gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm font-semibold leading-5 text-slate-700">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
+                <span className="flex-1">{step.text}</span>
+                <span className="text-sky-500">
+                  <Icon name={step.icon} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
+            {c.installLater}
+          </button>
+          {oneTap ? (
+            <button className="flex items-center justify-center gap-1 rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={installNow}>
+              <Icon name="add_to_home_screen" /> {c.installNow}
+            </button>
+          ) : (
+            <button className="rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={() => close("done")}>
+              {platform === "wechat" ? c.installGotIt : c.installDone}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// The flight route the little plane follows on the welcome screen (in the 320x120 box).
+const welcomeRoute = "M 12 100 C 80 10, 170 10, 200 52 S 280 96, 308 22";
+
+const welcomePostcards = [
+  { id: "fr-eiffel-tower", rotate: -9, className: "left-0 top-14", delay: 0 },
+  { id: "gr-oia", rotate: 7, className: "right-0 top-8", delay: 0.8 },
+  { id: "it-colosseum", rotate: -2, className: "left-1/2 top-36 -translate-x-1/2", delay: 1.6 },
+];
+
+function WelcomeScreen({
+  lang,
+  setLang,
+  places,
+  onStart,
+  onShowInstall,
+}: {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  places: Place[];
+  onStart: () => void;
+  onShowInstall: () => void;
+}) {
+  const c = copy[lang];
+  const platform = installPlatform();
+  const canInstall = platform !== "standalone" && platform !== "desktop";
+  const features = [
+    { icon: "travel_explore", label: c.welcomeFeatureDiscover },
+    { icon: "route", label: c.welcomeFeaturePlan },
+    { icon: "public", label: c.welcomeFeatureMap },
+  ];
+  return (
+    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
+      <header className="welcome-rise flex items-center justify-between">
+        <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500 text-white">
+            <Icon name="flight" />
+          </span>
+          EuroTour
+        </span>
+        <LanguageToggle lang={lang} setLang={setLang} />
+      </header>
+
+      {/* Postcards from three trips, with a plane flying the route above them. */}
+      <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
+        <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
+          <path className="welcome-route" d={welcomeRoute} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
+          <circle cx="12" cy="100" r="5" fill="#0ea5e9" />
+          <circle cx="308" cy="22" r="5" fill="#0ea5e9" />
+        </svg>
+        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
+          <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
+            flight
+          </span>
+        </span>
+        {welcomePostcards.map((card) => {
+          const place = places.find((item) => item.id === card.id);
+          if (!place) return null;
+          const displayPlace = localizePlace(place, lang);
+          return (
+            <div key={card.id} className={`absolute ${card.className}`}>
+              <div
+                className="welcome-postcard w-[150px] rounded-[1.25rem] bg-white p-2 pb-2.5 shadow-nav"
+                style={{ "--r": `${card.rotate}deg`, animationDelay: `${card.delay}s` } as React.CSSProperties}
+              >
+                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[0.9rem] object-cover" />
+                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-700">
+                  <Flag code={place.country} className="h-3.5 w-3.5" round />
+                  <span className="truncate">{displayPlace.city}</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-auto">
+        <h1 className="welcome-rise text-[2.75rem] font-extrabold leading-none tracking-tight" style={{ animationDelay: "120ms" }}>
+          Euro<span className="bg-gradient-to-r from-sky-500 to-blue-600 bg-clip-text text-transparent">Tour</span>
+        </h1>
+        <p className="welcome-rise mt-3 text-lg font-bold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
+          {c.welcomeTagline}
+        </p>
+        <ul className="welcome-rise mt-5 space-y-2" style={{ animationDelay: "320ms" }}>
+          {features.map((feature) => (
+            <li key={feature.icon} className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sky-500 shadow-soft">
+                <Icon name={feature.icon} />
+              </span>
+              {feature.label}
+            </li>
+          ))}
+        </ul>
+        {canInstall && (
+          <button
+            className="welcome-rise mt-6 flex w-full items-center gap-3 rounded-[1.5rem] border border-sky-100 bg-white/90 p-3 text-left shadow-soft transition active:scale-[0.99]"
+            style={{ animationDelay: "380ms" }}
+            onClick={onShowInstall}
+          >
+            <img src="/apple-touch-icon.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
+              <span className="block text-xs text-slate-500">{c.welcomeInstallHint}</span>
+            </span>
+            <span className="text-sky-500">
+              <Icon name="add_to_home_screen" />
+            </span>
+          </button>
+        )}
+        <button
+          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"`}
+          style={{ animationDelay: "420ms" }}
+          onClick={onStart}
+        >
+          {c.welcomeStart} <Icon name="arrow_forward" />
+        </button>
+        <p className="welcome-rise mt-3 text-center text-xs font-semibold text-slate-400" style={{ animationDelay: "480ms" }}>
+          {c.welcomeSetupHint}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -1667,6 +2640,7 @@ function OnboardingPage({
   const c = copy[lang];
   const [step, setStep] = useState(0);
   const [stepDirection, setStepDirection] = useState<"forward" | "back">("forward");
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const totalSteps = 4;
   const goNext = () => {
     if (step === totalSteps - 1) {
@@ -1690,7 +2664,7 @@ function OnboardingPage({
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
       <section className="mt-8 rounded-[2.2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-600">EuroTour France</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-600">EuroTour</p>
         <div className="mt-3 flex gap-1.5">
           {Array.from({ length: totalSteps }).map((_, index) => (
             <span key={index} className="h-1.5 flex-1 overflow-hidden rounded-full bg-sky-100">
@@ -1713,21 +2687,20 @@ function OnboardingPage({
             <label className="block text-xs font-bold text-slate-500">
               {c.yourName}
               <input className="profile-field mt-3 text-lg" placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+              <span className="mt-4 block text-xs font-semibold leading-5 text-slate-400">
+                {c.privacyIntro}{" "}
+                <button type="button" className="font-bold text-sky-600 underline" onClick={() => setPrivacyOpen(true)}>
+                  {c.privacyTitle}
+                </button>
+              </span>
             </label>
           )}
+          {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
           {step === 1 && (
             <div>
               <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {cities.map((cityName) => (
-                  <button
-                    key={cityName}
-                    className={`rounded-full px-3 py-3 text-sm font-bold transition duration-300 active:scale-95 ${exchangeCity === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
-                    onClick={() => setExchangeCity(cityName)}
-                  >
-                    {localizeCity(cityName, lang)}
-                  </button>
-                ))}
+              <div className="mt-3 max-h-[300px] overflow-y-auto pr-1">
+                <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
               </div>
             </div>
           )}
@@ -1753,6 +2726,10 @@ function OnboardingPage({
     </div>
   );
 }
+
+// Team picks that fill the feed until students have shared a few places of their own.
+const teamPickIds = ["cz-charles-bridge", "it-colosseum", "pt-belem-tower", "gr-oia", "hu-szimpla-kert", "nl-keukenhof"];
+const minimumFeedPosts = 4;
 
 function DiscoveryPage({
   lang,
@@ -1792,17 +2769,17 @@ function DiscoveryPage({
   reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
+  const teamPicks = teamPickIds
+    .map((id) => allPlaces.find((place) => place.id === id))
+    .filter((place): place is Place => Boolean(place))
+    .slice(0, Math.max(0, minimumFeedPosts - sharedPlaces.length));
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
-  const [showMoreCities, setShowMoreCities] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
-  const primaryCities = ["Aix-en-Provence", "Marseille", "Paris", "Lyon"];
-  const moreCities = cities.filter((cityName) => !primaryCities.includes(cityName));
 
   const selectExchangeCity = (cityName: string) => {
     setExchangeCity(cityName);
     setCityPickerOpen(false);
-    setShowMoreCities(false);
     setLocationError(false);
   };
 
@@ -1848,31 +2825,9 @@ function DiscoveryPage({
           {cityPickerOpen && (
             <div className="picker-popover absolute left-0 top-9 z-30 w-72 rounded-[1.75rem] border border-white/80 bg-white/95 p-3 shadow-nav backdrop-blur-2xl">
               <div className="grid grid-cols-2 gap-2">
-                {primaryCities.map((cityName) => (
-                  <button
-                    key={cityName}
-                    className={`rounded-full px-3 py-2 text-sm font-bold transition duration-300 active:scale-95 ${exchangeCity === cityName ? "bg-sky-50 text-sky-700 shadow-soft" : "bg-slate-50 text-slate-600 hover:bg-sky-50/80"}`}
-                    onClick={() => selectExchangeCity(cityName)}
-                  >
-                    {localizeCity(cityName, lang)}
-                  </button>
-                ))}
-                <button
-                  className="col-span-2 flex items-center justify-center gap-1 rounded-full bg-sky-500 px-3 py-2 text-sm font-bold text-white shadow-blue transition duration-300 active:scale-95"
-                  onClick={() => setShowMoreCities((show) => !show)}
-                >
-                  {c.moreCities} <Icon name={showMoreCities ? "expand_less" : "expand_more"} />
-                </button>
-                {showMoreCities &&
-                  moreCities.map((cityName) => (
-                    <button
-                      key={cityName}
-                      className={`rounded-full px-3 py-2 text-sm font-bold transition duration-300 active:scale-95 ${exchangeCity === cityName ? "bg-sky-50 text-sky-700 shadow-soft" : "bg-slate-50 text-slate-600 hover:bg-sky-50/80"}`}
-                      onClick={() => selectExchangeCity(cityName)}
-                    >
-                      {localizeCity(cityName, lang)}
-                    </button>
-                  ))}
+                <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
+                  <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
+                </div>
                 <button
                   className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
                   disabled={isLocating}
@@ -1906,12 +2861,15 @@ function DiscoveryPage({
         <h2 className="flex items-center gap-1.5 text-lg font-bold">
           {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
         </h2>
-        <button
-          className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-          onClick={() => onShare()}
-        >
-          <Icon name="add" /> {c.shareShort}
-        </button>
+        {/* The empty feed has its own big "share" button, so don't show two. */}
+        {sharedStatus === "ready" && (
+          <button
+            className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+            onClick={() => onShare()}
+          >
+            <Icon name="add" /> {c.shareShort}
+          </button>
+        )}
       </div>
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
@@ -1922,20 +2880,9 @@ function DiscoveryPage({
             {c.retry}
           </button>
         </section>
-      ) : sharedPlaces.length === 0 ? (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
-            <Icon name="add_location_alt" />
-          </span>
-          <h2 className="mt-4 text-lg font-bold">{c.noSharedYet}</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">{c.noSharedYetHint}</p>
-          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={() => onShare()}>
-            {c.sharePlace}
-          </button>
-        </section>
       ) : (
         <div className="space-y-3">
-          {sharedPlaces.slice(0, 6).map((place) => (
+          {[...sharedPlaces.slice(0, 6), ...teamPicks].map((place) => (
             <SharePost
               key={place.id}
               lang={lang}
@@ -1944,6 +2891,7 @@ function DiscoveryPage({
               reviewLabel={reviewSummary(reviewStats[place.id], lang)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
+              teamPick={place.source === "example"}
             />
           ))}
         </div>
@@ -2390,14 +3338,9 @@ function WishList({
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.wishTitle} <span className="text-sky-500"><Icon name="explore" /></span>
-        </h2>
-        <button className="flex items-center gap-1 text-sm font-semibold text-sky-600" onClick={() => setPicking(true)}>
-          <Icon name="edit" /> {c.editCountries}
-        </button>
-      </div>
+      <h2 className="flex items-center gap-1.5 text-lg font-bold">
+        {c.wishTitle} <span className="text-sky-500"><Icon name="explore" /></span>
+      </h2>
       <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 no-scrollbar">
         {["all", ...countries.filter((item) => wishCountries.includes(item.code)).map((item) => item.code)].map((code) => {
           const active = tabCountry === code;
@@ -2413,6 +3356,14 @@ function WishList({
             </button>
           );
         })}
+        <button
+          className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-white/80 text-sky-600 shadow-soft transition active:scale-95"
+          onClick={() => setPicking(true)}
+          aria-label={c.editCountries}
+          title={c.editCountries}
+        >
+          <Icon name="add" />
+        </button>
       </div>
       {wishPlaces.length === 0 ? (
         <p className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.wishEmpty}</p>
@@ -2482,6 +3433,249 @@ function FeatureCard({
 }
 
 // Round flags for countries that have places; tapping one opens search for that country.
+// A hello in the local language, to give each country page a bit of its own voice.
+const localGreetings: Record<string, string> = {
+  FR: "Bonjour", DE: "Hallo", IT: "Ciao", ES: "¡Hola", CH: "Grüezi", NL: "Hallo", PT: "Olá", BE: "Bonjour · Hallo",
+  GB: "Hello", AT: "Servus", CZ: "Ahoj", HU: "Szia", PL: "Cześć", GR: "Γειά σου", HR: "Bok", DK: "Hej", SE: "Hej",
+  NO: "Hei", FI: "Moi", IS: "Halló", MT: "Bonġu", SI: "Živjo", SK: "Ahoj", BG: "Здравей", RO: "Bună", EE: "Tere",
+  LV: "Sveiki", LT: "Labas", LU: "Moien", LI: "Hoi", MC: "Bonjour", SM: "Ciao", VA: "Salve", IE: "Dia duit", TR: "Merhaba",
+};
+
+function CountryPage({
+  lang,
+  code,
+  places,
+  saved,
+  reviewStats,
+  wishCountries,
+  setWishCountries,
+  onBack,
+  onOpenPlace,
+  onSave,
+  onShare,
+}: {
+  lang: Lang;
+  code: CountryCode;
+  places: Place[];
+  saved: string[];
+  reviewStats: Record<string, ReviewStats>;
+  wishCountries: string[];
+  setWishCountries: (codes: string[]) => void;
+  onBack: () => void;
+  onOpenPlace: (place: Place) => void;
+  onSave: (id: string) => void;
+  onShare: (city: string) => void;
+}) {
+  const c = copy[lang];
+  const [city, setCity] = useState("all");
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
+  const inCountry = places.filter((place) => place.country === code);
+  const greeting = localGreetings[code] ?? "Hello";
+  // The greeting is drawn in the flag's other colours, stacked like retro poster lettering.
+  const base = (flagColors[code] ?? defaultFlag).base.toLowerCase();
+  const accents = [...new Set(flagPalette(code).map((part) => part.color.toLowerCase()))].filter((color) => color !== base && color !== "#ffffff");
+  const stack = (accents.length > 0 ? accents : ["rgba(15,23,42,0.35)"]).slice(0, 2);
+  const greetingShadow = stack.map((color, index) => `${(index + 1) * 4}px ${(index + 1) * 4}px 0 ${color}`).join(", ");
+  const greetingLines = greeting.split(" · ");
+  const longest = Math.max(...greetingLines.map((line) => line.length));
+  const greetingSize = longest <= 5 ? "3.75rem" : longest <= 8 ? "3.1rem" : "2.6rem";
+  // Cities with the most places first; each chip filters the whole page.
+  const cities = [...new Set(inCountry.map((place) => place.city))]
+    .map((name) => ({ name, count: inCountry.filter((place) => place.city === name).length }))
+    .sort((a, b) => b.count - a.count);
+  const shown = city === "all" ? inCountry : inCountry.filter((place) => place.city === city);
+  const highlights = shown.slice(0, 5);
+  const rest = shown.slice(5);
+  const studentShares = shown.filter((place) => place.source === "shared");
+  const wished = wishCountries.includes(code);
+  const name = countryName(code, lang);
+  const otherName = countryName(code, lang === "zh" ? "en" : "zh");
+  return (
+    <div className="pb-6">
+      <header className="relative h-[15.5rem] overflow-hidden text-white" style={flagHeader(code)}>
+        {/* Faint outlined rows of the greeting, as a poster-like texture. */}
+        <div className="pointer-events-none absolute -inset-x-10 -top-6 -rotate-6 select-none space-y-1 opacity-90" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <p key={row} className="greeting-outline whitespace-nowrap text-4xl" style={{ marginLeft: `${(row % 2) * -3}rem` }}>
+              {Array.from({ length: 4 }, () => greetingLines[0]).join("  ")}
+            </p>
+          ))}
+        </div>
+        <div className="absolute inset-x-5 top-5 flex items-center justify-between">
+          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onBack} aria-label={c.close}>
+            <Icon name="arrow_back_ios_new" />
+          </button>
+          <button
+            className={`flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-bold backdrop-blur transition active:scale-95 ${wished ? "bg-white text-rose-500" : "bg-white/20 text-white"}`}
+            onClick={() => setWishCountries(wished ? wishCountries.filter((item) => item !== code) : [...wishCountries, code])}
+            aria-pressed={wished}
+          >
+            <Icon name="favorite" filled={wished} /> {wished ? c.countryWished : c.countryWish}
+          </button>
+        </div>
+        <p className="greeting-art absolute inset-x-5 top-[4.25rem] -rotate-3" style={{ fontSize: greetingSize, textShadow: greetingShadow }}>
+          {greetingLines.map((line, index) => (
+            <span key={line} className="block">
+              {line}
+              {index === greetingLines.length - 1 ? "!" : ""}
+            </span>
+          ))}
+        </p>
+        <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
+          <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-extrabold leading-none">{name}</h1>
+            <p className="mt-1 truncate text-xs font-semibold text-white/75">
+              {otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}
+            </p>
+          </div>
+        </div>
+        <span className="absolute inset-x-0 bottom-0">
+          <FlagBand code={code} />
+        </span>
+      </header>
+
+      {cities.length > 1 && (
+        <div className="flex gap-1.5 overflow-x-auto px-5 pt-5 no-scrollbar">
+          {[{ name: "all", count: inCountry.length }, ...cities].map((item) => {
+            const active = city === item.name;
+            return (
+              <button
+                key={item.name}
+                className={`flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white" : "bg-white/80 text-slate-600 shadow-soft"}`}
+                onClick={() => setCity(item.name)}
+                aria-pressed={active}
+              >
+                {item.name === "all" ? c.allTab : localizePlace(inCountry.find((place) => place.city === item.name) ?? inCountry[0], lang).city}
+                <span className={active ? "text-white/60" : "text-slate-400"}>{item.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="space-y-7 px-5 pt-5">
+        {highlights.length > 0 && (
+          <section>
+            <h2 className="flex items-center gap-1.5 text-lg font-bold">
+              {c.countryHighlights} <span className="text-amber-400"><Icon name="star" filled /></span>
+            </h2>
+            <div className="-mx-5 -mb-4 mt-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
+              {highlights.map((place) => (
+                <FeatureCard
+                  key={place.id}
+                  lang={lang}
+                  place={place}
+                  saved={saved.includes(place.id)}
+                  reviewLabel={reviewSummary(reviewStats[place.id], lang)}
+                  onOpen={() => onOpenPlace(place)}
+                  onSave={() => onSave(place.id)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section>
+          <h2 className="flex items-center gap-1.5 text-lg font-bold">
+            {c.countryStudentSays} <span className="text-sky-500"><Icon name="forum" /></span>
+          </h2>
+          {studentShares.length > 0 ? (
+            <div className="mt-3 space-y-3">
+              {studentShares.slice(0, 3).map((place) => (
+                <SharePost
+                  key={place.id}
+                  lang={lang}
+                  place={place}
+                  saved={saved.includes(place.id)}
+                  reviewLabel={reviewSummary(reviewStats[place.id], lang)}
+                  onOpen={() => onOpenPlace(place)}
+                  onSave={() => onSave(place.id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <button
+              className="mt-3 flex w-full items-center gap-4 rounded-[1.75rem] border-2 border-dashed border-sky-200 bg-white/60 p-4 text-left transition active:scale-[0.99]"
+              onClick={() => onShare(city === "all" ? "" : city)}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
+                <Icon name="add_location_alt" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-bold text-slate-800">{c.countryBeFirst.replace("{country}", name)}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.countryBeFirstHint}</span>
+              </span>
+            </button>
+          )}
+        </section>
+
+        {rest.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">{c.countryMore}</h2>
+            {spotCategories
+              .map((category) => ({ category, items: rest.filter((place) => place.category === category) }))
+              .filter((group) => group.items.length > 0)
+              .map(({ category, items }) => (
+                <div key={category} className="overflow-hidden rounded-[1.5rem] bg-white shadow-soft">
+                  {/* Collapsed by default so a big country doesn't turn into one endless list. */}
+                  <button
+                    className="flex w-full items-center gap-3 p-3 text-left"
+                    onClick={() => setOpenCategory(openCategory === category ? null : category)}
+                    aria-expanded={openCategory === category}
+                  >
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white ${categoryArt[category].gradient}`}>
+                      <Icon name={categoryArt[category].icon} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-slate-800">{filterCopy[lang][category]}</span>
+                      <span className="block text-xs text-slate-400">{c.countryPlacesCount.replace("{n}", String(items.length))}</span>
+                    </span>
+                    {openCategory !== category && (
+                      <span className="flex -space-x-2">
+                        {items.slice(0, 3).map((place) => (
+                          <PlaceImage key={place.id} place={place} className="h-8 w-8 rounded-full object-cover ring-2 ring-white" />
+                        ))}
+                      </span>
+                    )}
+                    <span className={`text-slate-400 transition-transform duration-300 ${openCategory === category ? "rotate-180" : ""}`}>
+                      <Icon name="expand_more" />
+                    </span>
+                  </button>
+                  {openCategory === category && (
+                  <ul className="page-fade divide-y divide-slate-100 border-t border-slate-100">
+                    {items.map((place) => {
+                      const displayPlace = localizePlace(place, lang);
+                      return (
+                        <li key={place.id} className="flex items-center gap-3 p-2.5">
+                          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
+                            <PlaceImage place={displayPlace} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                              <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                            </span>
+                          </button>
+                          <button
+                            aria-label={c.navSaved}
+                            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-50 ${saved.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                            onClick={() => onSave(place.id)}
+                          >
+                            <Icon name="favorite" filled={saved.includes(place.id)} />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  )}
+                </div>
+              ))}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: Place[]; onBrowseCountry: (code: string) => void }) {
   const c = copy[lang];
   const ordered = [
@@ -2515,6 +3709,7 @@ function SharePost({
   reviewLabel,
   onOpen,
   onSave,
+  teamPick = false,
 }: {
   lang: Lang;
   place: Place;
@@ -2522,20 +3717,32 @@ function SharePost({
   reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
+  // A suggestion from the EuroTour team, shown while there are few student shares.
+  // Signed as the team, never as a student.
+  teamPick?: boolean;
 }) {
+  const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
-  const author = place.author ?? "";
+  const author = teamPick ? c.teamPickAuthor : (place.author ?? "");
   // A stable color per author so the same person always looks the same.
   const hue = [...author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
     <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
-          {author.trim().slice(0, 1).toUpperCase() || "?"}
-        </span>
+        {teamPick ? (
+          <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-full" />
+        ) : (
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
+            {author.trim().slice(0, 1).toUpperCase() || "?"}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-slate-800">{author}</p>
-          {place.createdAt && <p className="text-[11px] font-semibold text-slate-400">{timeAgo(place.createdAt, lang)}</p>}
+          {teamPick ? (
+            <p className="mt-0.5 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-600">{c.teamPickBadge}</p>
+          ) : (
+            place.createdAt && <p className="text-[11px] font-semibold text-slate-400">{timeAgo(place.createdAt, lang)}</p>
+          )}
         </div>
         <button
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-50 ${saved ? "text-rose-500" : "text-slate-400"}`}
@@ -2547,7 +3754,7 @@ function SharePost({
       </div>
       <button className="mt-3 flex w-full gap-3 text-left" onClick={onOpen}>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-3 text-sm leading-6 text-slate-700">“{displayPlace.summary}”</span>
+          <span className="line-clamp-3 text-sm leading-6 text-slate-700">“{teamPick && displayPlace.tip ? displayPlace.tip : displayPlace.summary}”</span>
           <span className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-800">
             <Flag code={place.country} className="h-3 w-3" round />
             <span className="truncate">{displayPlace.name}</span>
@@ -2721,6 +3928,7 @@ function DetailPage({
   visited,
   onSave,
   onToggleVisited,
+  onDeletePrivate,
   setPage,
   onBack,
 }: {
@@ -2730,12 +3938,15 @@ function DetailPage({
   visited: boolean;
   onSave: () => void;
   onToggleVisited: () => void;
+  onDeletePrivate: () => void;
   setPage: (page: Page) => void;
   onBack: () => void;
 }) {
   const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
   const isExample = place.source === "example";
+  const isPrivate = place.source === "private";
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reviews, setReviews] = useState<SharedReview[]>([]);
   const [reviewsStatus, setReviewsStatus] = useState<LoadStatus>("loading");
   const [reviewsKey, setReviewsKey] = useState(0);
@@ -2755,6 +3966,13 @@ function DetailPage({
       cancelled = true;
     };
   }, [place.id, reviewsKey]);
+  const [checkInToast, setCheckInToast] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  useEffect(() => {
+    if (!checkInToast) return;
+    const timer = setTimeout(() => setCheckInToast(false), 2000);
+    return () => clearTimeout(timer);
+  }, [checkInToast]);
   const aspectAverages = averageAspects(reviews);
   const ratedReviews = reviews.filter((review) => review.rating !== null);
   const detailStats: ReviewStats = {
@@ -2764,6 +3982,14 @@ function DetailPage({
   };
   return (
     <div className="pb-6">
+      {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
+      {checkInToast && (
+        <div className="page-fade pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center" role="status">
+          <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2 text-sm font-bold text-white shadow-nav">
+            <Icon name="where_to_vote" filled /> {c.checkedInToast}
+          </span>
+        </div>
+      )}
       <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
         <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-transparent to-slate-950/75" />
@@ -2771,72 +3997,42 @@ function DetailPage({
           <button className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
           </button>
-          <button className={`glass-icon ${saved ? "text-rose-500" : "text-slate-700"}`} onClick={() => onSave()} aria-label="Save">
-            <Icon name="favorite" filled={saved} />
-          </button>
+          <div className="flex gap-2">
+            <button
+              className={`glass-icon transition active:scale-90 ${visited ? "!border-sky-400 !bg-sky-500 !text-white" : "text-slate-700"}`}
+              onClick={() => {
+                if (!visited) setCheckInToast(true);
+                onToggleVisited();
+              }}
+              aria-label={visited ? c.checkedIn : c.checkIn}
+              aria-pressed={visited}
+              title={visited ? c.checkedIn : c.checkIn}
+            >
+              <Icon name={visited ? "where_to_vote" : "add_location_alt"} filled={visited} />
+            </button>
+            <button className={`glass-icon ${saved ? "text-rose-500" : "text-slate-700"}`} onClick={() => onSave()} aria-label="Save">
+              <Icon name="favorite" filled={saved} />
+            </button>
+          </div>
         </div>
         <div className="absolute bottom-6 left-5 right-5 text-white">
           <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
           <p className="mt-1 text-sm font-semibold text-sky-50">{placeSubtitle(displayPlace, lang)}</p>
-          {reviewsStatus === "ready" && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
+          {isPrivate && (
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold backdrop-blur">
+              <Icon name="lock" /> {c.privateBadge}
+            </span>
+          )}
+          {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
-        {isExample ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
-              <Icon name="info" /> {c.exampleBadge}
-            </p>
-            {place.imageCredit && (
-              <a
-                className="shrink-0 text-[11px] font-semibold text-amber-700/80 underline"
-                href={place.imageCredit}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.photoCredit}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
-            <Icon name="person" /> {c.sharedBy} {place.author}
-            {place.createdAt ? ` · ${formatDate(place.createdAt, lang)}` : ""}
-            {place.visitedMonth ? ` · ${c.visitedIn} ${place.visitedMonth}` : ""}
-            {place.imageCredit && (
-              <a
-                className="ml-auto shrink-0 text-[11px] underline"
-                href={place.imageCredit}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.photoCredit}
-              </a>
-            )}
-          </p>
-        )}
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
           <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
           <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
           {displayPlace.tip && <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-700">{displayPlace.tip}</p>}
         </section>
         <section className="grid gap-3">
-          {/* Same layout as the info rows below so the sizes line up. */}
-          <div className="flex items-center gap-3 rounded-3xl border border-white/70 bg-white/90 p-4 shadow-soft">
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${visited ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-500"}`}>
-              <Icon name={visited ? "where_to_vote" : "add_location_alt"} filled={visited} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-bold">{visited ? c.checkedIn : c.checkIn}</h3>
-              <p className="text-sm text-slate-500">{c.checkInHint}</p>
-            </div>
-            <button
-              className={`shrink-0 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${visited ? "bg-sky-50 text-sky-700" : "bg-sky-500 text-white"}`}
-              onClick={onToggleVisited}
-            >
-              {visited ? c.checkedIn : c.checkIn}
-            </button>
-          </div>
           <InfoRow
             icon="pin_drop"
             title={c.address}
@@ -2846,62 +4042,95 @@ function DetailPage({
           />
           {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
         </section>
-        {ratedReviews.length > 0 && (
-          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-            <SectionHeader title={c.ratingSummary} icon="star" />
-            <div className="mt-3 space-y-2.5">
-              {placeAspects(place)
-                .filter((aspect) => aspectAverages[aspect] !== undefined)
-                .map((aspect) => (
-                  <div key={aspect} className="flex items-center gap-3">
-                    <span className="w-28 shrink-0 text-xs font-bold text-slate-500">{c.aspects[aspect]}</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sky-50">
-                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${((aspectAverages[aspect] ?? 0) / 5) * 100}%` }} />
-                    </div>
-                    <span className="w-8 shrink-0 text-right text-xs font-bold text-slate-700">{aspectAverages[aspect]?.toFixed(1)}</span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        )}
-        <SectionHeader title={c.notes} icon="chat_bubble" />
-        {reviewsStatus === "loading" ? (
-          <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
-        ) : reviewsStatus === "error" ? (
-          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
-            <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
-            <button
-              className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
-              onClick={() => {
-                setReviewsStatus("loading");
-                setReviewsKey((key) => key + 1);
-              }}
-            >
-              {c.retry}
-            </button>
-          </section>
-        ) : reviews.length === 0 ? (
-          <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
+        {isPrivate ? (
+          <>
+            <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
+            {confirmingDelete ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+                  {c.cancel}
+                </button>
+                <button className="rounded-full bg-rose-500 py-3 text-sm font-bold text-white" onClick={onDeletePrivate}>
+                  {c.deletePlaceConfirm}
+                </button>
+              </div>
+            ) : (
+              <button className="mx-auto flex items-center gap-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingDelete(true)}>
+                <Icon name="delete" /> {c.deletePlace}
+              </button>
+            )}
+          </>
         ) : (
-          <div className="space-y-3">
-            {reviews.map((review) => (
-              <Comment
-                key={review.id}
-                name={review.author}
-                school={formatDate(review.createdAt, lang)}
-                rating={review.rating}
-                text={review.text}
-                tags={review.tags.map((tag) => c.reviewTags[tag])}
-              />
-            ))}
-          </div>
+          <>
+          {ratedReviews.length > 0 && (
+            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+              <SectionHeader title={c.ratingSummary} icon="star" />
+              <div className="mt-3 space-y-2.5">
+                {placeAspects(place)
+                  .filter((aspect) => aspectAverages[aspect] !== undefined)
+                  .map((aspect) => (
+                    <div key={aspect} className="flex items-center gap-3">
+                      <span className="w-28 shrink-0 text-xs font-bold text-slate-500">{c.aspects[aspect]}</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-sky-50">
+                        <div className="h-full rounded-full bg-amber-400" style={{ width: `${((aspectAverages[aspect] ?? 0) / 5) * 100}%` }} />
+                      </div>
+                      <span className="w-8 shrink-0 text-right text-xs font-bold text-slate-700">{aspectAverages[aspect]?.toFixed(1)}</span>
+                    </div>
+                  ))}
+              </div>
+            </section>
+          )}
+          <SectionHeader title={c.notes} icon="chat_bubble" />
+          {reviewsStatus === "loading" ? (
+            <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
+          ) : reviewsStatus === "error" ? (
+            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
+              <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
+              <button
+                className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
+                onClick={() => {
+                  setReviewsStatus("loading");
+                  setReviewsKey((key) => key + 1);
+                }}
+              >
+                {c.retry}
+              </button>
+            </section>
+          ) : reviews.length === 0 ? (
+            <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
+          ) : (
+            <div className="space-y-3">
+              {reviews.map((review) => (
+                <Comment
+                  key={review.id}
+                  name={review.author}
+                  school={formatDate(review.createdAt, lang)}
+                  rating={review.rating}
+                  text={review.text}
+                  tags={review.tags.map((tag) => c.reviewTags[tag])}
+                  onReport={() => setReportTarget({ type: "review", id: review.id })}
+                  reportLabel={c.report}
+                />
+              ))}
+            </div>
+          )}
+          {!isExample && (
+            <button
+              className="mx-auto flex items-center gap-1 text-xs font-semibold text-slate-400"
+              onClick={() => setReportTarget({ type: "spot", id: place.id })}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
+              {c.reportPlace}
+            </button>
+          )}
+          <button
+            className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
+            onClick={() => setPage("review")}
+          >
+            <Icon name="rate_review" /> {c.writeReview}
+          </button>
+          </>
         )}
-        <button
-          className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
-          onClick={() => setPage("review")}
-        >
-          <Icon name="rate_review" /> {c.writeReview}
-        </button>
       </div>
     </div>
   );
@@ -2932,6 +4161,125 @@ function SavedPage({
   ];
   const activeIds = activeList === "want" ? wanted : visited;
   const savedPlaces = allPlaces.filter((place) => activeIds.includes(place.id));
+  const [view, setView] = useState<"cards" | "list">(loadSavedView);
+  const [exported, setExported] = useState<number | null>(null);
+  const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
+  // One group per country, in the same order as the country lists elsewhere in the app.
+  // Inside a country, places in the same city sit together (biggest city first), so a
+  // route doesn't zigzag Paris → Marseille → Paris.
+  const groups = countries
+    .map((item) => {
+      const inCountry = savedPlaces.filter((place) => place.country === item.code);
+      const cities = [...new Set(inCountry.map((place) => place.city))]
+        .map((city) => ({ city, places: inCountry.filter((place) => place.city === city) }))
+        .sort((a, b) => b.places.length - a.places.length);
+      return { code: item.code, cities, places: cities.flatMap((city) => city.places) };
+    })
+    .filter((group) => group.places.length > 0);
+  // Routes only make sense for places you still want to go to.
+  const showRoutes = activeList === "want";
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [removed]);
+  const toggleSave = (place: Place) => {
+    if (wanted.includes(place.id)) setRemoved({ id: place.id, name: localizePlace(place, lang).name });
+    onSave(place.id);
+  };
+  const listName = activeList === "want" ? c.wantToGo : c.beenThere;
+  const changeView = (next: "cards" | "list") => {
+    setView(next);
+    try {
+      window.localStorage.setItem(savedViewKey, next);
+    } catch {
+      // Remembering the view is a nicety; ignore storage errors.
+    }
+  };
+  const renderPlaces = (places: Place[]) =>
+    view === "list" ? (
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white/95 shadow-soft">
+        {places.map((place) => {
+          const displayPlace = localizePlace(place, lang);
+          return (
+            <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
+              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
+                <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                  <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                </span>
+              </button>
+              <a
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-600"
+                href={googleMapsSearchUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${c.openMap} · ${displayPlace.name}`}
+              >
+                <Icon name="pin_drop" />
+              </a>
+              <button
+                aria-label={c.navSaved}
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                onClick={() => toggleSave(place)}
+              >
+                <Icon name="favorite" filled={wanted.includes(place.id)} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      places.map((place) => {
+        const displayPlace = localizePlace(place, lang);
+        return (
+          <div
+            key={place.id}
+            className="flex cursor-pointer gap-3 rounded-[1.7rem] border border-white/70 bg-white/90 p-2 shadow-soft"
+            role="button"
+            tabIndex={0}
+            onClick={() => onOpenPlace(place)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
+            }}
+          >
+            <PlaceImage place={place} className="h-28 w-28 rounded-[1.35rem] object-cover" />
+            <div className="min-w-0 flex-1 py-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-bold">{displayPlace.name}</h3>
+                  <p className="mt-1 truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
+                </div>
+                <button
+                  aria-label={c.navSaved}
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggleSave(place);
+                  }}
+                >
+                  <Icon name="favorite" filled={wanted.includes(place.id)} />
+                </button>
+              </div>
+              <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
+                <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
+                  <Icon name="rate_review" /> {reviewSummary(reviewStats[place.id], lang)}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })
+    );
+  const exportPlaces = (places: Place[], countryCode?: string) => {
+    const label = countryCode ? countryName(countryCode, lang) : c.allCountries;
+    downloadMapsCsv(places, lang, `EuroTour-${listName}-${label}.csv`).then((done) => {
+      if (done) setExported(places.length);
+    });
+  };
   return (
     <div className="space-y-5 px-5 pt-5">
       <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
@@ -2968,53 +4316,152 @@ function SavedPage({
           hint={activeList === "want" ? c.emptySavedHint : c.emptyVisitedHint}
         />
       ) : (
-        <section className="space-y-3">
-          {savedPlaces.map((place) => {
-            const displayPlace = localizePlace(place, lang);
-            return (
-              <div
-                key={place.id}
-                className="flex cursor-pointer gap-3 rounded-[1.7rem] border border-white/70 bg-white/90 p-2 shadow-soft"
-                role="button"
-                tabIndex={0}
-                onClick={() => onOpenPlace(place)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
-                }}
-              >
-                <PlaceImage place={place} className="h-28 w-28 rounded-[1.35rem] object-cover" />
-                <div className="min-w-0 flex-1 py-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-bold">{displayPlace.name}</h2>
-                      <p className="mt-1 truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
-                    </div>
-                    <button
-                      aria-label={c.navSaved}
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSave(place.id);
-                      }}
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-sky-700 shadow-soft transition active:scale-95"
+              onClick={() => exportPlaces(savedPlaces)}
+            >
+              <Icon name="map" /> {c.exportAll}
+            </button>
+            <div className="flex rounded-full bg-white/80 p-1 shadow-soft" role="group" aria-label={c.viewMode}>
+              {(["cards", "list"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  className={`grid h-8 w-9 place-items-center rounded-full transition ${view === mode ? "bg-sky-500 text-white" : "text-slate-500"}`}
+                  onClick={() => changeView(mode)}
+                  aria-pressed={view === mode}
+                  aria-label={mode === "cards" ? c.viewCards : c.viewList}
+                >
+                  <Icon name={mode === "cards" ? "view_agenda" : "list"} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {groups.map((group) => (
+            <section key={group.code} className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold">
+                  <Flag code={group.code} className="h-6 w-6" round />
+                  <span className="truncate">{countryName(group.code, lang)}</span>
+                  <span className="shrink-0 text-sm font-bold text-slate-400">{group.places.length}</span>
+                </h2>
+                <div className="flex shrink-0 gap-1.5">
+                  {showRoutes && (
+                    <a
+                      className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+                      href={googleMapsRouteUrl(group.places)}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={group.places.length > maxRouteStops ? c.routeLimit.replace("{n}", String(maxRouteStops)) : undefined}
                     >
-                      <Icon name="favorite" filled={wanted.includes(place.id)} />
-                    </button>
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
-                    <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
-                      <Icon name="rate_review" /> {reviewSummary(reviewStats[place.id], lang)}
-                    </span>
-                  </div>
+                      <Icon name="directions" /> {c.planRoute}
+                    </a>
+                  )}
+                  <button
+                    className="grid h-8 w-8 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-95"
+                    onClick={() => exportPlaces(group.places, group.code)}
+                    aria-label={`${c.exportCountry} · ${countryName(group.code, lang)}`}
+                    title={c.exportCountry}
+                  >
+                    <Icon name="download" />
+                  </button>
                 </div>
               </div>
-            );
-          })}
-        </section>
+              {showRoutes && group.places.length > maxRouteStops && (
+                <p className="-mt-1 text-xs font-semibold text-slate-400">{c.routeLimit.replace("{n}", String(maxRouteStops))}</p>
+              )}
+              {/* City headings only help when places bunch up in a city; one place per city reads fine flat. */}
+              {group.cities.every((city) => city.places.length === 1) || group.cities.length === 1
+                ? renderPlaces(group.places)
+                : group.cities.map(({ city, places }) => (
+                    <div key={city} className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <p className="flex items-center gap-1 text-sm font-bold text-slate-500">
+                          <Icon name="location_city" /> {localizePlace(places[0], lang).city}
+                          <span className="text-slate-400">· {places.length}</span>
+                        </p>
+                        {showRoutes && places.length > 1 && (
+                          <a className="flex items-center gap-1 text-xs font-bold text-sky-600" href={googleMapsRouteUrl(places)} target="_blank" rel="noreferrer">
+                            <Icon name="directions" /> {c.cityRoute}
+                          </a>
+                        )}
+                      </div>
+                      {renderPlaces(places)}
+                    </div>
+                  ))}
+            </section>
+          ))}
+        </>
+      )}
+
+      {removed && (
+        <div className="page-fade fixed inset-x-0 bottom-28 z-[60] flex justify-center px-5">
+          <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-full bg-slate-900/90 py-2 pl-5 pr-2 text-sm text-white shadow-nav backdrop-blur">
+            <span className="truncate">{c.removedFromSaved.replace("{name}", removed.name)}</span>
+            <button
+              className="shrink-0 rounded-full bg-white/15 px-4 py-2 text-sm font-bold"
+              onClick={() => {
+                onSave(removed.id);
+                setRemoved(null);
+              }}
+            >
+              {c.undo}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {exported !== null && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
+          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setExported(null)} aria-label={c.close} />
+          <section className="picker-popover relative w-full max-w-md rounded-[2rem] bg-white p-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.exportTitle}>
+            <div className="flex items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                <Icon name="download_done" />
+              </span>
+              <div>
+                <h2 className="text-lg font-extrabold">{c.exportTitle}</h2>
+                <p className="text-sm text-slate-500">{c.exportCount.replace("{n}", String(exported))}</p>
+              </div>
+            </div>
+            <ol className="mt-4 space-y-2.5">
+              {[c.exportStep1, c.exportStep2, c.exportStep3].map((step, index) => (
+                <li key={step} className="flex gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm leading-6 text-slate-700">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setExported(null)}>
+                {c.close}
+              </button>
+              <a
+                className="flex items-center justify-center gap-1 rounded-full bg-sky-500 py-3 text-sm font-bold text-white"
+                href="https://www.google.com/maps/d/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {c.openMyMaps} <Icon name="open_in_new" />
+              </a>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );
+}
+
+const savedViewKey = "eurotour:saved-view";
+
+function loadSavedView(): "cards" | "list" {
+  try {
+    return window.localStorage.getItem(savedViewKey) === "list" ? "list" : "cards";
+  } catch {
+    return "cards";
+  }
 }
 
 function publishErrorMessage(error: string, lang: Lang) {
@@ -3166,6 +4613,7 @@ function SharePage({
   profileName,
   setProfileName,
   onShared,
+  onSavedPrivate,
   onBack,
 }: {
   lang: Lang;
@@ -3173,6 +4621,7 @@ function SharePage({
   profileName: string;
   setProfileName: (value: string) => void;
   onShared: (spot: SharedSpot) => void;
+  onSavedPrivate: (place: Place) => boolean;
   onBack: () => void;
 }) {
   const c = copy[lang];
@@ -3182,15 +4631,74 @@ function SharePage({
   const [nameZh, setNameZh] = useState("");
   const [category, setCategory] = useState<SpotCategory | "">("");
   const [tip, setTip] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const canPublish =
-    city.trim().length > 0 &&
-    name.trim().length > 0 &&
-    category !== "" &&
-    tip.trim().length >= limits.tipMin &&
-    profileName.trim().length > 0 &&
-    !submitting;
+  const isPublic = visibility === "public";
+  const [showMissing, setShowMissing] = useState(false);
+  // What still needs filling in, in the order the fields appear.
+  const missing = {
+    city: city.trim().length === 0,
+    name: name.trim().length === 0,
+    category: category === "",
+    tip: tip.trim().length < limits.tipMin,
+    nickname: isPublic && profileName.trim().length === 0,
+  };
+  const missingLabels = [
+    missing.city && c.city,
+    missing.name && c.placeName,
+    missing.category && c.category,
+    missing.tip && c.tipTooShort.replace("{n}", String(limits.tipMin)),
+    missing.nickname && c.nickname,
+  ].filter(Boolean);
+  const flag = (field: keyof typeof missing) => (showMissing && missing[field] ? "ring-2 ring-rose-300" : "");
+  // Tapping the button with something missing explains what, instead of a silent grey button.
+  const submit = () => {
+    if (missingLabels.length > 0) {
+      setShowMissing(true);
+      setError(c.fillMissing.replace("{list}", missingLabels.join(lang === "zh" ? "、" : ", ")));
+      document.querySelector("[data-missing=true]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (isPublic) publish();
+    else savePrivate();
+  };
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError("");
+    resizePhoto(file)
+      .then(setPhoto)
+      .catch(() => setError(c.photoFailed))
+      .finally(() => setPhotoBusy(false));
+  };
+
+  const savePrivate = () => {
+    if (category === "") return;
+    const place: Place = {
+      id: `mine-${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      nameZh: nameZh.trim() || undefined,
+      city: city.trim(),
+      country: countryCode,
+      category,
+      area: countryName(countryCode, "en"),
+      tags: [],
+      price: "",
+      summary: tip.trim(),
+      address: "",
+      hours: "",
+      tip: "",
+      source: "private",
+      author: profileName.trim(),
+      createdAt: new Date().toISOString(),
+      image: photo || undefined,
+    };
+    if (!onSavedPrivate(place)) setError(c.privateStorageFull);
+  };
 
   const publish = async () => {
     setSubmitting(true);
@@ -3203,6 +4711,7 @@ function SharePage({
       category,
       tip,
       author: profileName,
+      photo: photo || undefined,
     });
     setSubmitting(false);
     if (!result.ok) {
@@ -3216,15 +4725,56 @@ function SharePage({
     <div className="space-y-5 px-5 pt-5">
       <BackHeader title={c.sharePlaceTitle} onBack={onBack} />
       <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
+      {/* Who can see it: everyone (published) or only you (kept on this phone). */}
+      <div className="grid grid-cols-2 gap-2">
+        {([
+          { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
+          { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
+        ] as const).map((option) => (
+          <button
+            key={option.id}
+            className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-400 bg-white shadow-soft" : "border-transparent bg-white/60"}`}
+            onClick={() => setVisibility(option.id)}
+            aria-pressed={visibility === option.id}
+          >
+            <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
+              <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
+            </span>
+            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
+          </button>
+        ))}
+      </div>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <p className="text-xs font-bold text-slate-500">{c.placePhoto}</p>
+        {photo ? (
+          <div className="relative mt-2 overflow-hidden rounded-[1.5rem]">
+            <img src={photo} alt="" className="h-48 w-full object-cover" />
+            <button
+              className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur"
+              onClick={() => setPhoto("")}
+              aria-label={c.removePhoto}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        ) : (
+          <label className="mt-2 flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600">
+            <Icon name={photoBusy ? "hourglass_top" : "add_a_photo"} />
+            <span className="text-sm font-bold">{photoBusy ? c.photoProcessing : c.addPhoto}</span>
+            <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
+            <input className="sr-only" type="file" accept="image/*" onChange={(event) => pickPhoto(event.target.files?.[0])} />
+          </label>
+        )}
+      </section>
       <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
           {c.city} *
-          <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+          <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
         </label>
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
           {c.placeName} *
-          <input className="profile-field" maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+          <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <label className="block text-xs font-bold text-slate-500">
           {c.placeNameZh}
@@ -3236,8 +4786,8 @@ function SharePage({
             onChange={(event) => setNameZh(event.target.value)}
           />
         </label>
-        <div>
-          <p className="text-xs font-bold text-slate-500">{c.category} *</p>
+        <div data-missing={showMissing && missing.category}>
+          <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {spotCategories.map((item) => (
               <button
@@ -3251,23 +4801,27 @@ function SharePage({
             ))}
           </div>
         </div>
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *
           <textarea
-            className="mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300"
+            className={`mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300 ${flag("tip")}`}
             maxLength={limits.tip}
             placeholder={c.tipPlaceholder}
             value={tip}
             onChange={(event) => setTip(event.target.value)}
           />
-          <span className="mt-1 block text-right font-semibold text-slate-400">{tip.length}/{limits.tip}</span>
+          <span className="mt-1 flex justify-between font-semibold text-slate-400">
+            <span className={missing.tip && tip.length > 0 ? "text-amber-500" : ""}>{c.tipMinHint.replace("{n}", String(limits.tipMin))}</span>
+            <span>{tip.length}/{limits.tip}</span>
+          </span>
         </label>
       </section>
+      {isPublic && (
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
           {c.nickname} *
           <input
-            className="profile-field"
+            className={`profile-field ${flag("nickname")}`}
             maxLength={limits.nickname}
             placeholder={c.namePlaceholder}
             value={profileName}
@@ -3275,14 +4829,15 @@ function SharePage({
           />
         </label>
       </section>
-      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
+      )}
+      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={!canPublish}
-        onClick={publish}
+        disabled={submitting || photoBusy}
+        onClick={submit}
       >
-        {submitting ? c.publishing : c.publishSpot}
+        {submitting ? c.publishing : isPublic ? c.publishSpot : c.savePrivateSpot}
       </button>
     </div>
   );
@@ -3359,12 +4914,7 @@ function EuropeMap({
   });
   return (
     <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{c.europeMap}</h2>
-        <span className="text-sm font-bold text-slate-400">
-          {c.litCount.replace("{n}", String(visitedCountries.length)).replace("{total}", String(countries.length))}
-        </span>
-      </div>
+      <h2 className="text-lg font-bold">{c.europeMap}</h2>
       <p className="mt-1 text-xs font-semibold text-slate-400">{c.europeMapHint}</p>
       <div className="relative mt-3">
       <svg className="w-full overflow-hidden rounded-[1.25rem] bg-sky-50/60" viewBox={europeMapViewBox} role="group" aria-label={c.europeMap}>
@@ -3428,111 +4978,171 @@ function CountrySheet({
       ...checkedIn.map((place) => localizePlace(place, lang).city),
     ]),
   );
+  // Only counts that aren't zero; a row of zeros reads like a scolding.
   const stats = [
-    { value: cityNames.length, label: c.statCities },
-    { value: trips.length, label: c.statJournal },
-    { value: checkedIn.length, label: c.statCheckIns },
-  ];
+    { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
+    { value: checkedIn.length, label: c.sheetCheckIns, icon: "where_to_vote" },
+  ].filter((stat) => stat.value > 0);
+  // The country's top place doubles as the cover photo; the rest are the picks below it.
+  const [cover, ...picks] = places;
+  const [featured, ...more] = picks.slice(0, 5);
+  const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
       <div className="sheet-up mx-auto min-h-full w-full max-w-md pb-12">
-        <header className="relative px-5 pb-12 pt-5 text-white" style={flagHeader(code)}>
-          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onClose} aria-label={c.close}>
+        <header className="relative h-72 overflow-hidden text-white" style={flagHeader(code)}>
+          {cover && <PlaceImage place={localizePlace(cover, lang)} className="absolute inset-0 h-full w-full object-cover" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/30" />
+          <button className="absolute left-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onClose} aria-label={c.close}>
             <Icon name="arrow_back_ios_new" />
           </button>
-          <div className="mt-6 flex items-center gap-4">
-            <Flag code={code} className="h-16 w-16 ring-4 ring-white/40" round />
-            <div>
-              <h1 className="text-3xl font-extrabold">{countryName(code, lang)}</h1>
-              <p className="mt-1 text-sm font-semibold text-white/80">{cityNames.length > 0 ? cityNames.slice(0, 4).join(lang === "zh" ? "、" : ", ") : c.litUp}</p>
+          {cover && (
+            <button
+              className="absolute right-5 top-6 flex max-w-[55%] items-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-bold text-white/90 backdrop-blur"
+              onClick={() => onOpenPlace(cover)}
+            >
+              <Icon name="photo_camera" />
+              <span className="truncate">{localizePlace(cover, lang).name}</span>
+            </button>
+          )}
+          <div className="absolute inset-x-5 bottom-6">
+            <div className="flex items-center gap-3">
+              <Flag code={code} className="h-11 w-11 ring-2 ring-white/70" round />
+              <h1 className="text-3xl font-extrabold drop-shadow">{countryName(code, lang)}</h1>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
+              {cityNames.length > 0 ? (
+                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
+                  <Icon name="location_on" /> {cityNames.slice(0, 3).join(lang === "zh" ? "、" : ", ")}
+                  {cityNames.length > 3 ? ` +${cityNames.length - 3}` : ""}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
+                  <Icon name="flag" /> {c.litUp}
+                </span>
+              )}
+              {stats.map((stat) => (
+                <span key={stat.label} className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
+                  <Icon name={stat.icon} /> {stat.label.replace("{n}", String(stat.value))}
+                </span>
+              ))}
             </div>
           </div>
           <span className="absolute inset-x-0 bottom-0">
             <FlagBand code={code} />
           </span>
         </header>
-        <div className="relative -mt-6 space-y-6 px-5">
-          <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-[1.5rem] bg-white py-3 text-center shadow-soft">
-            {stats.map((stat) => (
-              <div key={stat.label}>
-                <div className="text-xl font-extrabold text-slate-800">{stat.value}</div>
-                <div className="text-[11px] font-bold text-slate-400">{stat.label}</div>
-              </div>
-            ))}
-          </div>
 
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">{c.myFootprints}</h2>
-              <button className="flex items-center gap-1 text-sm font-bold text-sky-600" onClick={onAddTrip}>
-                <Icon name="add" /> {c.addTrip}
-              </button>
-            </div>
-            {trips.length === 0 ? (
-              <p className="rounded-[1.5rem] bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.noTripsHere}</p>
-            ) : (
-              trips.map((trip) => (
-                <button key={trip.id} className="block w-full rounded-[1.5rem] bg-white p-4 text-left shadow-soft transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
-                  <span className="flex items-center justify-between text-sm font-bold text-slate-800">
-                    <span>
-                      {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
-                      {trip.rating ? <span className="ml-2 text-xs text-amber-400">{"★".repeat(trip.rating)}</span> : null}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">{trip.month ? formatMonth(trip.month, lang) : ""}</span>
-                  </span>
-                  {trip.thoughts && <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-slate-600">{trip.thoughts}</span>}
-                  {trip.placeIds.length + trip.customPlaces.length > 0 && (
-                    <span className="mt-2 block text-xs font-bold text-sky-600">{c.placesInTrip.replace("{n}", String(trip.placeIds.length + trip.customPlaces.length))}</span>
-                  )}
+        <div className="space-y-7 px-5 pt-6">
+          {hasRecords ? (
+            <section>
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold">{c.myFootprints}</h2>
+                <button
+                  className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-95"
+                  onClick={onAddTrip}
+                  aria-label={c.addTrip}
+                  title={c.addTrip}
+                >
+                  <Icon name="add" />
                 </button>
-              ))
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold">{c.checkedInHere}</h2>
-            {checkedIn.length === 0 ? (
-              <p className="rounded-[1.5rem] bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.noCheckInsHere}</p>
-            ) : (
-              <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 no-scrollbar">
-                {checkedIn.map((place) => (
-                  <button key={place.id} className="w-24 shrink-0 text-left" onClick={() => onOpenPlace(place)}>
-                    <PlaceImage place={localizePlace(place, lang)} className="h-24 w-24 rounded-2xl object-cover" />
-                    <span className="mt-1.5 block truncate text-xs font-bold text-slate-700">{localizePlace(place, lang).name}</span>
-                  </button>
-                ))}
               </div>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold">{c.worthVisiting}</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {places.slice(0, 6).map((place) => {
-                const displayPlace = localizePlace(place, lang);
-                return (
-                  <button key={place.id} className="overflow-hidden rounded-[1.5rem] bg-white text-left shadow-soft transition active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
-                    <PlaceImage place={displayPlace} className="h-28 w-full object-cover" />
-                    <span className="block p-3">
-                      <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
-                      <span className="block truncate text-[11px] font-semibold text-slate-400">
-                        {lang === "zh" && place.nameZh ? place.nameZh : displayPlace.city}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="grid grid-cols-2 gap-3">
-            <button className="flex items-center justify-center gap-1.5 rounded-full bg-sky-500 py-3 text-sm font-bold text-white transition active:scale-95" onClick={onShare}>
-              <Icon name="add_location_alt" /> {c.shareFromCountry}
+              {trips.length > 0 && (
+                <ol className="mt-3 border-l-2 border-dashed border-sky-200 pl-5">
+                  {trips.map((trip) => (
+                    <li key={trip.id} className="relative pb-4 last:pb-0">
+                      <span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow" />
+                      <button className="block w-full rounded-[1.25rem] bg-white p-3.5 text-left shadow-soft transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{trip.month ? formatMonth(trip.month, lang) : c.myFootprints}</span>
+                        <span className="mt-0.5 flex items-center gap-2 text-base font-bold text-slate-800">
+                          {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
+                          {trip.rating ? <span className="text-xs text-amber-400">{"★".repeat(trip.rating)}</span> : null}
+                        </span>
+                        {trip.thoughts && <span className="mt-1 line-clamp-2 block text-sm leading-6 text-slate-600">{trip.thoughts}</span>}
+                        {trip.placeIds.length + trip.customPlaces.length > 0 && (
+                          <span className="mt-1.5 block text-xs font-bold text-slate-400">{c.placesInTrip.replace("{n}", String(trip.placeIds.length + trip.customPlaces.length))}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {checkedIn.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-sm font-bold text-slate-500">{c.checkedInHere}</p>
+                  <div className="-mx-5 mt-2 flex gap-2.5 overflow-x-auto px-5 pb-1 no-scrollbar">
+                    {checkedIn.map((place) => (
+                      <button key={place.id} className="relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl text-left" onClick={() => onOpenPlace(place)}>
+                        <PlaceImage place={localizePlace(place, lang)} className="h-full w-full object-cover" />
+                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-bold leading-tight text-white">
+                          {localizePlace(place, lang).name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : (
+            <button
+              className="flex w-full items-center gap-4 rounded-[1.75rem] border-2 border-dashed border-sky-200 bg-white/60 p-4 text-left transition active:scale-[0.99]"
+              onClick={onAddTrip}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
+                <Icon name="edit_note" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-bold text-slate-800">{c.firstTripHere.replace("{country}", countryName(code, lang))}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.firstTripHereHint}</span>
+              </span>
             </button>
-            <button className="flex items-center justify-center gap-1 rounded-full bg-white py-3 text-sm font-bold text-sky-700 shadow-soft transition active:scale-95" onClick={onBrowse}>
-              {c.seeAllPlaces.replace("{n}", String(places.length))} <Icon name="chevron_right" />
-            </button>
-          </div>
+          )}
+
+          {featured && (
+            <section>
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold">{c.worthVisiting}</h2>
+                <button className="flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
+                  {c.seeAllPlaces.replace("{n}", String(places.length))} <Icon name="chevron_right" />
+                </button>
+              </div>
+              <button className="relative mt-3 block h-48 w-full overflow-hidden rounded-[1.75rem] text-left shadow-soft transition active:scale-[0.99]" onClick={() => onOpenPlace(featured)}>
+                <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <span className="absolute inset-x-4 bottom-4 text-white">
+                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold backdrop-blur">{filterCopy[lang][featured.category]}</span>
+                  <span className="mt-1.5 block text-xl font-extrabold leading-tight">{localizePlace(featured, lang).name}</span>
+                  <span className="block text-xs font-semibold text-white/80">{placeSubtitle(localizePlace(featured, lang), lang)}</span>
+                </span>
+              </button>
+              {more.length > 0 && (
+                <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white shadow-soft">
+                  {more.map((place) => {
+                    const displayPlace = localizePlace(place, lang);
+                    return (
+                      <li key={place.id}>
+                        <button className="flex w-full items-center gap-3 p-2.5 text-left" onClick={() => onOpenPlace(place)}>
+                          <PlaceImage place={displayPlace} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                            <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <button
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-3 text-sm font-bold text-sky-700 shadow-soft transition active:scale-95"
+            onClick={onShare}
+          >
+            <Icon name="add_location_alt" /> {c.shareFromCountry}
+          </button>
         </div>
       </div>
     </div>
@@ -3916,22 +5526,117 @@ function ProfileEditor({
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {cities.map((cityName) => (
-            <button
-              key={cityName}
-              className={`truncate rounded-full px-1 py-2.5 text-xs font-bold transition duration-300 active:scale-95 ${draft.city === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
-              onClick={() => update({ city: cityName })}
-              aria-pressed={draft.city === cityName}
-            >
-              {localizeCity(cityName, lang)}
-            </button>
-          ))}
+        <div className="mt-3 max-h-[320px] overflow-y-auto pr-1">
+          <ExchangeCityPicker lang={lang} value={draft.city} onChange={(city) => update({ city })} />
         </div>
       </section>
       <button className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white" onClick={() => onSave({ ...draft, name: draft.name.trim(), school: draft.school.trim() })}>
         {c.saveChanges}
       </button>
+    </div>
+  );
+}
+
+// Reviews you wrote. Their ids live in this browser; the text comes from the server.
+function MyReviewsPage({
+  lang,
+  reviewIds,
+  places,
+  onBack,
+  onOpenPlace,
+}: {
+  lang: Lang;
+  reviewIds: string[];
+  places: Place[];
+  onBack: () => void;
+  onOpenPlace: (place: Place) => void;
+}) {
+  const c = copy[lang];
+  const [reviews, setReviews] = useState<SharedReview[]>([]);
+  const [status, setStatus] = useState<LoadStatus>(reviewIds.length > 0 ? "loading" : "ready");
+  const [retryKey, setRetryKey] = useState(0);
+  const idsKey = reviewIds.join(",");
+  useEffect(() => {
+    if (!idsKey) return;
+    let cancelled = false;
+    fetch(`/api/reviews?ids=${encodeURIComponent(idsKey)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { reviews: SharedReview[] }) => {
+        if (cancelled) return;
+        setReviews(data.reviews);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [idsKey, retryKey]);
+  return (
+    <div className="space-y-5 px-5 pt-5">
+      <header className="flex items-center gap-3">
+        <button className="glass-icon shrink-0" onClick={onBack} aria-label={c.close}>
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div>
+          <h1 className="text-2xl font-extrabold">{c.myReviewsTitle}</h1>
+          {reviewIds.length > 0 && <p className="text-sm text-slate-500">{c.myReviewsCount.replace("{n}", String(reviewIds.length))}</p>}
+        </div>
+      </header>
+      {reviewIds.length === 0 ? (
+        <EmptyState icon="rate_review" title={c.myReviewsEmpty} hint={c.myReviewsEmptyHint} />
+      ) : status === "loading" ? (
+        <LoadingState title={c.myReviewsTitle} hint={c.loadingHint} />
+      ) : status === "error" ? (
+        <section className="rounded-[2rem] bg-white/90 p-5 text-center shadow-soft">
+          <p className="text-sm font-semibold text-slate-500">{c.myReviewsError}</p>
+          <button className="mt-3 rounded-full bg-sky-500 px-5 py-2 text-sm font-bold text-white" onClick={() => {
+            setStatus("loading");
+            setRetryKey((key) => key + 1);
+          }}>
+            {c.retry}
+          </button>
+        </section>
+      ) : (
+        <ul className="space-y-3">
+          {reviews.map((review) => {
+            const place = places.find((item) => item.id === review.placeId);
+            const displayPlace = place ? localizePlace(place, lang) : null;
+            return (
+              <li key={review.id} className="rounded-[1.75rem] bg-white/95 p-3 shadow-soft">
+                <button
+                  className="flex w-full items-center gap-3 text-left disabled:opacity-60"
+                  onClick={() => place && onOpenPlace(place)}
+                  disabled={!place}
+                >
+                  {displayPlace ? (
+                    <PlaceImage place={displayPlace} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                  ) : (
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-400">
+                      <Icon name="location_off" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-slate-800">{displayPlace?.name ?? c.myReviewsGone}</span>
+                    <span className="block truncate text-xs text-slate-500">{displayPlace ? placeSubtitle(displayPlace, lang) : ""}</span>
+                  </span>
+                  {place && <span className="text-slate-300"><Icon name="chevron_right" /></span>}
+                </button>
+                <div className="mt-3 rounded-2xl bg-sky-50/70 p-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold tracking-wide text-amber-400">
+                      {review.rating ? "★".repeat(review.rating) + "☆".repeat(5 - review.rating) : ""}
+                    </span>
+                    <span className="font-semibold text-slate-400">{formatDate(review.createdAt, lang)}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-6 text-slate-700">{review.text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -3943,6 +5648,7 @@ function ProfilePage({
   reviewCount,
   shareCount,
   tripCount,
+  trips,
   visitedCountries,
   profileName,
   setProfileName,
@@ -3952,6 +5658,11 @@ function ProfilePage({
   setProfileCity,
   avatar,
   setAvatar,
+  onOpenCountries,
+  onOpenSaved,
+  onOpenReviews,
+  onShowInstall,
+  photoPlaces,
   onSignOut,
 }: {
   lang: Lang;
@@ -3960,6 +5671,7 @@ function ProfilePage({
   reviewCount: number;
   shareCount: number;
   tripCount: number;
+  trips: Trip[];
   visitedCountries: string[];
   profileName: string;
   setProfileName: (value: string) => void;
@@ -3969,13 +5681,23 @@ function ProfilePage({
   setProfileCity: (value: string) => void;
   avatar: string;
   setAvatar: (value: string) => void;
+  onOpenCountries: () => void;
+  onOpenSaved: () => void;
+  onOpenReviews: () => void;
+  onShowInstall: () => void;
+  photoPlaces: Place[];
   onSignOut: () => void;
 }) {
   const c = copy[lang];
   const [editing, setEditing] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
+  const [showAllMedals, setShowAllMedals] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const checkInCount = visitedPlaces.length;
+  const countIn = (codes: string[]) => visitedCountries.filter((code) => codes.includes(code)).length;
   const medal = (id: AchievementId, icon: string, done: number, total: number) => ({
     id,
     icon,
@@ -3994,10 +5716,22 @@ function ProfilePage({
     medal("globetrotter", "public", visitedCountries.length, 5),
     medal("storyteller", "edit_note", tripCount, 3),
     medal("collector", "favorite", savedPlaces.length, 10),
+    medal("nordic", "ac_unit", countIn(["DK", "SE", "NO", "FI", "IS"]), 2),
+    medal("sunny", "wb_sunny", countIn(["ES", "IT", "GR", "MT", "HR", "SI", "MC", "TR"]), 3),
+    medal("tiny", "emoji_flags", countIn(["MC", "SM", "VA", "LI", "LU", "MT"]), 2),
+    medal("schengen", "flight_takeoff", visitedCountries.length, 10),
+    medal("museum", "museum", visitedPlaces.filter((place) => place.category === "Museum").length, 3),
+    medal("wild", "forest", visitedPlaces.filter((place) => place.category === "Nature").length, 3),
+    medal("local", "location_city", Math.max(0, ...visitedPlaces.map((place) => visitedPlaces.filter((other) => other.city === place.city).length)), 3),
+    medal("checker", "where_to_vote", visitedPlaces.length, 10),
+    medal("seasons", "calendar_month", new Set(trips.map((trip) => trip.month.slice(5, 7)).filter(Boolean)).size, 4),
+    medal("perfect", "hotel_class", trips.some((trip) => trip.rating === 5) ? 1 : 0, 1),
   ];
-  const unlockedCount = achievements.filter((achievement) => achievement.current).length;
-  // The locked medal closest to done is the one worth nudging toward.
-  const nextMedal = achievements.filter((achievement) => !achievement.current).sort((a, b) => b.progress - a.progress)[0];
+  // Three medals on the profile: up to two that are under way, then easy locked ones to aim for,
+  // then earned ones if there's still room.
+  const inProgress = achievements.filter((achievement) => !achievement.current && achievement.done > 0).sort((a, b) => b.progress - a.progress);
+  const locked = achievements.filter((achievement) => achievement.done === 0).sort((a, b) => a.total - b.total);
+  const shownMedals = [...inProgress.slice(0, 2), ...locked, ...inProgress.slice(2), ...achievements.filter((achievement) => achievement.current)].slice(0, 3);
   const activeAchievement = achievements.find((achievement) => achievement.id === selectedAchievement);
   const quests = [
     { title: c.quests.saveTwo, done: Math.min(2, savedPlaces.length), total: 2, icon: "bookmark_add" },
@@ -4064,58 +5798,81 @@ function ProfilePage({
           </div>
           <div className="mt-5 grid grid-cols-3 divide-x divide-slate-100 rounded-[1.25rem] bg-sky-50/70 py-3 text-center">
             {[
-              { value: visitedCountries.length, label: c.statCountries },
-              { value: savedPlaces.length, label: c.saved },
-              { value: reviewCount, label: c.reviews },
+              { value: visitedCountries.length, label: c.statCountries, onOpen: onOpenCountries },
+              { value: savedPlaces.length, label: c.saved, onOpen: onOpenSaved },
+              { value: reviewCount, label: c.reviews, onOpen: onOpenReviews },
             ].map((stat) => (
-              <div key={stat.label}>
-                <div className="text-xl font-extrabold text-slate-800">{stat.value}</div>
-                <div className="text-[11px] font-bold text-slate-400">{stat.label}</div>
-              </div>
+              <button key={stat.label} className="transition active:scale-95" onClick={stat.onOpen}>
+                <span className="block text-xl font-extrabold text-slate-800">{stat.value}</span>
+                <span className="block text-[11px] font-bold text-slate-400">{stat.label}</span>
+              </button>
             ))}
           </div>
         </div>
       </section>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{c.badgeWall}</h2>
-          <span className="text-sm font-bold text-slate-400">{c.unlockedCount.replace("{n}", String(unlockedCount)).replace("{total}", String(achievements.length))}</span>
-        </div>
-        {nextMedal && (
-          <button className="mt-3 w-full rounded-2xl bg-sky-50/80 px-4 py-3 text-left" onClick={() => setSelectedAchievement(nextMedal.id)}>
-            <span className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>
-                {c.nextUp} · <span className="text-slate-800">{nextMedal.title}</span>
-              </span>
-              <span>
-                {nextMedal.done}/{nextMedal.total}
-              </span>
-            </span>
-            <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white">
-              <span className="block h-full rounded-full bg-sky-500 transition-all duration-700" style={{ width: `${nextMedal.progress}%` }} />
-            </span>
+          <button className="flex items-center text-sm font-bold text-sky-600" onClick={() => setShowAllMedals(true)}>
+            {c.allMedals} <Icon name="chevron_right" />
           </button>
-        )}
+        </div>
         <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
-          {achievements.map((achievement) => (
+          {shownMedals.map((achievement) => (
             <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
           ))}
         </div>
       </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <SectionHeader title={c.weeklyQuest} icon="flag" />
-        <div className="mt-4 space-y-3">
-          {quests.map((quest) => (
-            <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
-          ))}
-        </div>
+      {quests.some((quest) => quest.done < quest.total) && (
+        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+          <SectionHeader title={c.weeklyQuest} icon="flag" />
+          <div className="mt-4 space-y-3">
+            {quests.map((quest) => (
+              <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="divide-y divide-slate-100 overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-soft">
+        {[
+          ...(installPlatform() === "standalone" || installPlatform() === "desktop"
+            ? []
+            : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
+          { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
+          { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
+          { icon: "photo_library", label: c.photoCredit, onClick: () => setCreditsOpen(true) },
+        ].map((row) => (
+          <button key={row.label} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-bold text-slate-700" onClick={row.onClick}>
+            <span className="text-sky-500"><Icon name={row.icon} /></span>
+            <span className="flex-1">{row.label}</span>
+            <span className="text-slate-300"><Icon name="chevron_right" /></span>
+          </button>
+        ))}
       </section>
+      {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
+      {creditsOpen && <PhotoCreditsSheet lang={lang} places={photoPlaces} onClose={() => setCreditsOpen(false)} />}
+      {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        {confirmingSignOut ? (
-          <div role="alertdialog" aria-labelledby="sign-out-title" aria-describedby="sign-out-body">
-            <h2 id="sign-out-title" className="text-base font-bold">{c.signOutTitle}</h2>
+        <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
+          <Icon name="logout" /> {c.signOut}
+        </button>
+      </section>
+      {confirmingSignOut && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
+          <button className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
+          <section
+            className="picker-popover relative w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-nav"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="sign-out-title"
+            aria-describedby="sign-out-body"
+          >
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-rose-50 text-rose-500">
+              <Icon name="logout" />
+            </span>
+            <h2 id="sign-out-title" className="mt-3 text-lg font-extrabold">{c.signOutTitle}</h2>
             <p id="sign-out-body" className="mt-2 text-sm leading-6 text-slate-500">{c.signOutBody}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2">
               <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingSignOut(false)}>
                 {c.cancel}
               </button>
@@ -4123,13 +5880,12 @@ function ProfilePage({
                 {c.signOutConfirm}
               </button>
             </div>
-          </div>
-        ) : (
-          <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
-            <Icon name="logout" /> {c.signOut}
-          </button>
-        )}
-      </section>
+          </section>
+        </div>
+      )}
+      {showAllMedals && (
+        <MedalsSheet lang={lang} achievements={achievements} onClose={() => setShowAllMedals(false)} onOpen={(id) => setSelectedAchievement(id)} />
+      )}
       {activeAchievement && (
         <AchievementDetailSheet
           achievement={activeAchievement}
@@ -4297,7 +6053,159 @@ function InfoRow({ icon, title, value, action, actionHref }: { icon: string; tit
   );
 }
 
-function Comment({ name, school, text, tags = [], rating = null }: { name: string; school: string; text: string; tags?: string[]; rating?: number | null }) {
+type ReportTarget = { type: "spot" | "review" | "app"; id: string };
+
+// Report a place or review, or (for target "app") send feedback about the app itself.
+function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarget; onClose: () => void }) {
+  const c = copy[lang];
+  const isFeedback = target.type === "app";
+  const [reason, setReason] = useState<"spam" | "wrong" | "offensive" | "other">("wrong");
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const send = () => {
+    setStatus("sending");
+    fetch("/api/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ targetType: target.type, targetId: target.id, reason: isFeedback ? "feedback" : reason, note }),
+    })
+      .then((response) => setStatus(response.ok ? "done" : "error"))
+      .catch(() => setStatus("error"));
+  };
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
+        {status === "done" ? (
+          <div className="py-4 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-500">
+              <Icon name="check_circle" filled />
+            </span>
+            <p className="mt-3 text-base font-bold">{isFeedback ? c.feedbackThanks : c.reportThanks}</p>
+            <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+              {c.close}
+            </button>
+          </div>
+        ) : (
+          <>
+            <h2 className="text-lg font-extrabold">{isFeedback ? c.feedbackTitle : c.reportTitle}</h2>
+            {isFeedback ? (
+              <p className="mt-1 text-sm leading-6 text-slate-500">{c.feedbackHint}</p>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["wrong", "spam", "offensive", "other"] as const).map((item) => (
+                  <button
+                    key={item}
+                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${reason === item ? "bg-sky-500 text-white" : "bg-sky-50 text-slate-600"}`}
+                    onClick={() => setReason(item)}
+                    aria-pressed={reason === item}
+                  >
+                    {c.reportReasons[item]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <textarea
+              className="profile-field mt-3 min-h-24 resize-none font-semibold"
+              maxLength={500}
+              placeholder={isFeedback ? c.feedbackPlaceholder : c.reportNotePlaceholder}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            {status === "error" && <p className="mt-2 text-xs font-bold text-rose-500">{c.reportFailed}</p>}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={onClose}>
+                {c.cancel}
+              </button>
+              <button
+                className="rounded-full bg-sky-500 py-3 text-sm font-bold text-white disabled:opacity-50"
+                disabled={status === "sending" || (isFeedback && note.trim().length < 2)}
+                onClick={send}
+              >
+                {status === "sending" ? c.reportSending : c.reportSend}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// Where each place photo comes from. The Wikimedia licences ask for a credit; one page here
+// keeps the place pages clean.
+function PhotoCreditsSheet({ lang, places, onClose }: { lang: Lang; places: Place[]; onClose: () => void }) {
+  const c = copy[lang];
+  const credited = places.filter((place) => place.image && place.imageCredit);
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.photoCredit}>
+        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
+          <span className="text-sky-500"><Icon name="photo_library" /></span> {c.photoCredit}
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">{c.photoCreditsHint}</p>
+        <ul className="mt-3 flex-1 divide-y divide-slate-100 overflow-y-auto">
+          {credited.map((place) => (
+            <li key={place.id}>
+              <a className="flex items-center justify-between gap-3 py-2.5 text-sm" href={place.imageCredit} target="_blank" rel="noreferrer">
+                <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
+                <span className="shrink-0 text-xs font-bold text-sky-600">Wikimedia Commons</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button className="mt-4 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+          {c.close}
+        </button>
+      </section>
+    </div>
+  );
+}
+
+// What we keep and where, in plain words. Linked from onboarding and the profile.
+function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
+  const c = copy[lang];
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.privacyTitle}>
+        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
+          <span className="text-sky-500"><Icon name="shield_lock" /></span> {c.privacyTitle}
+        </h2>
+        <ul className="mt-4 space-y-3">
+          {c.privacyPoints.map((point) => (
+            <li key={point.title} className="rounded-2xl bg-sky-50/70 p-3">
+              <p className="text-sm font-bold text-slate-800">{point.title}</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{point.body}</p>
+            </li>
+          ))}
+        </ul>
+        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+          {c.close}
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function Comment({
+  name,
+  school,
+  text,
+  tags = [],
+  rating = null,
+  onReport,
+  reportLabel = "",
+}: {
+  name: string;
+  school: string;
+  text: string;
+  tags?: string[];
+  rating?: number | null;
+  onReport?: () => void;
+  reportLabel?: string;
+}) {
   return (
     <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex gap-3">
@@ -4314,11 +6222,18 @@ function Comment({ name, school, text, tags = [], rating = null }: { name: strin
         )}
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
-      {tags.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">{tag}</span>
-          ))}
+      {(tags.length > 0 || onReport) && (
+        <div className="mt-3 flex items-end gap-1.5">
+          <div className="flex flex-1 flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <span key={tag} className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">{tag}</span>
+            ))}
+          </div>
+          {onReport && (
+            <button className="shrink-0 text-slate-300 transition hover:text-slate-500" onClick={onReport} aria-label={reportLabel} title={reportLabel}>
+              <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>flag</span>
+            </button>
+          )}
         </div>
       )}
     </article>
@@ -4492,19 +6407,126 @@ function LoadingState({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-type AchievementId = "starter" | "sharer" | "critic" | "globetrotter" | "storyteller" | "collector";
+type AchievementId =
+  | "starter"
+  | "sharer"
+  | "critic"
+  | "globetrotter"
+  | "storyteller"
+  | "collector"
+  | "nordic"
+  | "sunny"
+  | "tiny"
+  | "schengen"
+  | "museum"
+  | "wild"
+  | "local"
+  | "checker"
+  | "seasons"
+  | "perfect";
 
-const medalColors: Record<AchievementId, { ring: string; fill: string }> = {
-  starter: { ring: "#0ea5e9", fill: "from-sky-400 to-cyan-300" },
-  sharer: { ring: "#10b981", fill: "from-emerald-400 to-teal-300" },
-  critic: { ring: "#f59e0b", fill: "from-amber-400 to-yellow-300" },
-  globetrotter: { ring: "#8b5cf6", fill: "from-violet-500 to-fuchsia-300" },
-  storyteller: { ring: "#6366f1", fill: "from-indigo-500 to-sky-300" },
-  collector: { ring: "#f43f5e", fill: "from-rose-400 to-orange-300" },
+// Medals share the app's blue: filled coin when earned, blue ring while under way, grey when locked.
+const medalRing = "#0ea5e9";
+
+type MedalProgress = {
+  id: AchievementId;
+  icon: string;
+  title: string;
+  rule: string;
+  current: boolean;
+  done: number;
+  total: number;
+  progress: number;
 };
 
+// Pick the medal worth chasing next: the closest one already started, otherwise the easiest new one.
+function nextMedalToChase(achievements: MedalProgress[]) {
+  const open = achievements.filter((item) => !item.current);
+  const started = open.filter((item) => item.done > 0).sort((a, b) => b.progress - a.progress || a.total - b.total);
+  const fresh = open.filter((item) => item.done === 0).sort((a, b) => a.total - b.total);
+  return started[0] ?? fresh[0];
+}
+
+// The full medal collection, laid out like a sticker album: earned, almost there, still to find.
+function MedalsSheet({
+  lang,
+  achievements,
+  onClose,
+  onOpen,
+}: {
+  lang: Lang;
+  achievements: MedalProgress[];
+  onClose: () => void;
+  onOpen: (id: AchievementId) => void;
+}) {
+  const c = copy[lang];
+  const earned = achievements.filter((item) => item.current);
+  const next = nextMedalToChase(achievements);
+  const groups = [
+    { title: c.medalsEarned, icon: "military_tech", items: earned },
+    { title: c.medalsInProgress, icon: "trending_up", items: achievements.filter((item) => !item.current && item.done > 0).sort((a, b) => b.progress - a.progress) },
+    { title: c.medalsNotStarted, icon: "lock", items: achievements.filter((item) => item.done === 0) },
+  ].filter((group) => group.items.length > 0);
+  return (
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
+      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
+        <header className="flex items-center gap-3">
+          <button className="glass-icon shrink-0" onClick={onClose} aria-label={c.close}>
+            <Icon name="arrow_back_ios_new" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-extrabold">{c.badgeWall}</h1>
+            <p className="text-sm text-slate-500">{earned.length > 0 ? c.medalsEarnedCount.replace("{n}", String(earned.length)) : c.medalsNoneYet}</p>
+          </div>
+        </header>
+
+        {next && (
+          <button
+            className={`relative block w-full overflow-hidden rounded-[2rem] bg-gradient-to-br p-5 text-left text-white shadow-nav transition active:scale-[0.99] from-sky-500 to-blue-500`}
+            onClick={() => onOpen(next.id)}
+          >
+            <span className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full bg-white/20 blur-xl" />
+            <span className="relative flex items-center gap-4">
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white/25 ring-4 ring-white/40">
+                <span className="material-symbols-outlined" style={{ fontSize: "2rem", fontVariationSettings: "'FILL' 1" }}>
+                  {next.icon}
+                </span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold uppercase tracking-[0.14em] text-white/80">{c.medalNext}</span>
+                <span className="mt-0.5 block text-xl font-extrabold">{next.title}</span>
+                <span className="block text-sm font-semibold text-white/90">{next.rule}</span>
+              </span>
+            </span>
+            <span className="relative mt-4 flex items-center gap-3">
+              <span className="block h-2 flex-1 overflow-hidden rounded-full bg-white/30">
+                <span className="block h-full rounded-full bg-white" style={{ width: `${Math.max(next.progress, 4)}%` }} />
+              </span>
+              <span className="text-xs font-bold">{c.medalToGo.replace("{n}", String(next.total - next.done))}</span>
+            </span>
+          </button>
+        )}
+
+        {groups.map((group) => (
+          <section key={group.title} className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+            <h2 className="flex items-center gap-1.5 text-base font-bold">
+              <span className="text-slate-400"><Icon name={group.icon} /></span>
+              {group.title}
+              <span className="text-sm text-slate-400">{group.items.length}</span>
+            </h2>
+            <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
+              {group.items.map((item) => (
+                <MedalButton key={item.id} {...item} onOpen={() => onOpen(item.id)} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MedalButton({
-  id,
   title,
   icon,
   current,
@@ -4522,23 +6544,25 @@ function MedalButton({
   total: number;
   onOpen: () => void;
 }) {
-  const colors = medalColors[id];
   return (
     <button className="flex flex-col items-center gap-2 text-center transition active:scale-95" onClick={onOpen} aria-label={`${title} ${done}/${total}`}>
       {/* The ring fills up as the medal gets closer to unlocking. */}
       <span
         className="grid h-[68px] w-[68px] place-items-center rounded-full"
-        style={{ background: `conic-gradient(${colors.ring} ${progress * 3.6}deg, #e2e8f0 0deg)` }}
+        style={{ background: `conic-gradient(${medalRing} ${progress * 3.6}deg, #e2e8f0 0deg)` }}
       >
         <span
-          className={`grid h-[58px] w-[58px] place-items-center rounded-full ${current ? `bg-gradient-to-br ${colors.fill} text-white` : "bg-slate-50 text-slate-300"}`}
+          className={`grid h-[58px] w-[58px] place-items-center rounded-full ${current ? "bg-gradient-to-br from-sky-400 to-blue-500 text-white" : done > 0 ? "bg-sky-50 text-sky-500" : "bg-slate-50 text-slate-300"}`}
         >
           <span className="material-symbols-outlined" style={{ fontSize: "1.75rem", fontVariationSettings: current ? "'FILL' 1" : "'FILL' 0" }}>
             {icon}
           </span>
         </span>
       </span>
-      <span className={`text-xs font-bold leading-tight ${current ? "text-slate-800" : "text-slate-400"}`}>{title}</span>
+      <span className={`flex items-center gap-0.5 text-xs font-bold leading-tight ${current ? "text-slate-800" : "text-slate-500"}`}>
+        {done === 0 && <span className="material-symbols-outlined text-slate-300" style={{ fontSize: "12px" }}>lock</span>}
+        {title}
+      </span>
       <span className="-mt-1.5 text-[11px] font-semibold text-slate-400">
         {done}/{total}
       </span>

@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "eurotour",
+  "compatibility_date": "2026-05-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "eurotour-db",
+      "database_id": "0da3d7cb-cbb3-4c17-b180-62eea3c43005",
+      "migrations_dir": "../drizzle"
+    }
+  ]
+}

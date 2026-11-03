@@ -1,14 +1,32 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EuroTour France",
-  description:
-    "A student travel discovery app for museums, cafés, hidden streets, and weekend trips across France.",
+  title: "EuroTour",
+  description: "Exchange students share their favourite places and weekend trips across Europe.",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
+    apple: "/apple-touch-icon.png",
   },
+  // "Add to Home Screen" on iPhone opens EuroTour full screen, without Safari's bars.
+  appleWebApp: {
+    capable: true,
+    title: "EuroTour",
+    statusBarStyle: "default",
+  },
+  // Older iPhones only know the Apple-prefixed name for "open full screen".
+  other: { "apple-mobile-web-app-capable": "yes" },
+};
+
+// Behave like an app on phones: no pinch or double-tap zoom.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: "#edf7ff",
 };
 
 export default function RootLayout({

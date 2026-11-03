@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { reviews, spots } from "../../../db/schema";
+import { reviews, spotPhotos, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
 import {
   countries,
@@ -16,6 +16,10 @@ import {
 } from "../../sharing";
 
 const maxSpotsPerHour = 5;
+// The phone shrinks photos to roughly 200 KB before sending; this cap leaves room for that
+// and stops anyone pushing huge files into the database.
+const maxPhotoLength = 700_000;
+const photoPattern = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
   return {
@@ -107,11 +111,18 @@ export async function POST(request: Request) {
       return Response.json({ error: "missing" }, { status: 400 });
     }
 
+    const photo = typeof body.photo === "string" ? body.photo : "";
+    if (photo && (photo.length > maxPhotoLength || !photoPattern.test(photo))) return Response.json({ error: "photo" }, { status: 400 });
+
     const hash = await clientHash(request);
     if (await isRateLimited(spots, hash, maxSpotsPerHour)) return Response.json({ error: "rate_limited" }, { status: 429 });
 
     const db = await getReadyDb();
-    const [row] = await db.insert(spots).values({ ...spot, clientHash: hash }).returning();
+    let [row] = await db.insert(spots).values({ ...spot, clientHash: hash }).returning();
+    if (photo) {
+      await db.insert(spotPhotos).values({ spotId: row.id, dataUrl: photo });
+      [row] = await db.update(spots).set({ image: `/api/spot-photo?id=${row.id}` }).where(eq(spots.id, row.id)).returning();
+    }
     return Response.json({ spot: toSharedSpot(row) }, { status: 201 });
   } catch (error) {
     return routeError(error);

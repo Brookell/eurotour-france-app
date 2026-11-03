@@ -1,3 +1,4 @@
+import { morePlaces } from "./more-places";
 import type { CountryCode, SpotCategory, SpotTag } from "./sharing";
 
 // Built-in starter places so no country page is empty before students share their own.
@@ -21,7 +22,7 @@ export type ExamplePlace = {
 const paid: Text = { en: "Paid entry", zh: "需购票" };
 const free: Text = { en: "Free", zh: "免费" };
 
-export const europeExamples: ExamplePlace[] = [
+const baseExamples: ExamplePlace[] = [
   // Italy
   {
     id: "it-colosseum",
@@ -1953,7 +1954,10 @@ export const europeExamples: ExamplePlace[] = [
 
 // Chinese names for every built-in place (the French originals and the ones above),
 // shown under the original-language name.
-export const chineseNames: Record<string, string> = {
+// The places above plus the ones in content/new-places.csv.
+export const europeExamples: ExamplePlace[] = [...baseExamples, ...morePlaces.places];
+
+const baseChineseNames: Record<string, string> = {
   orsay: "奥赛博物馆",
   buttes: "肖蒙山丘公园",
   traboules: "里昂秘密通道",
@@ -2144,3 +2148,5 @@ export const chineseNames: Record<string, string> = {
   "tr-pamukkale": "棉花堡",
   "tr-ephesus": "以弗所古城",
 };
+
+export const chineseNames: Record<string, string> = { ...baseChineseNames, ...morePlaces.chineseNames };
