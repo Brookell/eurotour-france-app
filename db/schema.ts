@@ -49,3 +49,19 @@ export const reviews = sqliteTable(
   },
   (table) => [index("reviews_place_idx").on(table.placeId, table.createdAt), index("reviews_client_idx").on(table.clientHash, table.createdAt)],
 );
+
+// Reports on shared places and reviews, plus general feedback about the app (target "app").
+// Three reports from different people hide a place or review automatically until someone looks.
+export const reports = sqliteTable(
+  "reports",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull().default(""),
+    reason: text("reason").notNull(),
+    note: text("note").notNull().default(""),
+    clientHash: text("client_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("reports_target_idx").on(table.targetType, table.targetId), index("reports_client_idx").on(table.clientHash, table.createdAt)],
+);

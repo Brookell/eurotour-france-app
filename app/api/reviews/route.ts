@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { reviews, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
 import {
@@ -32,7 +32,25 @@ function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
 
 export async function GET(request: Request) {
   try {
-    const placeId = new URL(request.url).searchParams.get("placeId") ?? "";
+    const params = new URL(request.url).searchParams;
+    // ?ids=1,2,3 returns those reviews: the profile's "my reviews" list, whose ids live in the browser.
+    const idsParam = params.get("ids");
+    if (idsParam !== null) {
+      const ids = idsParam
+        .split(",")
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0)
+        .slice(0, 100);
+      if (ids.length === 0) return Response.json({ reviews: [] });
+      const db = await getReadyDb();
+      const rows = await db
+        .select()
+        .from(reviews)
+        .where(and(inArray(reviews.id, ids), eq(reviews.hidden, 0)))
+        .orderBy(desc(reviews.createdAt), desc(reviews.id));
+      return Response.json({ reviews: rows.map(toSharedReview) });
+    }
+    const placeId = params.get("placeId") ?? "";
     if (!placeIdPattern.test(placeId)) return Response.json({ error: "placeId" }, { status: 400 });
     const db = await getReadyDb();
     const rows = await db

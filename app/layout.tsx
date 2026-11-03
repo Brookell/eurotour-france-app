@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EuroTour France",
-  description:
-    "A student travel discovery app for museums, cafés, hidden streets, and weekend trips across France.",
+  title: "EuroTour",
+  description: "Exchange students share their favourite places and weekend trips across Europe.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

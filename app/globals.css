@@ -101,6 +101,23 @@ body {
   transform: translateY(-1px);
 }
 
+/* The big "hello" on a country page: heavy italic poster lettering. */
+.greeting-art {
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: #ffffff;
+}
+
+.greeting-outline {
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.16);
+}
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
