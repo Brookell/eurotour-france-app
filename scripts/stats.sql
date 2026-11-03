@@ -26,3 +26,18 @@ WHERE type = 'join' AND city != ''
 GROUP BY city
 ORDER BY users DESC
 LIMIT 10;
+
+-- Latest places students shared publicly ("Only me" places never reach the server)
+SELECT s.created_at, s.author, s.name, s.city, s.country,
+       CASE WHEN p.spot_id IS NULL THEN '' ELSE 'yes' END AS photo,
+       CASE WHEN s.hidden = 1 THEN 'hidden' ELSE '' END AS status
+FROM spots s LEFT JOIN spot_photos p ON p.spot_id = s.id
+ORDER BY s.id DESC
+LIMIT 15;
+
+-- Latest reviews
+SELECT created_at, author, place_id, rating, substr(text, 1, 40) AS text,
+       CASE WHEN hidden = 1 THEN 'hidden' ELSE '' END AS status
+FROM reviews
+ORDER BY id DESC
+LIMIT 15;

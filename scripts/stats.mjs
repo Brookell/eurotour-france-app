@@ -14,7 +14,13 @@ const output = execFileSync(
   { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
 );
 
-const titles = ["Last 14 days (visitors = browsers per day, new users = finished setup)", "All time", "Top exchange cities of new users"];
+const titles = [
+  "Last 14 days (visitors = browsers per day, new users = finished setup)",
+  "All time",
+  "Top exchange cities of new users",
+  "Latest places shared publicly",
+  "Latest reviews",
+];
 JSON.parse(output).forEach((result, index) => {
   console.log(`\n${titles[index] ?? `Query ${index + 1}`}`);
   if (result.results.length === 0) console.log("  (nothing yet)");
