@@ -63,7 +63,7 @@
 | 🧭 旅途预设景点 | **227 个**，记录旅途时直接选 |
 | ⭐ 评分维度 | **7 个**：总体、性价比、景色、食物、氛围、交通、人少程度 |
 | 🏅 勋章 | **16 枚** |
-| 🏙️ 交换城市 | **49 座**，覆盖 20 个国家 |
+| 🏙️ 交换城市 | **131 座**，覆盖 31 个国家 |
 
 ## 跑起来
 
@@ -98,6 +98,24 @@ npm run lint
 ```bash
 npm run build
 ```
+
+## 上线 🚀
+
+线上地址：**https://eurotour.brookell.workers.dev**（Cloudflare Workers + D1，数据库叫 `eurotour-db`，配置在 `deploy/wrangler.production.json`）。
+
+改完代码想更新线上版本：
+
+```bash
+npm run deploy
+```
+
+如果这次加了新的数据库迁移（`drizzle/` 里多了 `.sql` 文件），**先**执行：
+
+```bash
+npm run db:migrate:prod
+```
+
+第一次在新电脑上操作要先 `npx wrangler login`。本地开发用的是另一个本地数据库，演示数据不会跑到线上。
 
 ## 想改内容？
 
@@ -194,7 +212,7 @@ Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel 
 
 ### By the numbers
 
-35 countries (all 29 Schengen countries, the UK, Monaco, San Marino, Vatican City, Ireland and Türkiye) · 189 built-in places with photos · 227 quick-pick sights · 7 rating aspects · 16 medals · 49 exchange cities.
+35 countries (all 29 Schengen countries, the UK, Monaco, San Marino, Vatican City, Ireland and Türkiye) · 189 built-in places with photos · 227 quick-pick sights · 7 rating aspects · 16 medals · 131 exchange cities.
 
 ### Run it
 

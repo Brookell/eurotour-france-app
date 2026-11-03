@@ -403,44 +403,126 @@ const exchangeCities: { name: string; country: CountryCode; lat: number; lng: nu
   { name: "Montpellier", country: "FR", lat: 43.6108, lng: 3.8767 },
   { name: "Lille", country: "FR", lat: 50.6292, lng: 3.0573 },
   { name: "Grenoble", country: "FR", lat: 45.1885, lng: 5.7245 },
+  { name: "Nantes", country: "FR", lat: 47.2184, lng: -1.5536 },
+  { name: "Rennes", country: "FR", lat: 48.1173, lng: -1.6778 },
+  { name: "Dijon", country: "FR", lat: 47.322, lng: 5.0415 },
+  { name: "Reims", country: "FR", lat: 49.2583, lng: 4.0317 },
   { name: "Berlin", country: "DE", lat: 52.52, lng: 13.405 },
   { name: "Munich", country: "DE", lat: 48.1351, lng: 11.582 },
   { name: "Hamburg", country: "DE", lat: 53.5511, lng: 9.9937 },
   { name: "Frankfurt", country: "DE", lat: 50.1109, lng: 8.6821 },
   { name: "Heidelberg", country: "DE", lat: 49.3988, lng: 8.6724 },
-  { name: "Madrid", country: "ES", lat: 40.4168, lng: -3.7038 },
-  { name: "Barcelona", country: "ES", lat: 41.3874, lng: 2.1686 },
-  { name: "Valencia", country: "ES", lat: 39.4699, lng: -0.3763 },
-  { name: "Seville", country: "ES", lat: 37.3891, lng: -5.9845 },
-  { name: "Granada", country: "ES", lat: 37.1773, lng: -3.5986 },
+  { name: "Cologne", country: "DE", lat: 50.9375, lng: 6.9603 },
+  { name: "Stuttgart", country: "DE", lat: 48.7758, lng: 9.1829 },
+  { name: "Düsseldorf", country: "DE", lat: 51.2277, lng: 6.7735 },
+  { name: "Leipzig", country: "DE", lat: 51.3397, lng: 12.3731 },
+  { name: "Dresden", country: "DE", lat: 51.0504, lng: 13.7373 },
+  { name: "Freiburg", country: "DE", lat: 47.999, lng: 7.8421 },
+  { name: "Aachen", country: "DE", lat: 50.7753, lng: 6.0839 },
+  { name: "Göttingen", country: "DE", lat: 51.5413, lng: 9.9158 },
+  { name: "Münster", country: "DE", lat: 51.9607, lng: 7.6261 },
   { name: "Milan", country: "IT", lat: 45.4642, lng: 9.19 },
   { name: "Rome", country: "IT", lat: 41.9028, lng: 12.4964 },
   { name: "Bologna", country: "IT", lat: 44.4949, lng: 11.3426 },
   { name: "Turin", country: "IT", lat: 45.0703, lng: 7.6869 },
   { name: "Florence", country: "IT", lat: 43.7696, lng: 11.2558 },
+  { name: "Naples", country: "IT", lat: 40.8518, lng: 14.2681 },
+  { name: "Padua", country: "IT", lat: 45.4064, lng: 11.8768 },
+  { name: "Venice", country: "IT", lat: 45.4408, lng: 12.3155 },
+  { name: "Pisa", country: "IT", lat: 43.7228, lng: 10.4017 },
+  { name: "Genoa", country: "IT", lat: 44.4056, lng: 8.9463 },
+  { name: "Siena", country: "IT", lat: 43.3188, lng: 11.3308 },
+  { name: "Trento", country: "IT", lat: 46.0748, lng: 11.1217 },
+  { name: "Madrid", country: "ES", lat: 40.4168, lng: -3.7038 },
+  { name: "Barcelona", country: "ES", lat: 41.3874, lng: 2.1686 },
+  { name: "Valencia", country: "ES", lat: 39.4699, lng: -0.3763 },
+  { name: "Seville", country: "ES", lat: 37.3891, lng: -5.9845 },
+  { name: "Granada", country: "ES", lat: 37.1773, lng: -3.5986 },
+  { name: "Salamanca", country: "ES", lat: 40.9701, lng: -5.6635 },
+  { name: "Bilbao", country: "ES", lat: 43.263, lng: -2.935 },
+  { name: "Málaga", country: "ES", lat: 36.7213, lng: -4.4214 },
+  { name: "Zaragoza", country: "ES", lat: 41.6488, lng: -0.8891 },
+  { name: "Santiago de Compostela", country: "ES", lat: 42.8782, lng: -8.5448 },
   { name: "Lisbon", country: "PT", lat: 38.7223, lng: -9.1393 },
   { name: "Porto", country: "PT", lat: 41.1579, lng: -8.6291 },
+  { name: "Coimbra", country: "PT", lat: 40.2033, lng: -8.4103 },
+  { name: "Braga", country: "PT", lat: 41.5454, lng: -8.4265 },
   { name: "Amsterdam", country: "NL", lat: 52.3676, lng: 4.9041 },
   { name: "Rotterdam", country: "NL", lat: 51.9244, lng: 4.4777 },
+  { name: "Utrecht", country: "NL", lat: 52.0907, lng: 5.1214 },
+  { name: "Leiden", country: "NL", lat: 52.1601, lng: 4.497 },
+  { name: "Groningen", country: "NL", lat: 53.2194, lng: 6.5665 },
+  { name: "Maastricht", country: "NL", lat: 50.8514, lng: 5.691 },
+  { name: "Eindhoven", country: "NL", lat: 51.4416, lng: 5.4697 },
+  { name: "Delft", country: "NL", lat: 52.0116, lng: 4.3571 },
   { name: "Brussels", country: "BE", lat: 50.8503, lng: 4.3517 },
   { name: "Ghent", country: "BE", lat: 51.0543, lng: 3.7174 },
+  { name: "Leuven", country: "BE", lat: 50.8798, lng: 4.7005 },
+  { name: "Antwerp", country: "BE", lat: 51.2194, lng: 4.4025 },
+  { name: "Liège", country: "BE", lat: 50.6326, lng: 5.5797 },
   { name: "Zurich", country: "CH", lat: 47.3769, lng: 8.5417 },
   { name: "Geneva", country: "CH", lat: 46.2044, lng: 6.1432 },
-  { name: "Vienna", country: "AT", lat: 48.2082, lng: 16.3738 },
-  { name: "Prague", country: "CZ", lat: 50.0755, lng: 14.4378 },
-  { name: "Budapest", country: "HU", lat: 47.4979, lng: 19.0402 },
-  { name: "Warsaw", country: "PL", lat: 52.2297, lng: 21.0122 },
-  { name: "Kraków", country: "PL", lat: 50.0647, lng: 19.945 },
-  { name: "Copenhagen", country: "DK", lat: 55.6761, lng: 12.5683 },
-  { name: "Stockholm", country: "SE", lat: 59.3293, lng: 18.0686 },
-  { name: "Oslo", country: "NO", lat: 59.9139, lng: 10.7522 },
-  { name: "Helsinki", country: "FI", lat: 60.1699, lng: 24.9384 },
-  { name: "Dublin", country: "IE", lat: 53.3498, lng: -6.2603 },
+  { name: "Lausanne", country: "CH", lat: 46.5197, lng: 6.6323 },
+  { name: "Basel", country: "CH", lat: 47.5596, lng: 7.5886 },
+  { name: "Bern", country: "CH", lat: 46.948, lng: 7.4474 },
+  { name: "St. Gallen", country: "CH", lat: 47.4245, lng: 9.3767 },
   { name: "London", country: "GB", lat: 51.5072, lng: -0.1276 },
   { name: "Edinburgh", country: "GB", lat: 55.9533, lng: -3.1883 },
   { name: "Manchester", country: "GB", lat: 53.4808, lng: -2.2426 },
+  { name: "Glasgow", country: "GB", lat: 55.8642, lng: -4.2518 },
+  { name: "Oxford", country: "GB", lat: 51.752, lng: -1.2577 },
+  { name: "Cambridge", country: "GB", lat: 52.2053, lng: 0.1218 },
+  { name: "Bristol", country: "GB", lat: 51.4545, lng: -2.5879 },
+  { name: "Vienna", country: "AT", lat: 48.2082, lng: 16.3738 },
+  { name: "Graz", country: "AT", lat: 47.0707, lng: 15.4395 },
+  { name: "Innsbruck", country: "AT", lat: 47.2692, lng: 11.4041 },
+  { name: "Salzburg", country: "AT", lat: 47.8095, lng: 13.055 },
+  { name: "Linz", country: "AT", lat: 48.3069, lng: 14.2858 },
+  { name: "Prague", country: "CZ", lat: 50.0755, lng: 14.4378 },
+  { name: "Brno", country: "CZ", lat: 49.1951, lng: 16.6068 },
+  { name: "Budapest", country: "HU", lat: 47.4979, lng: 19.0402 },
+  { name: "Debrecen", country: "HU", lat: 47.5316, lng: 21.6273 },
+  { name: "Szeged", country: "HU", lat: 46.253, lng: 20.1414 },
+  { name: "Warsaw", country: "PL", lat: 52.2297, lng: 21.0122 },
+  { name: "Kraków", country: "PL", lat: 50.0647, lng: 19.945 },
+  { name: "Wrocław", country: "PL", lat: 51.1079, lng: 17.0385 },
+  { name: "Gdańsk", country: "PL", lat: 54.352, lng: 18.6466 },
+  { name: "Poznań", country: "PL", lat: 52.4064, lng: 16.9252 },
   { name: "Athens", country: "GR", lat: 37.9838, lng: 23.7275 },
+  { name: "Thessaloniki", country: "GR", lat: 40.6401, lng: 22.9444 },
+  { name: "Zagreb", country: "HR", lat: 45.815, lng: 15.9819 },
+  { name: "Split", country: "HR", lat: 43.5081, lng: 16.4402 },
+  { name: "Copenhagen", country: "DK", lat: 55.6761, lng: 12.5683 },
+  { name: "Aarhus", country: "DK", lat: 56.1629, lng: 10.2039 },
+  { name: "Stockholm", country: "SE", lat: 59.3293, lng: 18.0686 },
+  { name: "Uppsala", country: "SE", lat: 59.8586, lng: 17.6389 },
+  { name: "Lund", country: "SE", lat: 55.7047, lng: 13.191 },
+  { name: "Gothenburg", country: "SE", lat: 57.7089, lng: 11.9746 },
+  { name: "Oslo", country: "NO", lat: 59.9139, lng: 10.7522 },
+  { name: "Bergen", country: "NO", lat: 60.3913, lng: 5.3221 },
+  { name: "Trondheim", country: "NO", lat: 63.4305, lng: 10.3951 },
+  { name: "Helsinki", country: "FI", lat: 60.1699, lng: 24.9384 },
+  { name: "Tampere", country: "FI", lat: 61.4978, lng: 23.761 },
+  { name: "Turku", country: "FI", lat: 60.4518, lng: 22.2666 },
+  { name: "Reykjavík", country: "IS", lat: 64.1466, lng: -21.9426 },
+  { name: "Valletta", country: "MT", lat: 35.8989, lng: 14.5146 },
+  { name: "Ljubljana", country: "SI", lat: 46.0569, lng: 14.5058 },
+  { name: "Bratislava", country: "SK", lat: 48.1486, lng: 17.1077 },
+  { name: "Sofia", country: "BG", lat: 42.6977, lng: 23.3219 },
+  { name: "Bucharest", country: "RO", lat: 44.4268, lng: 26.1025 },
+  { name: "Cluj-Napoca", country: "RO", lat: 46.7712, lng: 23.6236 },
+  { name: "Tallinn", country: "EE", lat: 59.437, lng: 24.7536 },
+  { name: "Tartu", country: "EE", lat: 58.378, lng: 26.729 },
+  { name: "Riga", country: "LV", lat: 56.9496, lng: 24.1052 },
+  { name: "Vilnius", country: "LT", lat: 54.6872, lng: 25.2797 },
+  { name: "Kaunas", country: "LT", lat: 54.8985, lng: 23.9036 },
+  { name: "Luxembourg City", country: "LU", lat: 49.6116, lng: 6.1319 },
+  { name: "Dublin", country: "IE", lat: 53.3498, lng: -6.2603 },
+  { name: "Cork", country: "IE", lat: 51.8985, lng: -8.4756 },
+  { name: "Galway", country: "IE", lat: 53.2707, lng: -9.0568 },
   { name: "Istanbul", country: "TR", lat: 41.0082, lng: 28.9784 },
+  { name: "Ankara", country: "TR", lat: 39.9334, lng: 32.8597 },
+  { name: "Izmir", country: "TR", lat: 38.4237, lng: 27.1428 },
 ];
 const cities = exchangeCities.map((city) => city.name);
 const copy = {
@@ -1321,32 +1403,54 @@ function homeCityLabel(city: string, lang: Lang) {
   return lang === "zh" ? `${cityName}，${countryName(country, lang)}` : `${cityName}, ${countryName(country, lang)}`;
 }
 
-// Exchange cities grouped by country, so a long list stays easy to scan.
+// Countries first; tap one to see its cities. Opens on the country of the current city.
 function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (city: string) => void }) {
+  const currentCountry = exchangeCities.find((city) => city.name === value)?.country ?? null;
+  const [openCountry, setOpenCountry] = useState<string | null>(currentCountry);
   const groups = countries
     .map((item) => ({ code: item.code, names: exchangeCities.filter((city) => city.country === item.code).map((city) => city.name) }))
     .filter((group) => group.names.length > 0);
   return (
-    <div className="space-y-3">
-      {groups.map((group) => (
-        <div key={group.code}>
-          <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
-            <Flag code={group.code} className="h-3.5 w-3.5" round /> {countryName(group.code, lang)}
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {group.names.map((cityName) => (
-              <button
-                key={cityName}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
-                onClick={() => onChange(cityName)}
-                aria-pressed={value === cityName}
-              >
-                {localizeCity(cityName, lang)}
-              </button>
-            ))}
+    <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+      {groups.map((group) => {
+        const open = openCountry === group.code;
+        const picked = currentCountry === group.code;
+        return (
+          <div key={group.code}>
+            <button
+              type="button"
+              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-sky-50/70" : ""}`}
+              onClick={() => setOpenCountry(open ? null : group.code)}
+              aria-expanded={open}
+            >
+              <Flag code={group.code} className="h-6 w-6" round />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-800">{countryName(group.code, lang)}</span>
+                {picked && !open && <span className="block truncate text-xs font-semibold text-sky-600">{localizeCity(value, lang)}</span>}
+              </span>
+              <span className="text-xs font-semibold text-slate-400">{group.names.length}</span>
+              <span className={`text-slate-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+                <Icon name="expand_more" />
+              </span>
+            </button>
+            {open && (
+              <div className="page-fade flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
+                {group.names.map((cityName) => (
+                  <button
+                    key={cityName}
+                    type="button"
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
+                    onClick={() => onChange(cityName)}
+                    aria-pressed={value === cityName}
+                  >
+                    {localizeCity(cityName, lang)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -2200,12 +2304,15 @@ function DiscoveryPage({
         <h2 className="flex items-center gap-1.5 text-lg font-bold">
           {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
         </h2>
-        <button
-          className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-          onClick={() => onShare()}
-        >
-          <Icon name="add" /> {c.shareShort}
-        </button>
+        {/* The empty feed has its own big "share" button, so don't show two. */}
+        {sharedStatus === "ready" && sharedPlaces.length > 0 && (
+          <button
+            className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+            onClick={() => onShare()}
+          >
+            <Icon name="add" /> {c.shareShort}
+          </button>
+        )}
       </div>
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
@@ -5068,11 +5175,26 @@ function ProfilePage({
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        {confirmingSignOut ? (
-          <div role="alertdialog" aria-labelledby="sign-out-title" aria-describedby="sign-out-body">
-            <h2 id="sign-out-title" className="text-base font-bold">{c.signOutTitle}</h2>
+        <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
+          <Icon name="logout" /> {c.signOut}
+        </button>
+      </section>
+      {confirmingSignOut && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
+          <button className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
+          <section
+            className="picker-popover relative w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-nav"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="sign-out-title"
+            aria-describedby="sign-out-body"
+          >
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-rose-50 text-rose-500">
+              <Icon name="logout" />
+            </span>
+            <h2 id="sign-out-title" className="mt-3 text-lg font-extrabold">{c.signOutTitle}</h2>
             <p id="sign-out-body" className="mt-2 text-sm leading-6 text-slate-500">{c.signOutBody}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2">
               <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingSignOut(false)}>
                 {c.cancel}
               </button>
@@ -5080,13 +5202,9 @@ function ProfilePage({
                 {c.signOutConfirm}
               </button>
             </div>
-          </div>
-        ) : (
-          <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
-            <Icon name="logout" /> {c.signOut}
-          </button>
-        )}
-      </section>
+          </section>
+        </div>
+      )}
       {showAllMedals && (
         <MedalsSheet lang={lang} achievements={achievements} onClose={() => setShowAllMedals(false)} onOpen={(id) => setSelectedAchievement(id)} />
       )}
