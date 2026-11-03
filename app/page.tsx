@@ -726,6 +726,9 @@ const copy = {
     addCityPlaceholder: "Your city",
     addCityConfirm: "Add",
     welcomeSetupHint: "30 seconds to set up. Change it anytime.",
+    fillMissing: "Almost there. Still needed: {list}",
+    tipTooShort: "a tip of at least {n} characters",
+    tipMinHint: "At least {n} characters",
     visibilityPublic: "Public",
     visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
     visibilityPrivate: "Only me",
@@ -1140,6 +1143,9 @@ const copy = {
     addCityPlaceholder: "输入城市名",
     addCityConfirm: "添加",
     welcomeSetupHint: "30 秒设置好，之后随时可以改",
+    fillMissing: "还差一点：{list}",
+    tipTooShort: "攻略（至少 {n} 个字）",
+    tipMinHint: "至少 {n} 个字",
     visibilityPublic: "公开",
     visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
     visibilityPrivate: "仅自己可见",
@@ -4631,14 +4637,34 @@ function SharePage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const isPublic = visibility === "public";
-  const canPublish =
-    city.trim().length > 0 &&
-    name.trim().length > 0 &&
-    category !== "" &&
-    tip.trim().length >= limits.tipMin &&
-    (!isPublic || profileName.trim().length > 0) &&
-    !submitting &&
-    !photoBusy;
+  const [showMissing, setShowMissing] = useState(false);
+  // What still needs filling in, in the order the fields appear.
+  const missing = {
+    city: city.trim().length === 0,
+    name: name.trim().length === 0,
+    category: category === "",
+    tip: tip.trim().length < limits.tipMin,
+    nickname: isPublic && profileName.trim().length === 0,
+  };
+  const missingLabels = [
+    missing.city && c.city,
+    missing.name && c.placeName,
+    missing.category && c.category,
+    missing.tip && c.tipTooShort.replace("{n}", String(limits.tipMin)),
+    missing.nickname && c.nickname,
+  ].filter(Boolean);
+  const flag = (field: keyof typeof missing) => (showMissing && missing[field] ? "ring-2 ring-rose-300" : "");
+  // Tapping the button with something missing explains what, instead of a silent grey button.
+  const submit = () => {
+    if (missingLabels.length > 0) {
+      setShowMissing(true);
+      setError(c.fillMissing.replace("{list}", missingLabels.join(lang === "zh" ? "、" : ", ")));
+      document.querySelector("[data-missing=true]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (isPublic) publish();
+    else savePrivate();
+  };
 
   const pickPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -4742,13 +4768,13 @@ function SharePage({
       </section>
       <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
           {c.city} *
-          <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+          <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
         </label>
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
           {c.placeName} *
-          <input className="profile-field" maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+          <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <label className="block text-xs font-bold text-slate-500">
           {c.placeNameZh}
@@ -4760,8 +4786,8 @@ function SharePage({
             onChange={(event) => setNameZh(event.target.value)}
           />
         </label>
-        <div>
-          <p className="text-xs font-bold text-slate-500">{c.category} *</p>
+        <div data-missing={showMissing && missing.category}>
+          <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {spotCategories.map((item) => (
               <button
@@ -4775,24 +4801,27 @@ function SharePage({
             ))}
           </div>
         </div>
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *
           <textarea
-            className="mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300"
+            className={`mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300 ${flag("tip")}`}
             maxLength={limits.tip}
             placeholder={c.tipPlaceholder}
             value={tip}
             onChange={(event) => setTip(event.target.value)}
           />
-          <span className="mt-1 block text-right font-semibold text-slate-400">{tip.length}/{limits.tip}</span>
+          <span className="mt-1 flex justify-between font-semibold text-slate-400">
+            <span className={missing.tip && tip.length > 0 ? "text-amber-500" : ""}>{c.tipMinHint.replace("{n}", String(limits.tipMin))}</span>
+            <span>{tip.length}/{limits.tip}</span>
+          </span>
         </label>
       </section>
       {isPublic && (
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500">
+        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
           {c.nickname} *
           <input
-            className="profile-field"
+            className={`profile-field ${flag("nickname")}`}
             maxLength={limits.nickname}
             placeholder={c.namePlaceholder}
             value={profileName}
@@ -4805,8 +4834,8 @@ function SharePage({
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={!canPublish}
-        onClick={isPublic ? publish : savePrivate}
+        disabled={submitting || photoBusy}
+        onClick={submit}
       >
         {submitting ? c.publishing : isPublic ? c.publishSpot : c.savePrivateSpot}
       </button>
