@@ -525,6 +525,38 @@ const exchangeCities: { name: string; country: CountryCode; lat: number; lng: nu
   { name: "Izmir", country: "TR", lat: 38.4237, lng: 27.1428 },
 ];
 const cities = exchangeCities.map((city) => city.name);
+
+// Cities people typed in themselves because theirs wasn't listed. Kept in this browser,
+// next to the rest of the profile.
+const customCitiesKey = "eurotour:custom-cities";
+type ExchangeCity = { name: string; country: string };
+
+function customExchangeCities(): ExchangeCity[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(customCitiesKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((city) => typeof city?.name === "string" && typeof city?.country === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function allExchangeCities(): ExchangeCity[] {
+  return [...exchangeCities, ...customExchangeCities()];
+}
+
+// Adds a typed city under a country and returns the name to use: an existing city with the
+// same name (any case) wins, so "berlin" picks Berlin rather than adding a duplicate.
+function addCustomExchangeCity(name: string, country: string) {
+  const existing = allExchangeCities().find((city) => city.name.toLowerCase() === name.toLowerCase());
+  if (existing) return existing.name;
+  try {
+    window.localStorage.setItem(customCitiesKey, JSON.stringify([...customExchangeCities(), { name, country }]));
+  } catch {
+    // Still usable for this session even if it can't be saved.
+  }
+  return name;
+}
 const copy = {
   en: {
     exchangeCity: "Your city",
@@ -656,6 +688,8 @@ const copy = {
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
+    teamPickAuthor: "EuroTour team",
+    teamPickBadge: "Team pick",
     installTitle: "Add EuroTour to your home screen",
     installHint: "It opens full screen like an app, and you won't need to find the link again.",
     installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
@@ -683,6 +717,9 @@ const copy = {
     welcomeFeaturePlan: "Save spots and plan the route",
     welcomeFeatureMap: "Light up every country you visit",
     welcomeStart: "Get started",
+    addCity: "Add my city",
+    addCityPlaceholder: "Your city",
+    addCityConfirm: "Add",
     welcomeSetupHint: "30 seconds to set up. Change it anytime.",
     allMedals: "All",
     myReviewsTitle: "My reviews",
@@ -875,7 +912,6 @@ const copy = {
     unnamedStudent: "Exchange student",
     you: "You",
     photosComingSoon: "Photo upload coming soon",
-    sharePlace: "Share a place",
     shareShort: "Share",
     sharePlaceTitle: "Share a Place",
     shareIntro: "Tell other exchange students about somewhere you went in Europe.",
@@ -905,8 +941,6 @@ const copy = {
     minutesAgo: "{n} min ago",
     hoursAgo: "{n}h ago",
     daysAgo: "{n}d ago",
-    noSharedYet: "No shared places yet",
-    noSharedYetHint: "Be the first: share a place you loved on a trip.",
     exampleBadge: "Example · not verified",
     photoCredit: "Photo source",
     sharedBy: "Shared by",
@@ -1049,6 +1083,8 @@ const copy = {
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
+    teamPickAuthor: "EuroTour 小编",
+    teamPickBadge: "小编推荐",
     installTitle: "把 EuroTour 添加到主屏幕",
     installHint: "像 App 一样全屏打开，下次不用再到处找链接。",
     installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
@@ -1076,6 +1112,9 @@ const copy = {
     welcomeFeaturePlan: "收藏想去的，一键规划路线",
     welcomeFeatureMap: "去过一个国家，就点亮一个",
     welcomeStart: "开始",
+    addCity: "添加我的城市",
+    addCityPlaceholder: "输入城市名",
+    addCityConfirm: "添加",
     welcomeSetupHint: "30 秒设置好，之后随时可以改",
     allMedals: "全部",
     myReviewsTitle: "我的点评",
@@ -1268,7 +1307,6 @@ const copy = {
     unnamedStudent: "交换生",
     you: "我",
     photosComingSoon: "上传照片即将推出",
-    sharePlace: "分享地点",
     shareShort: "分享",
     sharePlaceTitle: "分享地点",
     shareIntro: "把你在欧洲去过的好地方告诉其他交换生。",
@@ -1298,8 +1336,6 @@ const copy = {
     minutesAgo: "{n} 分钟前",
     hoursAgo: "{n} 小时前",
     daysAgo: "{n} 天前",
-    noSharedYet: "还没有人分享地点",
-    noSharedYetHint: "来当第一个吧：分享一个你旅行中喜欢的地方。",
     exampleBadge: "示例 · 信息未核实",
     photoCredit: "图片来源",
     sharedBy: "分享者",
@@ -1467,19 +1503,31 @@ function sendEvent(event: { type: "visit" | "join"; city?: string; lang: Lang })
 }
 
 function homeCityLabel(city: string, lang: Lang) {
-  const country = exchangeCities.find((item) => item.name === city)?.country;
+  const country = allExchangeCities().find((item) => item.name === city)?.country;
   const cityName = localizeCity(city, lang);
   if (!country) return cityName;
   return lang === "zh" ? `${cityName}，${countryName(country, lang)}` : `${cityName}, ${countryName(country, lang)}`;
 }
 
+// The "add my city" field appears because someone tapped to add one, so put the cursor there.
+const focusOnMount = (node: HTMLInputElement | null) => node?.focus();
+
 // Countries first; tap one to see its cities. Opens on the country of the current city.
 function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (city: string) => void }) {
-  const currentCountry = exchangeCities.find((city) => city.name === value)?.country ?? null;
+  const c = copy[lang];
+  const known = allExchangeCities();
+  const currentCountry = known.find((city) => city.name === value)?.country ?? null;
   const [openCountry, setOpenCountry] = useState<string | null>(currentCountry);
-  const groups = countries
-    .map((item) => ({ code: item.code, names: exchangeCities.filter((city) => city.country === item.code).map((city) => city.name) }))
-    .filter((group) => group.names.length > 0);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const groups = countries.map((item) => ({ code: item.code, names: known.filter((city) => city.country === item.code).map((city) => city.name) }));
+  const addCity = (country: string) => {
+    const name = draft.trim().replace(/\s+/g, " ");
+    if (name.length < 2) return;
+    onChange(addCustomExchangeCity(name.slice(0, 40), country));
+    setDraft("");
+    setAdding(false);
+  };
   return (
     <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
       {groups.map((group) => {
@@ -1490,7 +1538,10 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
             <button
               type="button"
               className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-sky-50/70" : ""}`}
-              onClick={() => setOpenCountry(open ? null : group.code)}
+              onClick={() => {
+                setOpenCountry(open ? null : group.code);
+                setAdding(false);
+              }}
               aria-expanded={open}
             >
               <Flag code={group.code} className="h-6 w-6" round />
@@ -1516,6 +1567,36 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
                     {localizeCity(cityName, lang)}
                   </button>
                 ))}
+                {adding ? (
+                  <form
+                    className="flex w-full items-center gap-1.5"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      addCity(group.code);
+                    }}
+                  >
+                    <input
+                      ref={focusOnMount}
+                      className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
+                      maxLength={40}
+                      placeholder={c.addCityPlaceholder}
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                    />
+                    <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
+                      {c.addCityConfirm}
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
+                    onClick={() => setAdding(true)}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
+                    {c.addCity}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1689,7 +1770,10 @@ function loadStoredState(): StoredState {
       lang: stored.lang === "zh" ? "zh" : "en",
       profileName: typeof stored.profileName === "string" ? stored.profileName : "",
       exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
-      exchangeCity: typeof stored.exchangeCity === "string" && cities.includes(stored.exchangeCity) ? stored.exchangeCity : defaultState.exchangeCity,
+      exchangeCity:
+        typeof stored.exchangeCity === "string" && allExchangeCities().some((city) => city.name === stored.exchangeCity)
+          ? stored.exchangeCity
+          : defaultState.exchangeCity,
       wishCountries: isStringArray(stored.wishCountries)
         ? stored.wishCountries.filter((code) => countries.some((item) => item.code === code))
         : [],
@@ -2476,6 +2560,10 @@ function OnboardingPage({
   );
 }
 
+// Team picks that fill the feed until students have shared a few places of their own.
+const teamPickIds = ["cz-charles-bridge", "it-colosseum", "pt-belem-tower", "gr-oia", "hu-szimpla-kert", "nl-keukenhof"];
+const minimumFeedPosts = 4;
+
 function DiscoveryPage({
   lang,
   setLang,
@@ -2514,6 +2602,10 @@ function DiscoveryPage({
   reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
+  const teamPicks = teamPickIds
+    .map((id) => allPlaces.find((place) => place.id === id))
+    .filter((place): place is Place => Boolean(place))
+    .slice(0, Math.max(0, minimumFeedPosts - sharedPlaces.length));
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
@@ -2603,7 +2695,7 @@ function DiscoveryPage({
           {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
         </h2>
         {/* The empty feed has its own big "share" button, so don't show two. */}
-        {sharedStatus === "ready" && sharedPlaces.length > 0 && (
+        {sharedStatus === "ready" && (
           <button
             className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
             onClick={() => onShare()}
@@ -2621,20 +2713,9 @@ function DiscoveryPage({
             {c.retry}
           </button>
         </section>
-      ) : sharedPlaces.length === 0 ? (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
-            <Icon name="add_location_alt" />
-          </span>
-          <h2 className="mt-4 text-lg font-bold">{c.noSharedYet}</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">{c.noSharedYetHint}</p>
-          <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue" onClick={() => onShare()}>
-            {c.sharePlace}
-          </button>
-        </section>
       ) : (
         <div className="space-y-3">
-          {sharedPlaces.slice(0, 6).map((place) => (
+          {[...sharedPlaces.slice(0, 6), ...teamPicks].map((place) => (
             <SharePost
               key={place.id}
               lang={lang}
@@ -2643,6 +2724,7 @@ function DiscoveryPage({
               reviewLabel={reviewSummary(reviewStats[place.id], lang)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
+              teamPick={place.source === "example"}
             />
           ))}
         </div>
@@ -3460,6 +3542,7 @@ function SharePost({
   reviewLabel,
   onOpen,
   onSave,
+  teamPick = false,
 }: {
   lang: Lang;
   place: Place;
@@ -3467,20 +3550,32 @@ function SharePost({
   reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
+  // A suggestion from the EuroTour team, shown while there are few student shares.
+  // Signed as the team, never as a student.
+  teamPick?: boolean;
 }) {
+  const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
-  const author = place.author ?? "";
+  const author = teamPick ? c.teamPickAuthor : (place.author ?? "");
   // A stable color per author so the same person always looks the same.
   const hue = [...author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
     <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
-          {author.trim().slice(0, 1).toUpperCase() || "?"}
-        </span>
+        {teamPick ? (
+          <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-full" />
+        ) : (
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
+            {author.trim().slice(0, 1).toUpperCase() || "?"}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-slate-800">{author}</p>
-          {place.createdAt && <p className="text-[11px] font-semibold text-slate-400">{timeAgo(place.createdAt, lang)}</p>}
+          {teamPick ? (
+            <p className="mt-0.5 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-600">{c.teamPickBadge}</p>
+          ) : (
+            place.createdAt && <p className="text-[11px] font-semibold text-slate-400">{timeAgo(place.createdAt, lang)}</p>
+          )}
         </div>
         <button
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-50 ${saved ? "text-rose-500" : "text-slate-400"}`}
@@ -3492,7 +3587,7 @@ function SharePost({
       </div>
       <button className="mt-3 flex w-full gap-3 text-left" onClick={onOpen}>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-3 text-sm leading-6 text-slate-700">“{displayPlace.summary}”</span>
+          <span className="line-clamp-3 text-sm leading-6 text-slate-700">“{teamPick && displayPlace.tip ? displayPlace.tip : displayPlace.summary}”</span>
           <span className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-800">
             <Flag code={place.country} className="h-3 w-3" round />
             <span className="truncate">{displayPlace.name}</span>
