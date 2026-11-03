@@ -667,6 +667,7 @@ const copy = {
     badgeWall: "Honor titles",
     statCountries: "Countries",
     report: "Report",
+    reportPlace: "Report this place",
     reportTitle: "Report this",
     reportReasons: { wrong: "Wrong info", spam: "Spam or ads", offensive: "Offensive", other: "Something else" },
     reportNotePlaceholder: "Anything else we should know? (optional)",
@@ -941,10 +942,8 @@ const copy = {
     minutesAgo: "{n} min ago",
     hoursAgo: "{n}h ago",
     daysAgo: "{n}d ago",
-    exampleBadge: "Example · not verified",
-    photoCredit: "Photo source",
-    sharedBy: "Shared by",
-    visitedIn: "visited",
+    photoCredit: "Photo credits",
+    photoCreditsHint: "Place photos come from Wikimedia Commons. Tap one to see its photographer and licence.",
     reviewTags: {
       worthIt: "Worth it",
       crowded: "Crowded",
@@ -1062,6 +1061,7 @@ const copy = {
     badgeWall: "荣誉称号",
     statCountries: "国家",
     report: "举报",
+    reportPlace: "举报这个地点",
     reportTitle: "举报这条内容",
     reportReasons: { wrong: "信息不对", spam: "广告或刷屏", offensive: "冒犯或不当", other: "其他" },
     reportNotePlaceholder: "可以补充说明（选填）",
@@ -1336,10 +1336,8 @@ const copy = {
     minutesAgo: "{n} 分钟前",
     hoursAgo: "{n} 小时前",
     daysAgo: "{n} 天前",
-    exampleBadge: "示例 · 信息未核实",
     photoCredit: "图片来源",
-    sharedBy: "分享者",
-    visitedIn: "去于",
+    photoCreditsHint: "地点照片来自 Wikimedia Commons，点开可以看到摄影师和授权信息。",
     reviewTags: {
       worthIt: "值得去",
       crowded: "人很多",
@@ -2234,6 +2232,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenSaved={() => navigateTo("saved")}
               onOpenReviews={() => navigateTo("myReviews")}
               onShowInstall={() => setInstallOpen(true)}
+              photoPlaces={places}
               onSignOut={() => onSignOut(lang)}
             />
           )}
@@ -3851,46 +3850,6 @@ function DetailPage({
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
-        {isExample ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
-              <Icon name="info" /> {c.exampleBadge}
-            </p>
-            {place.imageCredit && (
-              <a
-                className="shrink-0 text-[11px] font-semibold text-amber-700/80 underline"
-                href={place.imageCredit}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.photoCredit}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
-            <Icon name="person" /> {c.sharedBy} {place.author}
-            {place.createdAt ? ` · ${formatDate(place.createdAt, lang)}` : ""}
-            {place.visitedMonth ? ` · ${c.visitedIn} ${place.visitedMonth}` : ""}
-            <button
-              className="ml-auto flex shrink-0 items-center gap-0.5 text-[11px] text-slate-400"
-              onClick={() => setReportTarget({ type: "spot", id: place.id })}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
-              {c.report}
-            </button>
-            {place.imageCredit && (
-              <a
-                className="shrink-0 text-[11px] underline"
-                href={place.imageCredit}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.photoCredit}
-              </a>
-            )}
-          </p>
-        )}
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
           <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
           <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
@@ -3957,6 +3916,15 @@ function DetailPage({
               />
             ))}
           </div>
+        )}
+        {!isExample && (
+          <button
+            className="mx-auto flex items-center gap-1 text-xs font-semibold text-slate-400"
+            onClick={() => setReportTarget({ type: "spot", id: place.id })}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
+            {c.reportPlace}
+          </button>
         )}
         <button
           className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
@@ -5387,6 +5355,7 @@ function ProfilePage({
   onOpenSaved,
   onOpenReviews,
   onShowInstall,
+  photoPlaces,
   onSignOut,
 }: {
   lang: Lang;
@@ -5409,6 +5378,7 @@ function ProfilePage({
   onOpenSaved: () => void;
   onOpenReviews: () => void;
   onShowInstall: () => void;
+  photoPlaces: Place[];
   onSignOut: () => void;
 }) {
   const c = copy[lang];
@@ -5416,6 +5386,7 @@ function ProfilePage({
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const checkInCount = visitedPlaces.length;
@@ -5562,6 +5533,7 @@ function ProfilePage({
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
+          { icon: "photo_library", label: c.photoCredit, onClick: () => setCreditsOpen(true) },
         ].map((row) => (
           <button key={row.label} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-bold text-slate-700" onClick={row.onClick}>
             <span className="text-sky-500"><Icon name={row.icon} /></span>
@@ -5571,6 +5543,7 @@ function ProfilePage({
         ))}
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
+      {creditsOpen && <PhotoCreditsSheet lang={lang} places={photoPlaces} onClose={() => setCreditsOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
@@ -5847,6 +5820,37 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
             </div>
           </>
         )}
+      </section>
+    </div>
+  );
+}
+
+// Where each place photo comes from. The Wikimedia licences ask for a credit; one page here
+// keeps the place pages clean.
+function PhotoCreditsSheet({ lang, places, onClose }: { lang: Lang; places: Place[]; onClose: () => void }) {
+  const c = copy[lang];
+  const credited = places.filter((place) => place.image && place.imageCredit);
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.photoCredit}>
+        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
+          <span className="text-sky-500"><Icon name="photo_library" /></span> {c.photoCredit}
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">{c.photoCreditsHint}</p>
+        <ul className="mt-3 flex-1 divide-y divide-slate-100 overflow-y-auto">
+          {credited.map((place) => (
+            <li key={place.id}>
+              <a className="flex items-center justify-between gap-3 py-2.5 text-sm" href={place.imageCredit} target="_blank" rel="noreferrer">
+                <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
+                <span className="shrink-0 text-xs font-bold text-sky-600">Wikimedia Commons</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button className="mt-4 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+          {c.close}
+        </button>
       </section>
     </div>
   );
