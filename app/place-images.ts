@@ -5,7 +5,7 @@ import photosCsv from "../content/place-photos.csv?raw";
 
 // Minimal CSV reader: commas separate fields, double quotes wrap fields that contain
 // commas or quotes, and "" inside quotes is a literal quote.
-function parseCsv(text: string) {
+export function parseCsv(text: string) {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";

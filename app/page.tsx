@@ -54,7 +54,8 @@ type Place = {
   hours: string;
   tip: string;
   studentDeal?: string;
-  source: "example" | "shared";
+  // "private": added by this student only for themselves; lives in this browser.
+  source: "example" | "shared" | "private";
   author?: string;
   visitedMonth?: string;
   createdAt?: string;
@@ -682,8 +683,8 @@ const copy = {
     privacyTitle: "Privacy",
     privacyIntro: "Your journal and saved places stay on your phone.",
     privacyPoints: [
-      { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries and trip journal live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
-      { title: "Public", body: "Places and reviews you share, with the nickname you type, can be seen by everyone." },
+      { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
+      { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
       { title: "Anonymous usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser) and how many people finish setup, with the exchange city they picked. No name, no saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
@@ -725,6 +726,23 @@ const copy = {
     addCityPlaceholder: "Your city",
     addCityConfirm: "Add",
     welcomeSetupHint: "30 seconds to set up. Change it anytime.",
+    visibilityPublic: "Public",
+    visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
+    visibilityPrivate: "Only me",
+    visibilityPrivateHint: "Saved on this phone; nobody else can see it",
+    placePhoto: "Photo (optional)",
+    addPhoto: "Add a photo",
+    addPhotoHint: "One you took yourself works best",
+    photoProcessing: "Getting the photo ready…",
+    removePhoto: "Remove photo",
+    photoFailed: "That photo couldn't be read. Try another one.",
+    privateNotice: "Only you can see this place. It stays on this phone and goes away if you sign out or clear the browser.",
+    savePrivateSpot: "Save for myself",
+    privateStorageFull: "There's no room left on this phone for more private places. Try a smaller photo or none.",
+    privateBadge: "Only you can see this",
+    privatePlaceNote: "This place is only on your phone. Reviews are for public places.",
+    deletePlace: "Delete this place",
+    deletePlaceConfirm: "Delete",
     allMedals: "All",
     myReviewsTitle: "My reviews",
     myReviewsCount: "{n} written",
@@ -1079,8 +1097,8 @@ const copy = {
     privacyTitle: "隐私说明",
     privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
     privacyPoints: [
-      { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家和旅途日记，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
-      { title: "公开的", body: "你分享的地点和点评，连同你填的昵称，所有人都能看到。" },
+      { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
+      { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
       { title: "匿名使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次），以及有多少人完成了设置和他们选的交换城市。不包含名字、收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
@@ -1122,6 +1140,23 @@ const copy = {
     addCityPlaceholder: "输入城市名",
     addCityConfirm: "添加",
     welcomeSetupHint: "30 秒设置好，之后随时可以改",
+    visibilityPublic: "公开",
+    visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
+    visibilityPrivate: "仅自己可见",
+    visibilityPrivateHint: "只存在你的手机里，别人看不到",
+    placePhoto: "照片（选填）",
+    addPhoto: "添加照片",
+    addPhotoHint: "最好是你自己拍的",
+    photoProcessing: "正在处理照片…",
+    removePhoto: "删除照片",
+    photoFailed: "这张照片读不出来，换一张试试。",
+    privateNotice: "只有你自己能看到这个地点。它保存在这台手机上，退出登录或清除浏览器数据就会删除。",
+    savePrivateSpot: "保存给自己",
+    privateStorageFull: "手机上的空间不够保存更多私密地点了，试试换一张小一点的照片，或者不放照片。",
+    privateBadge: "仅自己可见",
+    privatePlaceNote: "这个地点只在你的手机上。点评功能只对公开地点开放。",
+    deletePlace: "删除这个地点",
+    deletePlaceConfirm: "删除",
     allMedals: "全部",
     myReviewsTitle: "我的点评",
     myReviewsCount: "写过 {n} 条",
@@ -1476,7 +1511,7 @@ function localizePlace(place: Place, lang: Lang): Place {
   if (place.source === "example" && place.country === "FR" && lang === "zh") {
     return { ...place, ...(placeCopy[place.id]?.zh ?? {}), city: frenchCitiesZh[place.city] ?? place.city };
   }
-  if (place.source === "shared") {
+  if (place.source === "shared" || place.source === "private") {
     // Student-written text stays as written; only our own labels are translated.
     return {
       ...place,
@@ -1796,6 +1831,55 @@ function loadStoredState(): StoredState {
   }
 }
 
+// Places a student keeps to themselves, photos included. Stored under their own key so a
+// full browser storage only stops new private places, never the rest of the profile.
+const privatePlacesKey = "eurotour:private-places";
+
+function loadPrivatePlaces(): Place[] {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(privatePlacesKey) ?? "[]");
+    return Array.isArray(saved)
+      ? saved.filter((place) => place && typeof place.id === "string" && typeof place.name === "string").map((place) => ({ ...place, source: "private" as const }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePrivatePlaces(places: Place[]) {
+  try {
+    window.localStorage.setItem(privatePlacesKey, JSON.stringify(places));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Shrinks a photo for upload or storage: longest side 1200px, JPEG. Re-drawing it on a
+// canvas also drops the photo's hidden data, such as where it was taken.
+function resizePhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const context = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!context) return reject(new Error("canvas"));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image"));
+    };
+    image.src = url;
+  });
+}
+
 function saveStoredState(state: StoredState) {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(state));
@@ -1826,6 +1910,7 @@ export default function Home() {
   const signOut = (lang: Lang) => {
     // There are no accounts: signing out forgets this device's profile, but keeps the language.
     saveStoredState({ ...defaultState, lang });
+    savePrivatePlaces([]);
     setSession((current) => current + 1);
     window.scrollTo({ top: 0 });
   };
@@ -1907,7 +1992,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const saved = useMemo(() => Array.from(new Set(Object.values(savedLists).flat())), [savedLists]);
   // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
   const wanted = useMemo(() => Array.from(new Set([...savedLists.want, ...savedLists.weekend, ...savedLists.nearSchool])), [savedLists]);
-  const places = useMemo(() => [...sharedPlaces, ...examplePlaces], [sharedPlaces]);
+  const [privatePlaces, setPrivatePlaces] = useState<Place[]>(loadPrivatePlaces);
+  const places = useMemo(() => [...privatePlaces, ...sharedPlaces, ...examplePlaces], [privatePlaces, sharedPlaces]);
 
   useEffect(() => {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
@@ -2021,6 +2107,22 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const openPlace = (place: Place) => {
     setSelected(place);
     navigateTo("detail");
+  };
+
+  // Returns false when the phone has no room left to store it.
+  const handleSavedPrivate = (place: Place) => {
+    const next = [place, ...privatePlaces];
+    if (!savePrivatePlaces(next)) return false;
+    setPrivatePlaces(next);
+    openPlace(place);
+    return true;
+  };
+
+  const deletePrivatePlace = (id: string) => {
+    const next = privatePlaces.filter((place) => place.id !== id);
+    savePrivatePlaces(next);
+    setPrivatePlaces(next);
+    goBack();
   };
 
   const handleShared = (spot: SharedSpot) => {
@@ -2165,6 +2267,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               visited={visited.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
               onToggleVisited={() => toggleVisited(selected.id)}
+              onDeletePrivate={() => deletePrivatePlace(selected.id)}
               setPage={navigateTo}
               onBack={goBack}
             />
@@ -2188,6 +2291,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               profileName={profileName}
               setProfileName={setProfileName}
               onShared={handleShared}
+              onSavedPrivate={handleSavedPrivate}
               onBack={goBack}
             />
           )}
@@ -3818,6 +3922,7 @@ function DetailPage({
   visited,
   onSave,
   onToggleVisited,
+  onDeletePrivate,
   setPage,
   onBack,
 }: {
@@ -3827,12 +3932,15 @@ function DetailPage({
   visited: boolean;
   onSave: () => void;
   onToggleVisited: () => void;
+  onDeletePrivate: () => void;
   setPage: (page: Page) => void;
   onBack: () => void;
 }) {
   const c = copy[lang];
   const displayPlace = localizePlace(place, lang);
   const isExample = place.source === "example";
+  const isPrivate = place.source === "private";
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reviews, setReviews] = useState<SharedReview[]>([]);
   const [reviewsStatus, setReviewsStatus] = useState<LoadStatus>("loading");
   const [reviewsKey, setReviewsKey] = useState(0);
@@ -3904,7 +4012,12 @@ function DetailPage({
         <div className="absolute bottom-6 left-5 right-5 text-white">
           <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
           <p className="mt-1 text-sm font-semibold text-sky-50">{placeSubtitle(displayPlace, lang)}</p>
-          {reviewsStatus === "ready" && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
+          {isPrivate && (
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold backdrop-blur">
+              <Icon name="lock" /> {c.privateBadge}
+            </span>
+          )}
+          {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
@@ -3923,73 +4036,95 @@ function DetailPage({
           />
           {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
         </section>
-        {ratedReviews.length > 0 && (
-          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-            <SectionHeader title={c.ratingSummary} icon="star" />
-            <div className="mt-3 space-y-2.5">
-              {placeAspects(place)
-                .filter((aspect) => aspectAverages[aspect] !== undefined)
-                .map((aspect) => (
-                  <div key={aspect} className="flex items-center gap-3">
-                    <span className="w-28 shrink-0 text-xs font-bold text-slate-500">{c.aspects[aspect]}</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sky-50">
-                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${((aspectAverages[aspect] ?? 0) / 5) * 100}%` }} />
-                    </div>
-                    <span className="w-8 shrink-0 text-right text-xs font-bold text-slate-700">{aspectAverages[aspect]?.toFixed(1)}</span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        )}
-        <SectionHeader title={c.notes} icon="chat_bubble" />
-        {reviewsStatus === "loading" ? (
-          <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
-        ) : reviewsStatus === "error" ? (
-          <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
-            <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
-            <button
-              className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
-              onClick={() => {
-                setReviewsStatus("loading");
-                setReviewsKey((key) => key + 1);
-              }}
-            >
-              {c.retry}
-            </button>
-          </section>
-        ) : reviews.length === 0 ? (
-          <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
+        {isPrivate ? (
+          <>
+            <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
+            {confirmingDelete ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+                  {c.cancel}
+                </button>
+                <button className="rounded-full bg-rose-500 py-3 text-sm font-bold text-white" onClick={onDeletePrivate}>
+                  {c.deletePlaceConfirm}
+                </button>
+              </div>
+            ) : (
+              <button className="mx-auto flex items-center gap-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingDelete(true)}>
+                <Icon name="delete" /> {c.deletePlace}
+              </button>
+            )}
+          </>
         ) : (
-          <div className="space-y-3">
-            {reviews.map((review) => (
-              <Comment
-                key={review.id}
-                name={review.author}
-                school={formatDate(review.createdAt, lang)}
-                rating={review.rating}
-                text={review.text}
-                tags={review.tags.map((tag) => c.reviewTags[tag])}
-                onReport={() => setReportTarget({ type: "review", id: review.id })}
-                reportLabel={c.report}
-              />
-            ))}
-          </div>
-        )}
-        {!isExample && (
+          <>
+          {ratedReviews.length > 0 && (
+            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+              <SectionHeader title={c.ratingSummary} icon="star" />
+              <div className="mt-3 space-y-2.5">
+                {placeAspects(place)
+                  .filter((aspect) => aspectAverages[aspect] !== undefined)
+                  .map((aspect) => (
+                    <div key={aspect} className="flex items-center gap-3">
+                      <span className="w-28 shrink-0 text-xs font-bold text-slate-500">{c.aspects[aspect]}</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-sky-50">
+                        <div className="h-full rounded-full bg-amber-400" style={{ width: `${((aspectAverages[aspect] ?? 0) / 5) * 100}%` }} />
+                      </div>
+                      <span className="w-8 shrink-0 text-right text-xs font-bold text-slate-700">{aspectAverages[aspect]?.toFixed(1)}</span>
+                    </div>
+                  ))}
+              </div>
+            </section>
+          )}
+          <SectionHeader title={c.notes} icon="chat_bubble" />
+          {reviewsStatus === "loading" ? (
+            <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
+          ) : reviewsStatus === "error" ? (
+            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
+              <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
+              <button
+                className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
+                onClick={() => {
+                  setReviewsStatus("loading");
+                  setReviewsKey((key) => key + 1);
+                }}
+              >
+                {c.retry}
+              </button>
+            </section>
+          ) : reviews.length === 0 ? (
+            <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
+          ) : (
+            <div className="space-y-3">
+              {reviews.map((review) => (
+                <Comment
+                  key={review.id}
+                  name={review.author}
+                  school={formatDate(review.createdAt, lang)}
+                  rating={review.rating}
+                  text={review.text}
+                  tags={review.tags.map((tag) => c.reviewTags[tag])}
+                  onReport={() => setReportTarget({ type: "review", id: review.id })}
+                  reportLabel={c.report}
+                />
+              ))}
+            </div>
+          )}
+          {!isExample && (
+            <button
+              className="mx-auto flex items-center gap-1 text-xs font-semibold text-slate-400"
+              onClick={() => setReportTarget({ type: "spot", id: place.id })}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
+              {c.reportPlace}
+            </button>
+          )}
           <button
-            className="mx-auto flex items-center gap-1 text-xs font-semibold text-slate-400"
-            onClick={() => setReportTarget({ type: "spot", id: place.id })}
+            className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
+            onClick={() => setPage("review")}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
-            {c.reportPlace}
+            <Icon name="rate_review" /> {c.writeReview}
           </button>
+          </>
         )}
-        <button
-          className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
-          onClick={() => setPage("review")}
-        >
-          <Icon name="rate_review" /> {c.writeReview}
-        </button>
       </div>
     </div>
   );
@@ -4472,6 +4607,7 @@ function SharePage({
   profileName,
   setProfileName,
   onShared,
+  onSavedPrivate,
   onBack,
 }: {
   lang: Lang;
@@ -4479,6 +4615,7 @@ function SharePage({
   profileName: string;
   setProfileName: (value: string) => void;
   onShared: (spot: SharedSpot) => void;
+  onSavedPrivate: (place: Place) => boolean;
   onBack: () => void;
 }) {
   const c = copy[lang];
@@ -4488,15 +4625,54 @@ function SharePage({
   const [nameZh, setNameZh] = useState("");
   const [category, setCategory] = useState<SpotCategory | "">("");
   const [tip, setTip] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const isPublic = visibility === "public";
   const canPublish =
     city.trim().length > 0 &&
     name.trim().length > 0 &&
     category !== "" &&
     tip.trim().length >= limits.tipMin &&
-    profileName.trim().length > 0 &&
-    !submitting;
+    (!isPublic || profileName.trim().length > 0) &&
+    !submitting &&
+    !photoBusy;
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError("");
+    resizePhoto(file)
+      .then(setPhoto)
+      .catch(() => setError(c.photoFailed))
+      .finally(() => setPhotoBusy(false));
+  };
+
+  const savePrivate = () => {
+    if (category === "") return;
+    const place: Place = {
+      id: `mine-${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      nameZh: nameZh.trim() || undefined,
+      city: city.trim(),
+      country: countryCode,
+      category,
+      area: countryName(countryCode, "en"),
+      tags: [],
+      price: "",
+      summary: tip.trim(),
+      address: "",
+      hours: "",
+      tip: "",
+      source: "private",
+      author: profileName.trim(),
+      createdAt: new Date().toISOString(),
+      image: photo || undefined,
+    };
+    if (!onSavedPrivate(place)) setError(c.privateStorageFull);
+  };
 
   const publish = async () => {
     setSubmitting(true);
@@ -4509,6 +4685,7 @@ function SharePage({
       category,
       tip,
       author: profileName,
+      photo: photo || undefined,
     });
     setSubmitting(false);
     if (!result.ok) {
@@ -4522,6 +4699,47 @@ function SharePage({
     <div className="space-y-5 px-5 pt-5">
       <BackHeader title={c.sharePlaceTitle} onBack={onBack} />
       <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
+      {/* Who can see it: everyone (published) or only you (kept on this phone). */}
+      <div className="grid grid-cols-2 gap-2">
+        {([
+          { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
+          { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
+        ] as const).map((option) => (
+          <button
+            key={option.id}
+            className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-400 bg-white shadow-soft" : "border-transparent bg-white/60"}`}
+            onClick={() => setVisibility(option.id)}
+            aria-pressed={visibility === option.id}
+          >
+            <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
+              <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
+            </span>
+            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
+          </button>
+        ))}
+      </div>
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <p className="text-xs font-bold text-slate-500">{c.placePhoto}</p>
+        {photo ? (
+          <div className="relative mt-2 overflow-hidden rounded-[1.5rem]">
+            <img src={photo} alt="" className="h-48 w-full object-cover" />
+            <button
+              className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur"
+              onClick={() => setPhoto("")}
+              aria-label={c.removePhoto}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        ) : (
+          <label className="mt-2 flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600">
+            <Icon name={photoBusy ? "hourglass_top" : "add_a_photo"} />
+            <span className="text-sm font-bold">{photoBusy ? c.photoProcessing : c.addPhoto}</span>
+            <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
+            <input className="sr-only" type="file" accept="image/*" onChange={(event) => pickPhoto(event.target.files?.[0])} />
+          </label>
+        )}
+      </section>
       <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
         <label className="block text-xs font-bold text-slate-500">
@@ -4569,6 +4787,7 @@ function SharePage({
           <span className="mt-1 block text-right font-semibold text-slate-400">{tip.length}/{limits.tip}</span>
         </label>
       </section>
+      {isPublic && (
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <label className="block text-xs font-bold text-slate-500">
           {c.nickname} *
@@ -4581,14 +4800,15 @@ function SharePage({
           />
         </label>
       </section>
-      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
+      )}
+      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
         disabled={!canPublish}
-        onClick={publish}
+        onClick={isPublic ? publish : savePrivate}
       >
-        {submitting ? c.publishing : c.publishSpot}
+        {submitting ? c.publishing : isPublic ? c.publishSpot : c.savePrivateSpot}
       </button>
     </div>
   );

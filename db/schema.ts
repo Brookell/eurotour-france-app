@@ -81,3 +81,11 @@ export const events = sqliteTable(
   },
   (table) => [index("events_type_idx").on(table.type, table.createdAt), index("events_client_idx").on(table.clientHash, table.createdAt)],
 );
+
+// Photos students upload with a public place: one per place, a JPEG/WebP data URL already
+// shrunk on the phone (which also drops the photo's GPS data). Served by /api/spot-photo.
+export const spotPhotos = sqliteTable("spot_photos", {
+  spotId: integer("spot_id").primaryKey(),
+  dataUrl: text("data_url").notNull(),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});

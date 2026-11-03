@@ -38,3 +38,6 @@ yarn-error.log*
 /.wrangler/
 /outputs/
 /work/
+
+# Local photo review page (npm run photos:review)
+/photo-review.html

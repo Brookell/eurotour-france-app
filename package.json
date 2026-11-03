@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:prod": "wrangler d1 migrations apply eurotour-db --remote --config deploy/wrangler.production.json",
     "deploy": "npm run build && wrangler deploy",
-    "stats": "node scripts/stats.mjs"
+    "stats": "node scripts/stats.mjs",
+    "photos:review": "node scripts/photo-review.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
