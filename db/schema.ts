@@ -65,3 +65,19 @@ export const reports = sqliteTable(
   },
   (table) => [index("reports_target_idx").on(table.targetType, table.targetId), index("reports_client_idx").on(table.clientHash, table.createdAt)],
 );
+
+// Anonymous usage counts: "visit" (at most once a day per browser) and "join" (finished
+// onboarding, with the exchange city they picked). No names, nothing from the phone's data;
+// the IP hash only caps how many events one address can send.
+export const events = sqliteTable(
+  "events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    type: text("type").notNull(),
+    city: text("city").notNull().default(""),
+    lang: text("lang").notNull().default(""),
+    clientHash: text("client_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("events_type_idx").on(table.type, table.createdAt), index("events_client_idx").on(table.clientHash, table.createdAt)],
+);

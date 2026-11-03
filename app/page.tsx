@@ -652,6 +652,7 @@ const copy = {
       { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries and trip journal live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places and reviews you share, with the nickname you type, can be seen by everyone." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
+      { title: "Anonymous usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser) and how many people finish setup, with the exchange city they picked. No name, no saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
@@ -1016,6 +1017,7 @@ const copy = {
       { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家和旅途日记，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你分享的地点和点评，连同你填的昵称，所有人都能看到。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
+      { title: "匿名使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次），以及有多少人完成了设置和他们选的交换城市。不包含名字、收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
@@ -1396,6 +1398,18 @@ function formatDate(value: string, lang: Lang) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB");
 }
 
+const lastVisitKey = "eurotour:last-visit";
+
+// Fire and forget: usage counts must never get in the way of using the app.
+function sendEvent(event: { type: "visit" | "join"; city?: string; lang: Lang }) {
+  fetch("/api/events", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 function homeCityLabel(city: string, lang: Lang) {
   const country = exchangeCities.find((item) => item.name === city)?.country;
   const cityName = localizeCity(city, lang);
@@ -1698,6 +1712,18 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [myReviewIds, setMyReviewIds] = useState<string[]>(initial.myReviewIds);
   const [mySpotIds, setMySpotIds] = useState<string[]>(initial.mySpotIds);
   const [avatar, setAvatar] = useState(initial.avatar);
+
+  // Anonymous usage counts (see /api/events): one "visit" per browser per day.
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      if (window.localStorage.getItem(lastVisitKey) === today) return;
+      window.localStorage.setItem(lastVisitKey, today);
+    } catch {
+      return;
+    }
+    sendEvent({ type: "visit", lang: initial.lang });
+  }, [initial.lang]);
   const [visitedCountries, setVisitedCountries] = useState<string[]>(initial.visitedCountries);
   const [shareDraft, setShareDraft] = useState<ShareDraft>({ country: "FR", city: "", name: "" });
   const [trips, setTrips] = useState<Trip[]>(initial.trips);
@@ -1882,7 +1908,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setWishCountries={setWishCountries}
               visitedCountries={visitedCountries}
               setVisitedCountries={setVisitedCountries}
-              onDone={() => setOnboarded(true)}
+              onDone={() => {
+                setOnboarded(true);
+                sendEvent({ type: "join", city: exchangeCity, lang });
+              }}
             />
           )}
           {onboarded && page === "home" && (
