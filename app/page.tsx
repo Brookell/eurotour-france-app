@@ -656,6 +656,34 @@ const copy = {
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
+    installTitle: "Add EuroTour to your home screen",
+    installHint: "It opens full screen like an app, and you won't need to find the link again.",
+    installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
+    installStepsIos: [
+      { icon: "ios_share", text: "Tap the Share button (bottom of Safari, top right in Chrome)" },
+      { icon: "add_box", text: "Scroll down and choose “Add to Home Screen”" },
+      { icon: "check_circle", text: "Tap “Add”. EuroTour is now on your home screen" },
+    ],
+    installStepsAndroid: [
+      { icon: "more_vert", text: "Tap the ⋮ menu in the top right of your browser" },
+      { icon: "add_to_home_screen", text: "Choose “Add to Home screen” or “Install app”" },
+      { icon: "check_circle", text: "Confirm. EuroTour is now on your home screen" },
+    ],
+    installStepsWechat: [
+      { icon: "more_horiz", text: "Tap ··· in the top right corner" },
+      { icon: "open_in_browser", text: "Choose “Open in browser”" },
+      { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
+    ],
+    installLater: "Maybe later",
+    installDone: "I've added it",
+    installGotIt: "Got it",
+    installNow: "Add now",
+    welcomeTagline: "Where exchange students swap their best European weekends.",
+    welcomeFeatureDiscover: "Places other students actually loved",
+    welcomeFeaturePlan: "Save spots and plan the route",
+    welcomeFeatureMap: "Light up every country you visit",
+    welcomeStart: "Get started",
+    welcomeSetupHint: "30 seconds to set up. Change it anytime.",
     allMedals: "All",
     myReviewsTitle: "My reviews",
     myReviewsCount: "{n} written",
@@ -1021,6 +1049,34 @@ const copy = {
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
+    installTitle: "把 EuroTour 添加到主屏幕",
+    installHint: "像 App 一样全屏打开，下次不用再到处找链接。",
+    installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
+    installStepsIos: [
+      { icon: "ios_share", text: "点「分享」按钮（Safari 在底部，Chrome 在右上角）" },
+      { icon: "add_box", text: "往下滑，选「添加到主屏幕」" },
+      { icon: "check_circle", text: "点「添加」，桌面上就有 EuroTour 了" },
+    ],
+    installStepsAndroid: [
+      { icon: "more_vert", text: "点浏览器右上角的 ⋮ 菜单" },
+      { icon: "add_to_home_screen", text: "选「添加到主屏幕」或「安装应用」" },
+      { icon: "check_circle", text: "确认添加，桌面上就有 EuroTour 了" },
+    ],
+    installStepsWechat: [
+      { icon: "more_horiz", text: "点右上角的 ···" },
+      { icon: "open_in_browser", text: "选「在浏览器中打开」" },
+      { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
+    ],
+    installLater: "以后再说",
+    installDone: "我已添加",
+    installGotIt: "知道了",
+    installNow: "一键添加",
+    welcomeTagline: "交换生的欧洲周末，从这里起飞。",
+    welcomeFeatureDiscover: "看看同学们真心推荐的地方",
+    welcomeFeaturePlan: "收藏想去的，一键规划路线",
+    welcomeFeatureMap: "去过一个国家，就点亮一个",
+    welcomeStart: "开始",
+    welcomeSetupHint: "30 秒设置好，之后随时可以改",
     allMedals: "全部",
     myReviewsTitle: "我的点评",
     myReviewsCount: "写过 {n} 条",
@@ -1697,6 +1753,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const pendingScroll = useRef(0);
   const [lang, setLang] = useState<Lang>(initial.lang);
   const [onboarded, setOnboarded] = useState(initial.onboarded);
+  // First-time visitors see the welcome screen before setup; returning users never do.
+  const [welcomed, setWelcomed] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [activeFilter, setActiveFilter] = useState("All");
   const [country, setCountry] = useState("All");
   // The country page opened from the home flag strip.
@@ -1712,6 +1772,23 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [myReviewIds, setMyReviewIds] = useState<string[]>(initial.myReviewIds);
   const [mySpotIds, setMySpotIds] = useState<string[]>(initial.mySpotIds);
   const [avatar, setAvatar] = useState(initial.avatar);
+
+  // Android Chrome offers a real "install" prompt; keep it for the guide's one-tap button.
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  // Suggest adding EuroTour to the home screen once people have set up and reached Home.
+  useEffect(() => {
+    if (!onboarded || page !== "home" || !shouldSuggestInstall()) return;
+    const timer = setTimeout(() => setInstallOpen(true), 1500);
+    return () => clearTimeout(timer);
+  }, [onboarded, page]);
 
   // Anonymous usage counts (see /api/events): one "visit" per browser per day.
   useEffect(() => {
@@ -1894,9 +1971,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 
   return (
     <main className={mainBackground}>
-      <div className="mx-auto min-h-screen w-full max-w-md overflow-hidden pb-28">
+      <div className="mx-auto min-h-screen w-full max-w-md overflow-hidden pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
-          {!onboarded && (
+          {!onboarded && !welcomed && <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} />}
+          {!onboarded && welcomed && (
             <OnboardingPage
               lang={lang}
               setLang={setLang}
@@ -2071,12 +2149,14 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenCountries={() => navigateTo("trips")}
               onOpenSaved={() => navigateTo("saved")}
               onOpenReviews={() => navigateTo("myReviews")}
+              onShowInstall={() => setInstallOpen(true)}
               onSignOut={() => onSignOut(lang)}
             />
           )}
         </div>
       </div>
       {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} />}
+      {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} onClose={() => setInstallOpen(false)} />}
     </main>
   );
 }
@@ -2089,6 +2169,195 @@ function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
     >
       {name}
     </span>
+  );
+}
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+type InstallPlatform = "standalone" | "wechat" | "ios" | "android" | "desktop";
+
+// Where the person is opening EuroTour from decides how "add to home screen" works.
+function installPlatform(): InstallPlatform {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  if (window.matchMedia("(display-mode: standalone)").matches || nav.standalone) return "standalone";
+  const ua = nav.userAgent;
+  if (/MicroMessenger/i.test(ua)) return "wechat";
+  if (/iPhone|iPad|iPod/i.test(ua) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+const installGuideKey = "eurotour:install-guide";
+const installSnoozeDays = 7;
+
+// "done" never asks again; "later" waits a week.
+function shouldSuggestInstall() {
+  const platform = installPlatform();
+  if (platform === "standalone" || platform === "desktop") return false;
+  try {
+    const saved = window.localStorage.getItem(installGuideKey);
+    if (saved === "done") return false;
+    return !saved || Date.now() - Number(saved) > installSnoozeDays * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
+function rememberInstallChoice(choice: "done" | "later") {
+  try {
+    window.localStorage.setItem(installGuideKey, choice === "done" ? "done" : String(Date.now()));
+  } catch {
+    // Without storage the guide may come back; that's fine.
+  }
+}
+
+function InstallGuide({ lang, installPrompt, onClose }: { lang: Lang; installPrompt: InstallPromptEvent | null; onClose: () => void }) {
+  const c = copy[lang];
+  const platform = installPlatform();
+  const close = (choice: "done" | "later") => {
+    rememberInstallChoice(choice);
+    onClose();
+  };
+  const installNow = () => {
+    installPrompt?.prompt();
+    installPrompt?.userChoice.then((result) => close(result.outcome === "accepted" ? "done" : "later")).catch(() => onClose());
+  };
+  const steps =
+    platform === "wechat" ? c.installStepsWechat : platform === "android" ? c.installStepsAndroid : c.installStepsIos;
+  const oneTap = platform === "android" && installPrompt;
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => close("later")} aria-label={c.installLater} />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.installTitle}>
+        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-200" aria-hidden="true" />
+        <div className="flex items-center gap-3.5">
+          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-blue" />
+          <div>
+            <h2 className="text-lg font-extrabold">{c.installTitle}</h2>
+            <p className="text-sm leading-5 text-slate-500">{platform === "wechat" ? c.installWechatHint : c.installHint}</p>
+          </div>
+        </div>
+        {!oneTap && (
+          <ol className="mt-5 space-y-2.5">
+            {steps.map((step, index) => (
+              <li key={step.text} className="flex items-center gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm font-semibold leading-5 text-slate-700">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
+                <span className="flex-1">{step.text}</span>
+                <span className="text-sky-500">
+                  <Icon name={step.icon} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
+            {c.installLater}
+          </button>
+          {oneTap ? (
+            <button className="flex items-center justify-center gap-1 rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={installNow}>
+              <Icon name="add_to_home_screen" /> {c.installNow}
+            </button>
+          ) : (
+            <button className="rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={() => close("done")}>
+              {platform === "wechat" ? c.installGotIt : c.installDone}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// The flight route the little plane follows on the welcome screen (in the 320x120 box).
+const welcomeRoute = "M 12 100 C 80 10, 170 10, 200 52 S 280 96, 308 22";
+
+const welcomePostcards = [
+  { id: "fr-eiffel-tower", rotate: -9, className: "left-0 top-14", delay: 0 },
+  { id: "gr-oia", rotate: 7, className: "right-0 top-8", delay: 0.8 },
+  { id: "it-colosseum", rotate: -2, className: "left-1/2 top-36 -translate-x-1/2", delay: 1.6 },
+];
+
+function WelcomeScreen({ lang, setLang, places, onStart }: { lang: Lang; setLang: (lang: Lang) => void; places: Place[]; onStart: () => void }) {
+  const c = copy[lang];
+  const features = [
+    { icon: "travel_explore", label: c.welcomeFeatureDiscover },
+    { icon: "route", label: c.welcomeFeaturePlan },
+    { icon: "public", label: c.welcomeFeatureMap },
+  ];
+  return (
+    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
+      <header className="welcome-rise flex items-center justify-between">
+        <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500 text-white">
+            <Icon name="flight" />
+          </span>
+          EuroTour
+        </span>
+        <LanguageToggle lang={lang} setLang={setLang} />
+      </header>
+
+      {/* Postcards from three trips, with a plane flying the route above them. */}
+      <div className="relative mx-auto mt-6 h-[300px] w-full max-w-[340px]" aria-hidden="true">
+        <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
+          <path className="welcome-route" d={welcomeRoute} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
+          <circle cx="12" cy="100" r="5" fill="#0ea5e9" />
+          <circle cx="308" cy="22" r="5" fill="#0ea5e9" />
+        </svg>
+        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
+          <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
+            flight
+          </span>
+        </span>
+        {welcomePostcards.map((card) => {
+          const place = places.find((item) => item.id === card.id);
+          if (!place) return null;
+          const displayPlace = localizePlace(place, lang);
+          return (
+            <div key={card.id} className={`absolute ${card.className}`}>
+              <div
+                className="welcome-postcard w-[150px] rounded-[1.25rem] bg-white p-2 pb-2.5 shadow-nav"
+                style={{ "--r": `${card.rotate}deg`, animationDelay: `${card.delay}s` } as React.CSSProperties}
+              >
+                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[0.9rem] object-cover" />
+                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-700">
+                  <Flag code={place.country} className="h-3.5 w-3.5" round />
+                  <span className="truncate">{displayPlace.city}</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-auto">
+        <h1 className="welcome-rise text-[2.75rem] font-extrabold leading-none tracking-tight" style={{ animationDelay: "120ms" }}>
+          Euro<span className="bg-gradient-to-r from-sky-500 to-blue-600 bg-clip-text text-transparent">Tour</span>
+        </h1>
+        <p className="welcome-rise mt-3 text-lg font-bold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
+          {c.welcomeTagline}
+        </p>
+        <ul className="welcome-rise mt-5 space-y-2" style={{ animationDelay: "320ms" }}>
+          {features.map((feature) => (
+            <li key={feature.icon} className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sky-500 shadow-soft">
+                <Icon name={feature.icon} />
+              </span>
+              {feature.label}
+            </li>
+          ))}
+        </ul>
+        <button
+          className="welcome-rise mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"
+          style={{ animationDelay: "420ms" }}
+          onClick={onStart}
+        >
+          {c.welcomeStart} <Icon name="arrow_forward" />
+        </button>
+        <p className="welcome-rise mt-3 text-center text-xs font-semibold text-slate-400" style={{ animationDelay: "480ms" }}>
+          {c.welcomeSetupHint}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -5022,6 +5291,7 @@ function ProfilePage({
   onOpenCountries,
   onOpenSaved,
   onOpenReviews,
+  onShowInstall,
   onSignOut,
 }: {
   lang: Lang;
@@ -5043,6 +5313,7 @@ function ProfilePage({
   onOpenCountries: () => void;
   onOpenSaved: () => void;
   onOpenReviews: () => void;
+  onShowInstall: () => void;
   onSignOut: () => void;
 }) {
   const c = copy[lang];
@@ -5191,6 +5462,9 @@ function ProfilePage({
       )}
       <section className="divide-y divide-slate-100 overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-soft">
         {[
+          ...(installPlatform() === "standalone" || installPlatform() === "desktop"
+            ? []
+            : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (

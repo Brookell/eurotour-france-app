@@ -28,7 +28,26 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
+  /* No double-tap zoom, and no font inflation when the phone rotates. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Keep content clear of the notch when opened from the home screen. */
+body {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* iPhone zooms the whole page in when you tap a text field smaller than 16px.
+   On touch screens, every field is at least 16px so that never happens. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 /* Kept in the base layer so Tailwind's text-size classes on buttons and inputs still apply.
@@ -317,12 +336,73 @@ body {
   }
 }
 
+/* Welcome screen: content rises in, postcards drift, a plane flies the dotted route. */
+.welcome-rise {
+  animation: welcome-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.welcome-postcard {
+  transform: rotate(var(--r, 0deg));
+  animation: welcome-postcard 6s ease-in-out infinite;
+}
+
+.welcome-route {
+  animation: welcome-route 1.6s linear infinite;
+}
+
+.welcome-plane {
+  offset-rotate: auto;
+  animation: welcome-plane 7s ease-in-out infinite;
+}
+
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes welcome-postcard {
+  0%,
+  100% {
+    transform: rotate(var(--r, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--r, 0deg) * 0.6)) translateY(-8px);
+  }
+}
+
+@keyframes welcome-route {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@keyframes welcome-plane {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-active-pill {
     transition: none;
   }
 
   .segmented-pill,
+  .welcome-rise,
+  .welcome-postcard,
+  .welcome-route,
+  .welcome-plane,
   .picker-popover,
   .page-fade,
   .page-expand,
