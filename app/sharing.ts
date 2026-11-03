@@ -45,10 +45,18 @@ export const popularCountries: readonly CountryCode[] = ["FR", "DE", "IT", "ES",
 
 export type CountryCode = (typeof countries)[number]["code"];
 
-export const spotCategories = ["Museum", "Art", "Food", "Nature", "Hidden Gem", "City Walk", "Nightlife", "Viewpoint"] as const;
+// What kind of place it is, from a visitor's point of view. "City Walk" is shown as "Old towns".
+export const spotCategories = ["Nature", "Museum", "Landmark", "City Walk", "Viewpoint"] as const;
 export type SpotCategory = (typeof spotCategories)[number];
 
-export const spotTags = ["Free", "Student Friendly", "Rainy Day", "Weekend Trip", "Photo Spot", "Book Ahead"] as const;
+// Older shares may use categories that were merged away: "Art" is now part of museums &
+// galleries, and "Hidden Gem", "Food" and "Nightlife" places are filed under old towns.
+export function normalizeCategory(category: string): SpotCategory {
+  if (category === "Art") return "Museum";
+  return (spotCategories as readonly string[]).includes(category) ? (category as SpotCategory) : "City Walk";
+}
+
+export const spotTags = ["Free", "Rainy Day", "Weekend Trip", "Photo Spot", "Book Ahead"] as const;
 export type SpotTag = (typeof spotTags)[number];
 
 export const reviewTags = ["worthIt", "crowded", "cheap", "photos", "weekdays"] as const;
@@ -61,18 +69,15 @@ export type RatingAspect = (typeof ratingAspects)[number];
 export type AspectRatings = Partial<Record<RatingAspect, number>>;
 
 const categoryAspects: Record<SpotCategory, [RatingAspect, RatingAspect]> = {
-  Museum: ["crowd", "access"],
-  Art: ["atmosphere", "crowd"],
-  Food: ["food", "atmosphere"],
   Nature: ["scenery", "access"],
-  "Hidden Gem": ["atmosphere", "crowd"],
-  "City Walk": ["scenery", "atmosphere"],
-  Nightlife: ["atmosphere", "access"],
+  Museum: ["crowd", "access"],
+  Landmark: ["scenery", "crowd"],
+  "City Walk": ["atmosphere", "scenery"],
   Viewpoint: ["scenery", "crowd"],
 };
 
 export function aspectsForCategory(category: string): RatingAspect[] {
-  return ["overall", "value", ...(categoryAspects[category as SpotCategory] ?? categoryAspects["City Walk"])];
+  return ["overall", "value", ...categoryAspects[normalizeCategory(category)]];
 }
 
 export function isRating(value: unknown): value is number {
@@ -102,6 +107,7 @@ export type SharedSpot = {
   country: CountryCode;
   city: string;
   name: string;
+  nameZh: string;
   category: SpotCategory;
   address: string;
   cost: string;

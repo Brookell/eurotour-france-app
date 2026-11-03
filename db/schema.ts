@@ -9,6 +9,8 @@ export const spots = sqliteTable(
     country: text("country").notNull(),
     city: text("city").notNull(),
     name: text("name").notNull(),
+    // Optional Chinese name, shown under the original name in the Chinese UI.
+    nameZh: text("name_zh").notNull().default(""),
     category: text("category").notNull(),
     address: text("address").notNull().default(""),
     cost: text("cost").notNull().default(""),

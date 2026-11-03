@@ -1,87 +1,59 @@
-// Photos for the built-in example places, from Wikimedia Commons (via each place's Wikipedia
-// article or a Commons search). `file` is the Commons file name, used for the credit link.
-export const placeImages: Record<string, { src: string; file: string }> = {
-  "at-hallstatt": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Hallstatt_-_Zentrum_.JPG/960px-Hallstatt_-_Zentrum_.JPG", file: "Hallstatt_-_Zentrum_.JPG" },
-  "at-schonbrunn": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Wien_-_Schloss_Sch%C3%B6nbrunn.JPG/960px-Wien_-_Schloss_Sch%C3%B6nbrunn.JPG", file: "Wien_-_Schloss_Schönbrunn.JPG" },
-  "be-bruges": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Br%C3%BCgge_Blick_vom_Belfried_4.jpg/960px-Br%C3%BCgge_Blick_vom_Belfried_4.jpg", file: "Brügge_Blick_vom_Belfried_4.jpg" },
-  "be-grand-place": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Grand-Place%2C_Brussels_-_panorama%2C_June_2018.jpg/960px-Grand-Place%2C_Brussels_-_panorama%2C_June_2018.jpg", file: "Grand-Place,_Brussels_-_panorama,_June_2018.jpg" },
-  "bg-alexander-nevsky": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Catedral_de_Alejandro_Nevski_--_2019_--_Sof%C3%ADa%2C_Bulgaria.jpg/960px-Catedral_de_Alejandro_Nevski_--_2019_--_Sof%C3%ADa%2C_Bulgaria.jpg", file: "Catedral_de_Alejandro_Nevski_--_2019_--_Sofía,_Bulgaria.jpg" },
-  "bg-rila-monastery": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Rila_Monastery%2C_August_2013.jpg/960px-Rila_Monastery%2C_August_2013.jpg", file: "Rila_Monastery,_August_2013.jpg" },
-  "bouchon": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Lyon_bouchon_Stepharo.jpg/960px-Lyon_bouchon_Stepharo.jpg", file: "Lyon_bouchon_Stepharo.jpg" },
-  "buttes": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Passerelle_suspendue%2C_Buttes_Chaumont%2C_Paris_14_April_2014.jpg/960px-Passerelle_suspendue%2C_Buttes_Chaumont%2C_Paris_14_April_2014.jpg", file: "Passerelle_suspendue,_Buttes_Chaumont,_Paris_14_April_2014.jpg" },
-  "calanques": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/En-Vau_calanque_4.jpg/960px-En-Vau_calanque_4.jpg", file: "En-Vau_calanque_4.jpg" },
-  "ch-lauterbrunnen": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/1_lauterbrunnen_valley_wengen_2022.jpg/960px-1_lauterbrunnen_valley_wengen_2022.jpg", file: "1_lauterbrunnen_valley_wengen_2022.jpg" },
-  "ch-lucerne-chapel-bridge": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Kapellbruecke.JPG/960px-Kapellbruecke.JPG", file: "Kapellbruecke.JPG" },
-  "charite": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/L%27hospice_de_La_Vieille_Charit%C3%A9_qui_abrite_le_Mus%C3%A9e_de_la_Vieille_Charit%C3%A9.jpg/960px-L%27hospice_de_La_Vieille_Charit%C3%A9_qui_abrite_le_Mus%C3%A9e_de_la_Vieille_Charit%C3%A9.jpg", file: "L'hospice_de_La_Vieille_Charité_qui_abrite_le_Musée_de_la_Vieille_Charité.jpg" },
-  "cite-vin": { src: "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e0/Cite_du_vin_Bordeaux_2017_%2837500642606%29.jpg/960px-Cite_du_vin_Bordeaux_2017_%2837500642606%29.jpg", file: "Cite_du_vin_Bordeaux_2017_(37500642606).jpg" },
-  "confluence": { src: "https://thumb.wikimedia.org/wikipedia/en/thumb/7/77/Confluence_museum_from_Raymond_Barre_bridge.jpg/960px-Confluence_museum_from_Raymond_Barre_bridge.jpg", file: "Confluence_museum_from_Raymond_Barre_bridge.jpg" },
-  "cz-charles-bridge": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg/960px-Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg", file: "Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg" },
-  "cz-prague-castle": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Karl%C5%AFv_most_Praha%2C_Star%C3%A9_M%C4%9Bsto_20170810_007.jpg/960px-Karl%C5%AFv_most_Praha%2C_Star%C3%A9_M%C4%9Bsto_20170810_007.jpg", file: "Karlův_most_Praha,_Staré_Město_20170810_007.jpg" },
-  "darwin": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Entr%C3%A9e_de_l%27%C3%A9cosyst%C3%A8me_Darwin_%C3%A0_Bordeaux_%28ancienne_caserne_Niel%29%2C_22_novembre_2021.jpg/960px-Entr%C3%A9e_de_l%27%C3%A9cosyst%C3%A8me_Darwin_%C3%A0_Bordeaux_%28ancienne_caserne_Niel%29%2C_22_novembre_2021.jpg", file: "Entrée_de_l'écosystème_Darwin_à_Bordeaux_(ancienne_caserne_Niel),_22_novembre_2021.jpg" },
-  "de-brandenburg-gate": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Brandenburger_Tor_abends.jpg/960px-Brandenburger_Tor_abends.jpg", file: "Brandenburger_Tor_abends.jpg" },
-  "de-east-side-gallery": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Segment_with_Graffiti_of_the_Berlin_Wall_%283_of_4%29_%28cropped%29.jpg/960px-Segment_with_Graffiti_of_the_Berlin_Wall_%283_of_4%29_%28cropped%29.jpg", file: "Segment_with_Graffiti_of_the_Berlin_Wall_(3_of_4)_(cropped).jpg" },
-  "de-neuschwanstein": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Schloss_Neuschwanstein_2013.jpg/960px-Schloss_Neuschwanstein_2013.jpg", file: "Schloss_Neuschwanstein_2013.jpg" },
-  "dk-nyhavn": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/The_Nyhavn_Canal_3.jpg/960px-The_Nyhavn_Canal_3.jpg", file: "The_Nyhavn_Canal_3.jpg" },
-  "dk-rundetaarn": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Copenhagen_-_Rundet%C3%A5rn_-_2013.jpg/960px-Copenhagen_-_Rundet%C3%A5rn_-_2013.jpg", file: "Copenhagen_-_Rundetårn_-_2013.jpg" },
-  "ee-tallinn-old-town": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Old_Town_of_Tallinn%2C_Tallinn%2C_Estonia_-_panoramio_%2858%29.jpg/960px-Old_Town_of_Tallinn%2C_Tallinn%2C_Estonia_-_panoramio_%2858%29.jpg", file: "Old_Town_of_Tallinn,_Tallinn,_Estonia_-_panoramio_(58).jpg" },
-  "es-alhambra": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg/960px-Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg", file: "Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg" },
-  "es-park-guell": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Parc_guell_-_panoramio.jpg/960px-Parc_guell_-_panoramio.jpg", file: "Parc_guell_-_panoramio.jpg" },
-  "es-sagrada-familia": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/SF_maig_2_cropped.jpg/960px-SF_maig_2_cropped.jpg", file: "SF_maig_2_cropped.jpg" },
-  "fi-oodi": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Oodi_Library_%28Helsinki%2C_Finland%29.jpg/960px-Oodi_Library_%28Helsinki%2C_Finland%29.jpg", file: "Oodi_Library_(Helsinki,_Finland).jpg" },
-  "fi-suomenlinna": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Suomenlinna_aerial.JPG/960px-Suomenlinna_aerial.JPG", file: "Suomenlinna_aerial.JPG" },
-  "gb-arthurs-seat": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Arthur%27s_Seat%2C_Edinburgh.JPG/960px-Arthur%27s_Seat%2C_Edinburgh.JPG", file: "Arthur's_Seat,_Edinburgh.JPG" },
-  "gb-british-museum": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/British_Museum_from_NE_2.JPG/960px-British_Museum_from_NE_2.JPG", file: "British_Museum_from_NE_2.JPG" },
-  "gr-acropolis": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg/960px-1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg", file: "1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg" },
-  "gr-oia": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Oia_sunset_-_panoramio_%282%29.jpg/960px-Oia_sunset_-_panoramio_%282%29.jpg", file: "Oia_sunset_-_panoramio_(2).jpg" },
-  "hr-dubrovnik-walls": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Dubrovnik_s_24.jpg/960px-Dubrovnik_s_24.jpg", file: "Dubrovnik_s_24.jpg" },
-  "hr-plitvice": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/View_in_Plitvice_Lakes_National_Park.jpg/960px-View_in_Plitvice_Lakes_National_Park.jpg", file: "View_in_Plitvice_Lakes_National_Park.jpg" },
-  "hu-parliament": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Hungarian_Parliament_Building_from_across_the_Danube%2C_2025-01-11.jpg/960px-Hungarian_Parliament_Building_from_across_the_Danube%2C_2025-01-11.jpg", file: "Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg" },
-  "hu-szimpla-kert": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Szimpla_Kert_Trabant.jpg/960px-Szimpla_Kert_Trabant.jpg", file: "Szimpla_Kert_Trabant.jpg" },
-  "ie-book-of-kells": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Long_Room_Interior%2C_Trinity_College_Dublin%2C_Ireland_-_Diliff.jpg/960px-Long_Room_Interior%2C_Trinity_College_Dublin%2C_Ireland_-_Diliff.jpg", file: "Long_Room_Interior,_Trinity_College_Dublin,_Ireland_-_Diliff.jpg" },
-  "ie-cliffs-of-moher": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Cliffs-Of-Moher-OBriens-From-South.JPG/960px-Cliffs-Of-Moher-OBriens-From-South.JPG", file: "Cliffs-Of-Moher-OBriens-From-South.JPG" },
-  "is-golden-circle": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Gullfoss_from_the_Air_%28cropped%29.jpg/960px-Gullfoss_from_the_Air_%28cropped%29.jpg", file: "Gullfoss_from_the_Air_(cropped).jpg" },
-  "is-hallgrimskirkja": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Hallgrimskirkja_mai_2026.jpg/960px-Hallgrimskirkja_mai_2026.jpg", file: "Hallgrimskirkja_mai_2026.jpg" },
-  "it-cinque-terre": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Cinque_Terre_%28Italy%2C_October_2020%29_-_24_%2850543603956%29.jpg/960px-Cinque_Terre_%28Italy%2C_October_2020%29_-_24_%2850543603956%29.jpg", file: "Cinque_Terre_(Italy,_October_2020)_-_24_(50543603956).jpg" },
-  "it-colosseum": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg", file: "Colosseo_2020.jpg" },
-  "it-uffizi": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Florence%2C_Italy_-_panoramio_%28125%29.jpg/960px-Florence%2C_Italy_-_panoramio_%28125%29.jpg", file: "Florence,_Italy_-_panoramio_(125).jpg" },
-  "li-vaduz-castle": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Liechtenstein_asv2022-10_img22_Vaduz_Schloss.jpg/960px-Liechtenstein_asv2022-10_img22_Vaduz_Schloss.jpg", file: "Liechtenstein_asv2022-10_img22_Vaduz_Schloss.jpg" },
-  "louvre": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Louvre_Museum_Wikimedia_Commons.jpg/960px-Louvre_Museum_Wikimedia_Commons.jpg", file: "Louvre_Museum_Wikimedia_Commons.jpg" },
-  "lt-vilnius-old-town": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Vilnius_old_town_by_Augustas_Didzgalvis.jpg/960px-Vilnius_old_town_by_Augustas_Didzgalvis.jpg", file: "Vilnius_old_town_by_Augustas_Didzgalvis.jpg" },
-  "lu-bock-casemates": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Selig_Luxembourg_from_Paffendall.jpg/960px-Selig_Luxembourg_from_Paffendall.jpg", file: "Selig_Luxembourg_from_Paffendall.jpg" },
-  "lv-old-riga": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Views_from_St._Peter%27s_Church_Spire%2C_Riga_20180808-2.jpg/960px-Views_from_St._Peter%27s_Church_Spire%2C_Riga_20180808-2.jpg", file: "Views_from_St._Peter's_Church_Spire,_Riga_20180808-2.jpg" },
-  "mc-princes-palace": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Palais_Princier_de_Monaco.jpg/960px-Palais_Princier_de_Monaco.jpg", file: "Palais_Princier_de_Monaco.jpg" },
-  "mt-blue-lagoon": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Sudika_Kemmuna.jpg/960px-Sudika_Kemmuna.jpg", file: "Sudika_Kemmuna.jpg" },
-  "mt-valletta": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/St_Sebastian_Curtain_%28cropped%29.jpg/960px-St_Sebastian_Curtain_%28cropped%29.jpg", file: "St_Sebastian_Curtain_(cropped).jpg" },
-  "mucem": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/%22Beeindruckende_Architektur%22._5.jpg/960px-%22Beeindruckende_Architektur%22._5.jpg", file: "\"Beeindruckende_Architektur\"._5.jpg" },
-  "nl-keukenhof": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/26Y_1599_2.jpg/960px-26Y_1599_2.jpg", file: "26Y_1599_2.jpg" },
-  "nl-rijksmuseum": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/South_facade_of_the_Rijksmuseum_Amsterdam_%28DSCF0528%29.jpg/960px-South_facade_of_the_Rijksmuseum_Amsterdam_%28DSCF0528%29.jpg", file: "South_facade_of_the_Rijksmuseum_Amsterdam_(DSCF0528).jpg" },
-  "no-bryggen": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Bryggen%2C_Bergen%2C_Noruega%2C_2019-09-08%2C_DD_115-117_PAN.jpg/960px-Bryggen%2C_Bergen%2C_Noruega%2C_2019-09-08%2C_DD_115-117_PAN.jpg", file: "Bryggen,_Bergen,_Noruega,_2019-09-08,_DD_115-117_PAN.jpg" },
-  "no-preikestolen": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Lyse_Fjord_et_Preikestolen.jpg/960px-Lyse_Fjord_et_Preikestolen.jpg", file: "Lyse_Fjord_et_Preikestolen.jpg" },
-  "orsay": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Mus%C3%A9e_d%27Orsay_seen_from_the_River_Seine.jpg/960px-Mus%C3%A9e_d%27Orsay_seen_from_the_River_Seine.jpg", file: "Musée_d'Orsay_seen_from_the_River_Seine.jpg" },
-  "petite-france": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Strasbourg_Petite-France_place_Benjamin-Zix_septembre_2015.jpg/960px-Strasbourg_Petite-France_place_Benjamin-Zix_septembre_2015.jpg", file: "Strasbourg_Petite-France_place_Benjamin-Zix_septembre_2015.jpg" },
-  "pl-krakow-main-square": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Sukiennice_and_Main_Market_Square_Krakow_Poland.JPG/960px-Sukiennice_and_Main_Market_Square_Krakow_Poland.JPG", file: "Sukiennice_and_Main_Market_Square_Krakow_Poland.JPG" },
-  "pl-wieliczka": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/%CE%91%CE%BB%CE%B1%CF%84%CF%89%CF%81%CF%85%CF%87%CE%B5%CE%AF%CE%B1_%CE%92%CE%B9%CE%B5%CE%BB%CE%AF%CF%84%CF%83%CE%BA%CE%B1_5021.jpg/960px-%CE%91%CE%BB%CE%B1%CF%84%CF%89%CF%81%CF%85%CF%87%CE%B5%CE%AF%CE%B1_%CE%92%CE%B9%CE%B5%CE%BB%CE%AF%CF%84%CF%83%CE%BA%CE%B1_5021.jpg", file: "Αλατωρυχεία_Βιελίτσκα_5021.jpg" },
-  "pompidou": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Centre_Pompidou%2C_seen_from_Tour_Montparnasse.jpg/960px-Centre_Pompidou%2C_seen_from_Tour_Montparnasse.jpg", file: "Centre_Pompidou,_seen_from_Tour_Montparnasse.jpg" },
-  "promenade": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/CollineDuChateau_NiceFrance2022.png/960px-CollineDuChateau_NiceFrance2022.png", file: "CollineDuChateau_NiceFrance2022.png" },
-  "pt-belem-tower": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Torre_Bel%C3%A9m_April_2009-4a.jpg/960px-Torre_Bel%C3%A9m_April_2009-4a.jpg", file: "Torre_Belém_April_2009-4a.jpg" },
-  "pt-porto-ribeira": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Dom_Lu%C3%ADs_I_Bridge_%2836961760686%29.jpg/960px-Dom_Lu%C3%ADs_I_Bridge_%2836961760686%29.jpg", file: "Dom_Luís_I_Bridge_(36961760686).jpg" },
-  "pt-senhora-do-monte": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Miradouro_Nossa_Senhora_do_Monte_I.jpg/960px-Miradouro_Nossa_Senhora_do_Monte_I.jpg", file: "Miradouro_Nossa_Senhora_do_Monte_I.jpg" },
-  "ro-bran-castle": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Castelul_Bran2.jpg/960px-Castelul_Bran2.jpg", file: "Castelul_Bran2.jpg" },
-  "ro-palace-of-parliament": { src: "https://thumb.wikimedia.org/wikipedia/en/thumb/1/18/Bucharest_-_Palace_of_the_Parliament_%282024%29_%282%29.jpg/960px-Bucharest_-_Palace_of_the_Parliament_%282024%29_%282%29.jpg", file: "Bucharest_-_Palace_of_the_Parliament_(2024)_(2).jpg" },
-  "se-gamla-stan": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Gamla_stan_September_2014_01.jpg/960px-Gamla_stan_September_2014_01.jpg", file: "Gamla_stan_September_2014_01.jpg" },
-  "se-vasa-museum": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Stockholm_Vasa_Museum_and_Nordic_Museum_09.jpg/960px-Stockholm_Vasa_Museum_and_Nordic_Museum_09.jpg", file: "Stockholm_Vasa_Museum_and_Nordic_Museum_09.jpg" },
-  "shakespeare": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Shakespeare_and_Company_bookstore%2C_Paris_13_August_2013.jpg/960px-Shakespeare_and_Company_bookstore%2C_Paris_13_August_2013.jpg", file: "Shakespeare_and_Company_bookstore,_Paris_13_August_2013.jpg" },
-  "si-lake-bled": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Lake_Bled_from_the_Mountain.jpg/960px-Lake_Bled_from_the_Mountain.jpg", file: "Lake_Bled_from_the_Mountain.jpg" },
-  "si-ljubljana": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Le_triple_pont_%28Ljubljana%29_%289380933958%29.jpg/960px-Le_triple_pont_%28Ljubljana%29_%289380933958%29.jpg", file: "Le_triple_pont_(Ljubljana)_(9380933958).jpg" },
-  "sk-bratislava-castle": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Bratislava_-_Burg_%28b%29.JPG/960px-Bratislava_-_Burg_%28b%29.JPG", file: "Bratislava_-_Burg_(b).JPG" },
-  "sk-bratislava-old-town": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Hlavn%C3%A9_n%C3%A1mestie-The_napoleonic_soldier%2C_Old_Town_Hall_and_Roland_Fountain-Bratislava.JPG/960px-Hlavn%C3%A9_n%C3%A1mestie-The_napoleonic_soldier%2C_Old_Town_Hall_and_Roland_Fountain-Bratislava.JPG", file: "Hlavné_námestie-The_napoleonic_soldier,_Old_Town_Hall_and_Roland_Fountain-Bratislava.JPG" },
-  "sm-three-towers": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/View_of_Mount_Titano_-_San_Marino.jpg/960px-View_of_Mount_Titano_-_San_Marino.jpg", file: "View_of_Mount_Titano_-_San_Marino.jpg" },
-  "strasbourg-cathedral": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Strasbourg_Cathedral_Exterior_-_Diliff.jpg/960px-Strasbourg_Cathedral_Exterior_-_Diliff.jpg", file: "Strasbourg_Cathedral_Exterior_-_Diliff.jpg" },
-  "tr-cappadocia": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/G%C3%B6reme_town_and_valley_2015.JPG/960px-G%C3%B6reme_town_and_valley_2015.JPG", file: "Göreme_town_and_valley_2015.JPG" },
-  "tr-grand-bazaar": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Istanbul_asv2021-11_img41_Grand_Bazaar.jpg/960px-Istanbul_asv2021-11_img41_Grand_Bazaar.jpg", file: "Istanbul_asv2021-11_img41_Grand_Bazaar.jpg" },
-  "tr-hagia-sophia": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Hagia_Sophia_%28228968325%29.jpeg/960px-Hagia_Sophia_%28228968325%29.jpeg", file: "Hagia_Sophia_(228968325).jpeg" },
-  "traboules": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Traboule_courtyard_C_staircase_Lyon.jpg/960px-Traboule_courtyard_C_staircase_Lyon.jpg", file: "Traboule_courtyard_C_staircase_Lyon.jpg" },
-  "va-st-peters": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg/960px-Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg", file: "Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg" },
-  "va-vatican-museums": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/%27Sistine_Chapel_ceiling%27_by_Michelangelo_JBU21.JPG/960px-%27Sistine_Chapel_ceiling%27_by_Michelangelo_JBU21.JPG", file: "'Sistine_Chapel_ceiling'_by_Michelangelo_JBU21.JPG" },
-  "vieux-nice": { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/0519_-France_-_Nice_-_Corner_Rue_de_l%27Abbaye_and_Rue_Saint_Vincent_-_looking_up_-_HDR_-_VP.jpg/960px-0519_-France_-_Nice_-_Corner_Rue_de_l%27Abbaye_and_Rue_Saint_Vincent_-_looking_up_-_HDR_-_VP.jpg", file: "0519_-France_-_Nice_-_Corner_Rue_de_l'Abbaye_and_Rue_Saint_Vincent_-_looking_up_-_HDR_-_VP.jpg" },
-};
+/// <reference types="vite/client" />
+// Photos for the built-in places live in content/place-photos.csv, so they can be edited
+// in a spreadsheet without touching code. See content/README.md for how to replace one.
+import photosCsv from "../content/place-photos.csv?raw";
+
+// Minimal CSV reader: commas separate fields, double quotes wrap fields that contain
+// commas or quotes, and "" inside quotes is a literal quote.
+function parseCsv(text: string) {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(field);
+      field = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(field);
+      if (row.some((value) => value.trim())) rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += char;
+    }
+  }
+  row.push(field);
+  if (row.some((value) => value.trim())) rows.push(row);
+  return rows;
+}
+
+function loadPlaceImages() {
+  const [header, ...rows] = parseCsv(photosCsv);
+  const column = (name: string) => header.findIndex((value) => value.trim().replace(/^\uFEFF/, "") === name);
+  const idColumn = column("id");
+  const urlColumn = column("photo_url");
+  const creditColumn = column("credit_url");
+  const images: Record<string, { src: string; credit: string }> = {};
+  for (const row of rows) {
+    const id = row[idColumn]?.trim();
+    const src = row[urlColumn]?.trim();
+    if (id && src) images[id] = { src, credit: row[creditColumn]?.trim() ?? "" };
+  }
+  return images;
+}
+
+export const placeImages = loadPlaceImages();

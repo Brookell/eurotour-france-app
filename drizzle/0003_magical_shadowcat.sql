@@ -1,0 +1,1 @@
+ALTER TABLE `spots` ADD `name_zh` text DEFAULT '' NOT NULL;

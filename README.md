@@ -1,9 +1,163 @@
-# EuroTour France
+# EuroTour 🌍✈️
 
 <p align="center">
-  <a href="#english">English</a> ·
-  <a href="#中文">中文</a>
+  <a href="#中文">中文</a> ·
+  <a href="#english">English</a>
 </p>
+
+<p align="center"><b>交换生的欧洲周末，从这里起飞。</b><br/>
+<i>Where exchange students swap their best European weekends.</i></p>
+
+---
+
+<a id="中文"></a>
+
+## 这是什么？
+
+交换过半，你的相册里有布拉格的日落，室友的手机里存着里斯本的蛋挞店，隔壁楼的同学刚从冰岛回来，讲了一晚上黑沙滩。
+
+这些经验本来散落在一堆聊天记录里，过两个月就找不到了。**EuroTour 想把它们收集起来，变成下一个同学的周末攻略。**
+
+它不是又一本「欧洲必去 100 景点」。它更像一群交换生在宿舍走廊里聊的那种话：
+
+> 「斗兽场一定要在官网抢票，现场根本买不到。」
+> 「查理大桥早上七点去，桥上几乎没人。」
+> 「布达佩斯中央市场二楼的炸面饼，好吃但是有点油。」
+
+## 能干嘛？
+
+### 🏠 首页：今天想去哪儿？
+- **你好，xxx**：打开就是你的名字，加一句「下个周末去哪儿？」
+- **为你推荐**：按你选的「想去的国家」推荐地点，大图轮播，像翻旅行杂志。点顶上的国旗标签可以只看某一个国家。
+- **按国家探索**：一排圆圆的国旗，点哪个就看哪个国家。
+- **同学最新分享**：像刷朋友圈一样刷同学的攻略：谁写的、几小时前、原话是什么。
+
+### ✍️ 分享 & 打分
+- **分享一个地点**：国家、城市、名字、分类、一段攻略，再加个昵称，三十秒搞定。
+- **四个维度打分**：每条点评打 4 项。「总体推荐」和「性价比」是必打的（学生党最关心花的钱值不值），另外两项看地方类型：景点打「景色 / 拍照」和「人少程度」，老城打「氛围」……不会让你给观景台的「食物」打分。
+- 地点页会显示**每一项的平均分**，一眼看出这里是「景美但人挤」还是「冷门但宝藏」。
+
+### 🗺️ 旅途：点亮你的欧洲
+- **我的欧洲地图**：去过哪个国家就点一下，它会按国旗主色亮起来。法国蓝、德国红、意大利绿……攒满一整片的成就感，懂的都懂。鼠标放上去还能看到你在那里去过哪些城市。
+- **你的旅行**：每个去过的国家一张国旗配色的卡片，点开是这个国家的专属页面：去过几个城市、写过几段旅途、打卡过哪些地方，还有接下来值得去的。
+- **记录一段旅途**：国家、城市、月份、去过的地方（从 200 多个常见景点里挑，或者自己加），给这趟旅程打个分，写下你的评价。**只有你自己看得到。**
+
+### 🔍 搜索 & 收藏
+- 按 5 类筛选：**自然风光｜博物馆·美术馆｜地标古迹｜老城街区｜观景点**，再按国家筛。
+- 收藏只分两种：**想去** 和 **去过**。简单，不纠结。
+
+### 🏅 荣誉称号
+六枚勋章，带进度环：启程者、分享先锋、点评达人、**跨国旅人**（去过 5 个国家）、旅途记录者、欧洲收藏家。下一个快解锁的会单独提醒你。
+
+### 🌏 其他小细节
+- **中英双语**，一键切换。地名也会跟着变：中文模式显示「布拉格 · 捷克」，英文模式显示「Prague · Czechia」。
+- 每个地方都显示**原名 + 中文名**，比如 Sagrada Família / 圣家堂，问路、搜地图都方便。
+- 页面切换带动效，返回时回到你刚才看的位置。
+
+## 一些数字
+
+| | |
+|---|---|
+| 🇪🇺 国家 | **35 个**：全部 29 个申根国家 + 英国 + 摩纳哥、圣马力诺、梵蒂冈 + 爱尔兰、土耳其 |
+| 📍 内置地点 | **189 个**，每个国家至少 3 个，每个都配了照片 |
+| 🧭 旅途预设景点 | **227 个**，记录旅途时直接选 |
+| ⭐ 评分维度 | **7 个**：总体、性价比、景色、食物、氛围、交通、人少程度 |
+| 🏅 勋章 | **6 枚** |
+
+## 跑起来
+
+需要 **Node.js 22.13 或更高版本**。
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+打开 http://localhost:3000 。本地数据库（Cloudflare D1 的本地版）在第一次访问时会自动建好表，不用手动操作。
+
+### 想看看「有人用过」的样子？
+
+`scripts/seed-demo.sql` 里有几条示例分享和点评。先把 dev server 打开访问一次（让它建好表），再运行：
+
+```bash
+DB=$(ls .wrangler/state/v3/d1/*/*.sqlite | grep -v metadata) && sqlite3 "$DB" < scripts/seed-demo.sql
+```
+
+> ⚠️ 这些示例里的 Leo、Mia、Jason、Chloe、Emma 都是**虚构用户**，只用来本地演示。**千万别导入正式数据库**，不然同学会以为这是真人写的。
+
+### 常用命令
+
+```bash
+npm run lint
+```
+
+```bash
+npm run build
+```
+
+## 想改内容？
+
+不用懂代码也能改的部分：
+
+| 想改什么 | 去哪儿改 |
+|---|---|
+| 地点照片 | `content/place-photos.csv`（Excel / Numbers 直接打开，换 `photo_url` 就行，说明见 `content/README.md`） |
+| 用自己拍的照片 | 放进 `public/places/`，表格里填 `/places/文件名.jpg` |
+| 地点介绍和小贴士 | `app/examples.ts`（法国的原始地点在 `app/page.tsx`） |
+| 旅途记录里的预设景点 | `app/popular-places.ts` |
+| 城市中英文名 | `app/cities.ts` |
+
+内置地点的介绍是按常识写的，**不写具体票价和开放时间**（这些经常变），规定最近有变化的地方会提醒「去之前先确认」。上线前建议找几个同学一起核对一遍。
+
+## 数据放在哪？
+
+| 内容 | 存在哪 | 谁能看到 |
+|---|---|---|
+| 分享的地点、点评 | 服务器（Cloudflare D1） | 所有人 |
+| 名字、头像、收藏、打卡、去过的国家、旅途记录 | 你自己的浏览器 | 只有你 |
+
+- 目前**没有账号系统**，分享时用昵称。「退出登录」会清空这台设备上的个人资料，但已经发布的分享和点评会保留。
+- 服务器只存 IP 的哈希值，用来防刷（每小时最多发 5 个地点、20 条点评），不存原始 IP。
+- 每条分享和点评都有「隐藏」开关，方便以后下架不合适的内容。
+
+## 技术栈
+
+React 19 · Vinext（Vite 上的 Next 风格框架）· Tailwind CSS 4 · Cloudflare Workers + D1 · Drizzle ORM · TypeScript
+
+地图用的是公开的 Natural Earth 国界数据，国旗是手画的 SVG，都没有引入额外的库。
+
+```text
+app/
+  page.tsx            整个 App 的界面
+  sharing.ts          国家、分类、评分维度等共用定义
+  examples.ts         内置地点（文字 + 中文名）
+  place-images.ts     从 CSV 读取地点照片
+  popular-places.ts   旅途记录用的预设景点
+  cities.ts           城市中英文对照
+  europe-map.ts       欧洲地图的国界路径
+  api/spots/          分享地点的接口
+  api/reviews/        点评的接口
+content/
+  place-photos.csv    地点照片表（可以直接编辑）
+db/                   数据库表结构和工具
+drizzle/              数据库迁移文件
+scripts/
+  seed-demo.sql       本地演示数据（虚构用户）
+```
+
+## 还在路上 🚧
+
+- [ ] 部署上线，拿到一个能发给同学的链接
+- [ ] 分享时上传自己拍的照片
+- [ ] 举报和内容审核
+- [ ] 换手机也不丢数据的账号（比如邮箱登录）
+- [ ] 隐私说明，以及导出 / 删除自己的数据
+- [ ] 内置地点信息人工核对
+
+有想法？欢迎开 issue 或者直接提 PR。祝你这学期去的国家比上的课还多 🎒
 
 ---
 
@@ -11,270 +165,65 @@
 
 ## English
 
-Language: **English** | [切换到中文](#中文)
+**EuroTour is where exchange students swap their best European weekends.**
 
-**A pocket-sized France survival kit for exchange students.**
+Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel de nata spot in Lisbon, a black sand beach in Iceland. They usually get lost in group chats. EuroTour turns them into the next student's weekend plan.
 
-EuroTour France is a mobile-first travel companion for students doing an exchange in France. It is not trying to be another giant travel guide full of perfectly polished tourist plans. It is for the real exchange-student rhythm: class at 9, paperwork at 11, a cheap lunch somewhere, maybe a museum if it rains, maybe a train this weekend if the budget behaves.
+### What you can do
 
-The app helps students find places that are practical, fun, affordable, and easy to save into actual plans.
+- **Home**: a personal greeting, a big-photo carousel of places in the countries you want to explore, a flag strip to browse by country, and a feed of the latest student shares.
+- **Share & rate**: post a place in about thirty seconds. Every review rates four things: *overall* and *value for money* always, plus two that fit the place (no rating the food at a viewpoint). Place pages show the average for each.
+- **Light up your map**: tap the countries you've been to and they glow in their flag colours. Each country gets a card that opens into its own page with your cities, trips, check-ins and what's still worth seeing.
+- **Trip journal**: log a trip with places (pick from 200+ well-known sights or add your own), a rating and your review. Private to you.
+- **Search & save**: five categories (nature, museums & galleries, landmarks, old towns, viewpoints), a country filter, and two simple lists: *want to go* and *been there*.
+- **Medals**: six titles with progress rings, like *Border Hopper* for visiting five countries.
+- **Bilingual**: switch between Chinese and English anytime; place names show the original plus the Chinese name.
 
-## The Vibe
+### By the numbers
 
-Imagine opening the app and asking:
+35 countries (all 29 Schengen countries, the UK, Monaco, San Marino, Vatican City, Ireland and Türkiye) · 189 built-in places with photos · 227 quick-pick sights · 7 rating aspects · 6 medals.
 
-- What can I do near my exchange city?
-- Is this place free, student-friendly, or secretly expensive?
-- Is it good for a rainy afternoon?
-- Is this worth a weekend trip?
-- Can I save it somewhere better than a chaotic camera roll?
+### Run it
 
-EuroTour France answers those questions without making the user feel like they are planning a corporate retreat.
-
-## What You Can Do
-
-- Start with a smooth one-question-at-a-time onboarding flow
-- Set your exchange city, school, name, and interests
-- Switch the whole app between English and Chinese
-- Browse recommendations based on your exchange city
-- Search places by city, category, keyword, and student-life situations
-- Use quick filters like `Free`, `Student deal`, `Rainy day`, `Weekend`, and `Near school`
-- Open places directly in Google Maps
-- Save places into lists like `Want to go`, `Weekend plan`, `Near school`, and `Been there`
-- Check in at places you have visited
-- Read student-focused place details, including budget, visit length, booking tips, and transport notes
-- Build a profile with travel titles, achievements, weekly quests, and progress
-
-## Student-Friendly Details
-
-Instead of only showing a pretty place card, EuroTour France tries to answer the practical stuff:
-
-- Estimated cost
-- Best visit length
-- Best time to go
-- Whether booking is needed
-- How to get there
-- Whether it is better for rain, weekends, or low-budget plans
-
-Because sometimes the most important travel question is not "Is it beautiful?" but "Can I go after class without ruining my budget?"
-
-## Screens And Flows
-
-- `Onboarding`: one question per screen, with smooth step transitions
-- `Home`: recommendations shaped by the user's exchange city
-- `Search`: keyword search, city filters, category filters, and student scenario filters
-- `Saved`: grouped travel lists for real planning
-- `Detail`: practical student info, Google Maps, check-in, and save actions
-- `Profile`: exchange identity, achievements, check-ins, quests, and travel progress
-
-## Tech Stack
-
-- React 19
-- Vinext
-- Vite
-- Tailwind CSS
-- Cloudflare-ready project shape
-- Drizzle-ready database scaffolding
-- Google Places proxy routes prepared for future API integration
-
-## Getting Started
+Requires Node.js 22.13+.
 
 ```bash
 npm install
-npm run dev
 ```
-
-Then open:
-
-```bash
-http://localhost:3000
-```
-
-## Useful Commands
 
 ```bash
 npm run dev
-npm run lint
-npm run build
-npm test
 ```
 
-## Google Places Setup
+Open http://localhost:3000. The local D1 database creates its tables on the first request.
 
-The app includes API route scaffolding for Google Places search, details, and photos.
-
-Create a local `.env` file from the example:
+To see the app with some activity, open it once and then load the demo data:
 
 ```bash
-cp .env.example .env
+DB=$(ls .wrangler/state/v3/d1/*/*.sqlite | grep -v metadata) && sqlite3 "$DB" < scripts/seed-demo.sql
 ```
 
-Then add:
+> ⚠️ The demo users (Leo, Mia, Jason, Chloe, Emma) are fictional. Keep them out of any real database.
 
-```bash
-GOOGLE_PLACES_API_KEY=your_key_here
-```
+### Editing content
 
-The current prototype also works with local curated place data, so a Google key is optional during early UI development.
+- **Photos**: `content/place-photos.csv` (open in any spreadsheet app; see `content/README.md`). Your own photos go in `public/places/`.
+- **Place text**: `app/examples.ts`.
+- **Trip quick-picks**: `app/popular-places.ts`.
+- **City names**: `app/cities.ts`.
 
-## Project Structure
+Built-in descriptions avoid exact prices and opening hours, which change often. Please double-check them before launch.
 
-```text
-app/
-  page.tsx                    Main app experience
-  api/google-places/          Google Places proxy routes
-docs/
-  google-places.md            API setup notes
-db/
-  schema.ts                   Database schema starting point
-tests/
-  rendered-html.test.mjs      Basic render verification
-```
+### Where data lives
 
-## Next Ideas
+Shared places and reviews are stored on the server (Cloudflare D1) and are public. Your name, avatar, saved places, check-ins, visited countries and trips stay in your own browser. There are no accounts yet. The server stores a hash of the IP address for rate limiting, never the raw IP.
 
-- Real authentication for saved activity
-- Persistent saved lists, check-ins, reviews, and profile progress
-- Google Places-backed live search, ratings, and photos
-- School-aware nearby recommendations
-- Lightweight weekend route planning
-- More structured student reviews, including budget, queue time, and booking advice
+### Stack
 
----
+React 19 · Vinext (Next-style on Vite) · Tailwind CSS 4 · Cloudflare Workers + D1 · Drizzle ORM · TypeScript
 
-<a id="中文"></a>
+### Still to do
 
-## 中文
+Deploy it · photo uploads for shares · reporting and moderation · real accounts · a privacy notice with data export and deletion · a human check of the built-in place info.
 
-语言：**中文** | [Switch to English](#english)
-
-**一个给法国交换生用的口袋旅行小助手。**
-
-EuroTour France 是一个面向在法国交换学生的移动端旅行 app 原型。它不是那种“完美游客路线大全”，而是更贴近交换生活本身：早上上课，中午赶材料，下午想找个不贵的地方坐坐，雨天想去博物馆，周末又想坐火车去另一个城市看看。
-
-它想帮交换生快速找到那些真的有用、好玩、预算友好，而且可以顺手存进计划里的地点。
-
-## 它的感觉
-
-打开 app 的时候，你可能真正想问的是：
-
-- 我交换城市附近有什么可以去？
-- 这个地方免费吗？有学生优惠吗？
-- 下雨天适不适合去？
-- 周末跑一趟值不值？
-- 能不能别再把想去的地方丢进一堆截图里？
-
-EuroTour France 就是围绕这些问题设计的。它更像一个懂交换生活节奏的小工具，而不是一本严肃的旅游手册。
-
-## 现在可以做什么
-
-- 用一步一个问题的方式完成初始设置
-- 设置姓名、交换学校、交换城市和兴趣偏好
-- 在英文和中文之间切换整个 app
-- 根据交换城市获得首页推荐
-- 按城市、分类、关键词和学生场景搜索地点
-- 使用 `免费`、`学生优惠`、`雨天适合`、`周末`、`学校附近` 等快速筛选
-- 直接跳转到 Google Maps 查看地点
-- 把地点保存到 `想去`、`周末计划`、`学校附近`、`已去过` 等清单
-- 对去过的地点进行打卡
-- 在详情页查看学生实用信息，比如预算、建议停留时间、预约建议和交通提示
-- 在个人页查看称号、成就、本周挑战和探索进度
-
-## 更适合学生的信息
-
-相比只展示一张漂亮的地点卡片，EuroTour France 更关心这些实际问题：
-
-- 大概要花多少钱
-- 适合待多久
-- 什么时候去更合适
-- 是否需要提前预约
-- 怎么过去更方便
-- 是否适合雨天、周末或低预算计划
-
-因为对交换生来说，很多时候最重要的问题不是“这个地方美不美”，而是“我下课后能不能去，而且不会把预算花爆”。
-
-## 页面和流程
-
-- `Onboarding`：一步一个问题，丝滑完成初始设置
-- `Home`：根据交换城市推荐地点
-- `Search`：关键词、城市、分类和学生场景筛选
-- `Saved`：把收藏地点整理成真正能用的清单
-- `Detail`：学生实用信息、Google Maps、打卡和收藏清单操作
-- `Profile`：交换身份、荣誉称号、打卡、挑战和探索进度
-
-## 技术栈
-
-- React 19
-- Vinext
-- Vite
-- Tailwind CSS
-- Cloudflare-ready project shape
-- Drizzle-ready database scaffolding
-- 已预留 Google Places API 代理路由
-
-## 本地运行
-
-```bash
-npm install
-npm run dev
-```
-
-然后打开：
-
-```bash
-http://localhost:3000
-```
-
-## 常用命令
-
-```bash
-npm run dev
-npm run lint
-npm run build
-npm test
-```
-
-## Google Places 配置
-
-项目已经包含 Google Places 搜索、详情和照片的 API route scaffolding。
-
-先从示例文件创建本地环境变量：
-
-```bash
-cp .env.example .env
-```
-
-然后填写：
-
-```bash
-GOOGLE_PLACES_API_KEY=your_key_here
-```
-
-当前原型也内置了一批本地地点数据，所以早期 UI 开发时没有 Google key 也可以运行。
-
-## 项目结构
-
-```text
-app/
-  page.tsx                    主 app 体验
-  api/google-places/          Google Places 代理路由
-docs/
-  google-places.md            API 配置说明
-db/
-  schema.ts                   数据库 schema 起点
-tests/
-  rendered-html.test.mjs      基础渲染验证
-```
-
-## 后续可以继续做
-
-- 真正的登录和用户身份
-- 持久化收藏、打卡、评论和个人进度
-- 接入 Google Places 的实时搜索、评分和照片
-- 根据交换学校推荐附近地点
-- 轻量周末路线规划
-- 更结构化的学生评论，比如预算、排队时间和预约建议
-
-## License
-
-This is currently a student project prototype. Add a license before distributing or accepting external contributions.
+Have fun out there. May you visit more countries than you attend lectures. 🎒
