@@ -9,13 +9,11 @@ import {
   limits,
   normalizeCategory,
   popularCountries,
-  reviewTags,
   spotCategories,
   type AspectRatings,
   type CountryCode,
   type RatingAspect,
   type ReviewStats,
-  type ReviewTag,
   type SharedReview,
   type SharedSpot,
   type SpotCategory,
@@ -26,14 +24,14 @@ import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 
-type Page = "home" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "review" | "share" | "profile" | "country" | "myReviews";
+type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, search: 0, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, review: 3 };
+const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1 };
 
 type Place = {
   id: string;
@@ -609,7 +607,7 @@ const copy = {
     address: "Address",
     openMap: "Open map",
     openingHours: "Opening hours",
-    notes: "Student notes",
+    notes: "Reviews",
     latest: "Latest",
     writeReview: "Write a review",
     writeReviewTitle: "Write Review",
@@ -771,6 +769,11 @@ const copy = {
     addPhotoHint: "One you took yourself works best",
     photoProcessing: "Getting the photo ready…",
     removePhoto: "Remove photo",
+    cropTitle: "Crop photo",
+    cropDone: "Done",
+    cropHint: "Drag to move · pinch or slide to zoom",
+    cropZoom: "Zoom",
+    cropOriginal: "Full",
     photoFailed: "That photo couldn't be read. Try another one, or a screenshot of it.",
     photoHeic: "This photo is in HEIC/HEIF format, which this browser can't open. Pick a JPEG photo, send a screenshot of it, or switch your camera to JPEG (\"Most compatible\").",
     photoRejected: "The photo couldn't be uploaded. Try a different photo, or publish without one and add it later.",
@@ -880,6 +883,7 @@ const copy = {
     },
     navHome: "Home",
     navSearch: "Search",
+    navFeed: "Feed",
     navSaved: "Saved",
     navReviews: "Reviews",
     navProfile: "Profile",
@@ -991,7 +995,11 @@ const copy = {
     errorMissing: "Please fill in the required fields.",
     errorRateLimited: "You've posted a lot in the last hour. Please try again later.",
     errorGeneric: "Couldn't publish. Please try again.",
-    latestShared: "Latest from students",
+    latestShared: "Latest shares & reviews",
+    collectionsTitle: "Fun collections",
+    collectionCount: "{n} places",
+    refresh: "Refresh",
+    reviewedBadge: "Review",
     greeting: "Hi, {name}",
     greetingNoName: "Hi there!",
     heroQuestion: "Where's your next trip?",
@@ -1055,7 +1063,7 @@ const copy = {
     address: "地址",
     openMap: "打开地图",
     openingHours: "开放时间",
-    notes: "学生笔记",
+    notes: "评论",
     latest: "最新",
     writeReview: "写评论",
     writeReviewTitle: "写评论",
@@ -1217,6 +1225,11 @@ const copy = {
     addPhotoHint: "最好是你自己拍的",
     photoProcessing: "正在处理照片…",
     removePhoto: "删除照片",
+    cropTitle: "裁剪照片",
+    cropDone: "完成",
+    cropHint: "拖动调整位置 · 双指或滑块缩放",
+    cropZoom: "缩放",
+    cropOriginal: "原图",
     photoFailed: "这张照片读不出来，换一张试试，或者用它的截图。",
     photoHeic: "这张照片是 HEIC/HEIF 格式，这个浏览器打不开。可以换一张 JPG 照片、用这张照片的截图，或者在相机设置里把照片格式改成「兼容性最佳 / JPEG」。",
     photoRejected: "照片没能上传。换一张照片试试，或者先不放照片发布，之后再编辑加上。",
@@ -1326,6 +1339,7 @@ const copy = {
     },
     navHome: "首页",
     navSearch: "搜索",
+    navFeed: "动态",
     navSaved: "收藏",
     navReviews: "评论",
     navProfile: "我的",
@@ -1437,7 +1451,11 @@ const copy = {
     errorMissing: "请填写必填项。",
     errorRateLimited: "你一小时内发布得有点多，请稍后再试。",
     errorGeneric: "发布失败，请重试。",
-    latestShared: "同学最新分享",
+    latestShared: "最新分享与点评",
+    collectionsTitle: "趣味合集",
+    collectionCount: "{n} 个地点",
+    refresh: "刷新",
+    reviewedBadge: "点评",
     greeting: "你好，{name}",
     greetingNoName: "你好！",
     heroQuestion: "下段旅程去哪儿？",
@@ -1970,12 +1988,9 @@ class PhotoFormatError extends Error {}
 
 const maxPhotoChars = 450_000;
 
-// Shrinks a photo for upload or storage: longest side 1200px, JPEG, stepping quality and size
-// down until it fits comfortably under the server limit. Re-drawing it on a canvas also drops
-// the photo's hidden data, such as where it was taken.
-async function resizePhoto(file: File): Promise<string> {
+function loadPhoto(file: File): Promise<HTMLImageElement> {
   const looksHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -1988,15 +2003,23 @@ async function resizePhoto(file: File): Promise<string> {
     };
     img.src = url;
   });
+}
+
+type PhotoRect = { x: number; y: number; width: number; height: number };
+
+// Turns (part of) a photo into an upload: longest side 1200px, JPEG, stepping quality and size
+// down until it fits comfortably under the server limit. Re-drawing it on a canvas also drops
+// the photo's hidden data, such as where it was taken.
+function encodePhoto(image: HTMLImageElement, rect: PhotoRect = { x: 0, y: 0, width: image.width, height: image.height }) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("canvas");
   let dataUrl = "";
   for (const side of [1200, 1000, 800]) {
-    const scale = Math.min(1, side / Math.max(image.width, image.height));
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const scale = Math.min(1, side / Math.max(rect.width, rect.height));
+    canvas.width = Math.max(1, Math.round(rect.width * scale));
+    canvas.height = Math.max(1, Math.round(rect.height * scale));
+    context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
     for (const quality of [0.78, 0.65, 0.5]) {
       dataUrl = canvas.toDataURL("image/jpeg", quality);
       if (dataUrl.length <= maxPhotoChars) return dataUrl;
@@ -2133,6 +2156,22 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
   }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar]);
 
+  // The newest reviews anywhere, shown in the home feed next to new shares.
+  const [latestReviews, setLatestReviews] = useState<SharedReview[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/reviews?latest=1")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { reviews: SharedReview[] }) => {
+        if (!cancelled) setLatestReviews(data.reviews);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
   useEffect(() => {
     let cancelled = false;
     fetch("/api/spots")
@@ -2145,6 +2184,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
       })
       .catch(() => {
         if (!cancelled) setSharedStatus("error");
+      })
+      .finally(() => {
+        if (!cancelled) setRefreshing(false);
       });
     return () => {
       cancelled = true;
@@ -2276,7 +2318,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
     if (from === 0 && to > 0) setReturnTo(page);
-    if (nextPage === "country" || nextPage === "myReviews") setHubPage(nextPage);
+    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search") setHubPage(nextPage);
     else if (to === 0) setHubPage(null);
     pendingScroll.current = to <= from ? (scrollMemory.current[nextPage] ?? 0) : 0;
     setTransition(to > from ? (nextPage === "detail" ? "expand" : "slide") : to < from ? "back" : "fade");
@@ -2285,7 +2327,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 
   // A page between a tab and a place (a country page, my reviews) that "back" should return to.
   const [hubPage, setHubPage] = useState<Page | null>(null);
-  const goBack = () => navigateTo(page === "review" ? "detail" : hubPage && page !== hubPage ? hubPage : returnTo);
+  const goBack = () => navigateTo(hubPage && page !== hubPage ? hubPage : returnTo);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: pendingScroll.current, behavior: "instant" });
@@ -2423,11 +2465,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
                 setCountryPage(code as CountryCode);
                 navigateTo("country");
               }}
-              sharedPlaces={sharedPlaces}
               allPlaces={places}
-              sharedStatus={sharedStatus}
-              onRetry={retryShared}
-              onShare={openShare}
+              onOpenSearch={() => navigateTo("search")}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               onOpenPlace={openPlace}
@@ -2454,9 +2493,30 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onShare={(city) => openShare(countryPage, city)}
             />
           )}
+          {onboarded && page === "feed" && (
+            <FeedPage
+              lang={lang}
+              sharedPlaces={sharedPlaces}
+              allPlaces={places}
+              sharedStatus={sharedStatus}
+              latestReviews={latestReviews}
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                setReloadKey((key) => key + 1);
+              }}
+              onRetry={retryShared}
+              onShare={() => openShare()}
+              onOpenPlace={openPlace}
+              onSave={toggleSaved}
+              saved={wanted}
+              reviewStats={reviewStats}
+            />
+          )}
           {onboarded && page === "search" && (
             <SearchPage
               lang={lang}
+              onBack={goBack}
               country={country}
               setCountry={setCountry}
               countryOptions={countryOptions}
@@ -2495,20 +2555,12 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               isOwner={selected.source === "private" || Boolean(editKeys[selected.id])}
               onEdit={() => openEdit(selected)}
               onDelete={() => deleteOwnPlace(selected)}
-              setPage={navigateTo}
-              onBack={goBack}
-            />
-          )}
-          {onboarded && page === "review" && (
-            <ReviewPage
-              lang={lang}
-              place={selected}
               reviewText={reviewText}
               setReviewText={setReviewText}
               profileName={profileName}
               setProfileName={setProfileName}
-              onPublished={handleReviewed}
-              setPage={navigateTo}
+              onReviewed={handleReviewed}
+              onBack={goBack}
             />
           )}
           {onboarded && page === "share" && (
@@ -2972,11 +3024,8 @@ function DiscoveryPage({
   setExchangeCity,
   profileName,
   onBrowseCountry,
-  sharedPlaces,
   allPlaces,
-  sharedStatus,
-  onRetry,
-  onShare,
+  onOpenSearch,
   wishCountries,
   setWishCountries,
   onOpenPlace,
@@ -2990,11 +3039,8 @@ function DiscoveryPage({
   setExchangeCity: (city: string) => void;
   profileName: string;
   onBrowseCountry: (countryCode: string) => void;
-  sharedPlaces: Place[];
   allPlaces: Place[];
-  sharedStatus: LoadStatus;
-  onRetry: () => void;
-  onShare: (countryCode?: CountryCode) => void;
+  onOpenSearch: () => void;
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   onOpenPlace: (place: Place) => void;
@@ -3003,10 +3049,6 @@ function DiscoveryPage({
   reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
-  const teamPicks = teamPickIds
-    .map((id) => allPlaces.find((place) => place.id === id))
-    .filter((place): place is Place => Boolean(place))
-    .slice(0, Math.max(0, minimumFeedPosts - sharedPlaces.length));
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
@@ -3078,6 +3120,14 @@ function DiscoveryPage({
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
 
+      <button
+        className="-mt-2 flex w-full items-center gap-2 rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm text-slate-400 shadow-soft transition active:scale-[0.99]"
+        onClick={onOpenSearch}
+      >
+        <span className="text-sky-500"><Icon name="search" /></span>
+        {c.searchPlaceholder}
+      </button>
+
       <WishList
         lang={lang}
         wishCountries={wishCountries}
@@ -3091,18 +3141,85 @@ function DiscoveryPage({
 
       <CountryStrip lang={lang} places={allPlaces} onBrowseCountry={onBrowseCountry} />
 
+      <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} />
+
+    </div>
+  );
+}
+
+// The social tab: new shares and new reviews from everyone, newest first.
+function FeedPage({
+  lang,
+  sharedPlaces,
+  allPlaces,
+  sharedStatus,
+  latestReviews,
+  refreshing,
+  onRefresh,
+  onRetry,
+  onShare,
+  onOpenPlace,
+  onSave,
+  saved,
+  reviewStats,
+}: {
+  lang: Lang;
+  sharedPlaces: Place[];
+  allPlaces: Place[];
+  sharedStatus: LoadStatus;
+  latestReviews: SharedReview[];
+  refreshing: boolean;
+  onRefresh: () => void;
+  onRetry: () => void;
+  onShare: () => void;
+  onOpenPlace: (place: Place) => void;
+  onSave: (id: string) => void;
+  saved: string[];
+  reviewStats: Record<string, ReviewStats>;
+}) {
+  const c = copy[lang];
+  // New shares and new reviews in one list, newest first. A review only shows when its place
+  // is one this phone knows (a hidden share's reviews drop out with it).
+  const placeById = new Map(allPlaces.map((place) => [place.id, place]));
+  const feed = [
+    ...sharedPlaces.map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
+    ...latestReviews.flatMap((review) => {
+      const place = placeById.get(review.placeId);
+      return place && place.source !== "private" ? [{ kind: "review" as const, key: `review-${review.id}`, at: review.createdAt, place, review }] : [];
+    }),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 30);
+  const teamPicks = teamPickIds
+    .map((id) => allPlaces.find((place) => place.id === id))
+    .filter((place): place is Place => Boolean(place))
+    .slice(0, Math.max(0, minimumFeedPosts - feed.length));
+  return (
+    <div className="space-y-4 px-5 pt-5">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
           {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
-        </h2>
-        {/* The empty feed has its own big "share" button, so don't show two. */}
+        </h1>
         {sharedStatus === "ready" && (
-          <button
-            className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-            onClick={() => onShare()}
-          >
-            <Icon name="add" /> {c.shareShort}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              className="grid h-8 w-8 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90 disabled:opacity-60"
+              onClick={onRefresh}
+              disabled={refreshing}
+              aria-label={c.refresh}
+              title={c.refresh}
+            >
+              <span className={refreshing ? "animate-spin" : ""}>
+                <Icon name="refresh" />
+              </span>
+            </button>
+            <button
+              className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+              onClick={() => onShare()}
+            >
+              <Icon name="add" /> {c.shareShort}
+            </button>
+          </div>
         )}
       </div>
       {sharedStatus === "loading" ? (
@@ -3116,7 +3233,22 @@ function DiscoveryPage({
         </section>
       ) : (
         <div className="space-y-3">
-          {[...sharedPlaces.slice(0, 6), ...teamPicks].map((place) => (
+          {feed.map((item) =>
+            item.kind === "review" ? (
+              <ReviewPost key={item.key} lang={lang} review={item.review} place={item.place} onOpen={() => onOpenPlace(item.place)} />
+            ) : (
+              <SharePost
+                key={item.key}
+                lang={lang}
+                place={item.place}
+                saved={saved.includes(item.place.id)}
+                reviewLabel={reviewSummary(reviewStats[item.place.id], lang)}
+                onOpen={() => onOpenPlace(item.place)}
+                onSave={() => onSave(item.place.id)}
+              />
+            ),
+          )}
+          {teamPicks.map((place) => (
             <SharePost
               key={place.id}
               lang={lang}
@@ -3125,7 +3257,7 @@ function DiscoveryPage({
               reviewLabel={reviewSummary(reviewStats[place.id], lang)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
-              teamPick={place.source === "example"}
+              teamPick
             />
           ))}
         </div>
@@ -3935,6 +4067,120 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   );
 }
 
+// Themed lists picked by the EuroTour team from the built-in places. Add a theme by adding
+// an entry; ids that don't match a place are skipped.
+const collections = [
+  {
+    id: "ugly",
+    icon: "sentiment_very_dissatisfied",
+    color: "#f59e0b",
+    title: { zh: "丑东西合集", en: "Gloriously ugly" },
+    hint: { zh: "又丑又怪又出名，不亲眼看看不甘心。", en: "Odd, divisive and famous. You have to see them once." },
+    placeIds: ["be-manneken-pis", "be-atomium", "cz-dancing-house", "it-pisa-tower", "ro-palace-of-parliament", "si-metelkova", "lt-uzupis"],
+  },
+  {
+    id: "adult",
+    icon: "local_bar",
+    color: "#e11d48",
+    title: { zh: "成人合集 18+", en: "Grown-ups only 18+" },
+    hint: { zh: "酒吧、酒窖、酒厂和赌场，未成年请绕道，喝酒别贪杯。", en: "Bars, wine cellars, breweries and a casino. 18+ only, drink responsibly." },
+    placeIds: ["hu-szimpla-kert", "ie-guinness", "ie-temple-bar", "it-navigli", "pt-douro-valley", "hu-eger", "mc-casino", "pl-kazimierz", "gr-monastiraki", "be-leuven"],
+  },
+  {
+    id: "spooky",
+    icon: "skull",
+    color: "#7c3aed",
+    title: { zh: "阴森合集", en: "Spooky Europe" },
+    hint: { zh: "人骨教堂、吸血鬼城堡、地下暗道，胆小慎入。", en: "Bone chapels, vampire castles and tunnels. Not for the faint-hearted." },
+    placeIds: ["cz-sedlec", "pt-evora", "ro-bran-castle", "ro-corvin", "sk-orava", "lu-bock-casemates"],
+  },
+  {
+    id: "photo",
+    icon: "photo_camera",
+    color: "#0ea5e9",
+    title: { zh: "出片合集", en: "Made for photos" },
+    hint: { zh: "随手一拍就是朋友圈封面。", en: "Point, shoot, new profile cover." },
+    placeIds: ["it-burano", "pt-aveiro", "gr-oia", "at-hallstatt", "it-cinque-terre", "nl-giethoorn", "hr-rovinj", "dk-nyhavn"],
+  },
+] as const;
+
+function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[]; onOpenPlace: (place: Place) => void }) {
+  const c = copy[lang];
+  const [openId, setOpenId] = useState<string | null>(null);
+  const placeById = new Map(places.map((place) => [place.id, place]));
+  const lists = collections.map((item) => ({
+    ...item,
+    places: item.placeIds.map((id) => placeById.get(id)).filter((place): place is Place => Boolean(place)),
+  }));
+  const open = lists.find((item) => item.id === openId);
+  return (
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-1.5 text-lg font-bold">
+        {c.collectionsTitle} <span className="text-sky-500"><Icon name="auto_awesome" /></span>
+      </h2>
+      <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 no-scrollbar">
+        {lists.map((item) => (
+          <button
+            key={item.id}
+            className="flex w-32 shrink-0 flex-col items-start gap-3 rounded-[1.5rem] border border-white/70 bg-white/90 p-3.5 text-left shadow-soft transition active:scale-95"
+            onClick={() => setOpenId(item.id)}
+          >
+            <span className="grid h-11 w-11 place-items-center rounded-2xl text-[26px]" style={{ background: `${item.color}1f`, color: item.color }}>
+              <Icon name={item.icon} filled />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
+              <span className="mt-1 block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpenId(null)} aria-label={c.close} />
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={open.title[lang]}>
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white" style={{ background: open.color }}>
+                <Icon name={open.icon} filled />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold">{open.title[lang]}</h2>
+                <p className="text-sm text-slate-500">{open.hint[lang]}</p>
+              </div>
+            </div>
+            <ul className="mt-4 space-y-2">
+              {open.places.map((place) => {
+                const shown = localizePlace(place, lang);
+                return (
+                  <li key={place.id}>
+                    <button
+                      className="flex w-full items-center gap-3 rounded-2xl bg-sky-50/60 p-2 text-left transition active:scale-[0.98]"
+                      onClick={() => {
+                        setOpenId(null);
+                        onOpenPlace(place);
+                      }}
+                    >
+                      <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                          <Flag code={place.country} className="h-3 w-3" round />
+                          <span className="truncate">{placeSubtitle(shown, lang)}</span>
+                        </span>
+                      </span>
+                      <span className="text-slate-300"><Icon name="chevron_right" /></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}
+
 // A student's share shown as a post: who, when, what they said, then the place.
 function SharePost({
   lang,
@@ -4005,6 +4251,44 @@ function SharePost({
   );
 }
 
+// A new review in the home feed: who wrote it, what they said, and which place it's about.
+function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: SharedReview; place: Place; onOpen: () => void }) {
+  const c = copy[lang];
+  const displayPlace = localizePlace(place, lang);
+  const hue = [...review.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+  return (
+    <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
+          {review.author.trim().slice(0, 1).toUpperCase() || "?"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-slate-800">{review.author}</p>
+          <p className="text-[11px] font-semibold text-slate-400">{timeAgo(review.createdAt, lang)}</p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-600">
+          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>rate_review</span> {c.reviewedBadge}
+        </span>
+      </div>
+      <button className="mt-3 flex w-full gap-3 text-left" onClick={onOpen}>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-3 text-sm leading-6 text-slate-700">“{review.text}”</span>
+          <span className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <Flag code={place.country} className="h-3 w-3" round />
+            <span className="truncate">{displayPlace.name}</span>
+          </span>
+          <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">{placeSubtitle(displayPlace, lang)}</span>
+        </span>
+        {review.photo ? (
+          <img src={review.photo} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
+        ) : (
+          <PlaceImage place={displayPlace} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
+        )}
+      </button>
+    </article>
+  );
+}
+
 const searchPageSize = 10;
 
 function SearchPage({
@@ -4020,6 +4304,7 @@ function SearchPage({
   onOpenPlace,
   onSave,
   saved,
+  onBack,
 }: {
   lang: Lang;
   country: string;
@@ -4033,6 +4318,7 @@ function SearchPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
+  onBack: () => void;
 }) {
   const c = copy[lang];
   const allCountryOptions = ["All", ...countryOptions];
@@ -4053,7 +4339,14 @@ function SearchPage({
   }, [searchQuery, country, activeFilter]);
   return (
     <div className="space-y-5 px-5 pt-5">
-      <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
+      <div className="flex items-center gap-2">
+        <button className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-sky-600 shadow-soft" onClick={onBack} aria-label="Back">
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
+        </div>
+      </div>
       <section className="rounded-[1.35rem] border border-white/70 bg-white/70 p-2 shadow-soft backdrop-blur">
         <div className="grid grid-cols-3 gap-1.5">
           {visibleCountries.map((item) => (
@@ -4167,7 +4460,11 @@ function DetailPage({
   isOwner,
   onEdit,
   onDelete,
-  setPage,
+  reviewText,
+  setReviewText,
+  profileName,
+  setProfileName,
+  onReviewed,
   onBack,
 }: {
   lang: Lang;
@@ -4180,7 +4477,11 @@ function DetailPage({
   isOwner: boolean;
   onEdit: () => void;
   onDelete: () => Promise<boolean>;
-  setPage: (page: Page) => void;
+  reviewText: string;
+  setReviewText: (value: string) => void;
+  profileName: string;
+  setProfileName: (value: string) => void;
+  onReviewed: (review: SharedReview) => void;
   onBack: () => void;
 }) {
   const c = copy[lang];
@@ -4343,6 +4644,19 @@ function DetailPage({
             </section>
           )}
           <SectionHeader title={c.notes} icon="chat_bubble" />
+          <ReviewComposer
+            lang={lang}
+            placeId={place.id}
+            text={reviewText}
+            setText={setReviewText}
+            profileName={profileName}
+            setProfileName={setProfileName}
+            first={reviewsStatus === "ready" && reviews.length === 0}
+            onPublished={(review) => {
+              setReviews((current) => [review, ...current]);
+              onReviewed(review);
+            }}
+          />
           {reviewsStatus === "loading" ? (
             <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
           ) : reviewsStatus === "error" ? (
@@ -4358,9 +4672,7 @@ function DetailPage({
                 {c.retry}
               </button>
             </section>
-          ) : reviews.length === 0 ? (
-            <EmptyState icon="rate_review" title={c.noReviewsYet} hint={c.beFirstReview} />
-          ) : (
+          ) : reviews.length === 0 ? null : (
             <div className="space-y-3">
               {reviews.map((review) => (
                 <Comment
@@ -4369,6 +4681,7 @@ function DetailPage({
                   school={formatDate(review.createdAt, lang)}
                   rating={review.rating}
                   text={review.text}
+                  photo={review.photo}
                   tags={review.tags.map((tag) => c.reviewTags[tag])}
                   onReport={() => setReportTarget({ type: "review", id: review.id })}
                   reportLabel={c.report}
@@ -4385,12 +4698,6 @@ function DetailPage({
               {c.reportPlace}
             </button>
           )}
-          <button
-            className="sticky bottom-24 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue"
-            onClick={() => setPage("review")}
-          >
-            <Icon name="rate_review" /> {c.writeReview}
-          </button>
           </>
         )}
       </div>
@@ -4842,141 +5149,6 @@ function publishErrorMessage(error: string, lang: Lang) {
   return c.errorGeneric;
 }
 
-function ReviewPage({
-  lang,
-  place,
-  reviewText,
-  setReviewText,
-  profileName,
-  setProfileName,
-  onPublished,
-  setPage,
-}: {
-  lang: Lang;
-  place: Place;
-  reviewText: string;
-  setReviewText: (value: string) => void;
-  profileName: string;
-  setProfileName: (value: string) => void;
-  onPublished: (review: SharedReview) => void;
-  setPage: (page: Page) => void;
-}) {
-  const c = copy[lang];
-  const displayPlace = localizePlace(place, lang);
-  const [selectedTags, setSelectedTags] = useState<ReviewTag[]>([]);
-  const [ratings, setRatings] = useState<AspectRatings>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const aspects = placeAspects(place);
-  const allRated = aspects.every((aspect) => ratings[aspect] !== undefined);
-  const canPublish = allRated && reviewText.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
-  const toggleTag = (tag: ReviewTag) => {
-    setSelectedTags((current) => (current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]));
-  };
-  const publish = async () => {
-    setSubmitting(true);
-    setError("");
-    const result = await postJson<{ review: SharedReview }>("/api/reviews", {
-      placeId: place.id,
-      aspects: ratings,
-      text: reviewText,
-      tags: selectedTags,
-      author: profileName,
-    });
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(publishErrorMessage(result.error, lang));
-      return;
-    }
-    onPublished(result.data.review);
-    setPage("detail");
-  };
-  return (
-    <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={c.writeReviewTitle} onBack={() => setPage("detail")} />
-      <section className="flex gap-3 rounded-[2rem] border border-white/70 bg-white/85 p-3 shadow-soft">
-        <PlaceImage place={displayPlace} className="h-20 w-20 shrink-0 rounded-3xl object-cover" />
-        <div className="min-w-0 py-1">
-          <h1 className="truncate text-lg font-bold">{displayPlace.name}</h1>
-          <p className="truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
-          <p className="mt-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-600">{c.realTip}</p>
-        </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <h2 className="text-sm font-bold text-slate-700">{c.yourRating} *</h2>
-        <div className="mt-3 space-y-3">
-          {aspects.map((aspect) => (
-            <StarInput
-              key={aspect}
-              label={c.aspects[aspect]}
-              hint={c.aspectHints[aspect]}
-              value={ratings[aspect] ?? 0}
-              onChange={(score) => setRatings((current) => ({ ...current, [aspect]: score }))}
-            />
-          ))}
-        </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="text-sm font-bold text-slate-700" htmlFor="review">
-          {c.yourExperience}
-        </label>
-        <textarea
-          id="review"
-          className="mt-3 min-h-40 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm outline-none focus:border-sky-300"
-          maxLength={limits.review}
-          placeholder={c.reviewPlaceholder}
-          value={reviewText}
-          onChange={(event) => setReviewText(event.target.value)}
-        />
-        <div className="mt-2 text-right text-xs font-semibold text-slate-400">{reviewText.length}/{limits.review}</div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <h2 className="text-sm font-bold text-slate-700">{c.addTags}</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {reviewTags.map((tag) => {
-            const active = selectedTags.includes(tag);
-            return (
-              <button
-                key={tag}
-                className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold transition active:scale-95 ${active ? "border-sky-500 bg-sky-500 text-white shadow-blue" : "border-sky-100 bg-sky-50 text-sky-700"}`}
-                onClick={() => toggleTag(tag)}
-                aria-pressed={active}
-              >
-                {c.reviewTags[tag]}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4 flex items-center gap-2 rounded-3xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3 text-xs font-bold text-slate-400">
-          <Icon name="add_photo_alternate" /> {c.photosComingSoon}
-        </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500">
-          {c.nickname} *
-          <input
-            className="profile-field"
-            maxLength={limits.nickname}
-            placeholder={c.namePlaceholder}
-            value={profileName}
-            onChange={(event) => setProfileName(event.target.value)}
-          />
-        </label>
-      </section>
-      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{c.publicNotice}</p>
-      {!allRated && <p className="px-1 text-xs font-bold text-amber-600">{c.ratingRequired}</p>}
-      {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
-      <button
-        className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={!canPublish}
-        onClick={publish}
-      >
-        {submitting ? c.publishing : c.publish}
-      </button>
-    </div>
-  );
-}
-
 function SharePage({
   lang,
   initialDraft,
@@ -5016,7 +5188,6 @@ function SharePage({
   const [photo, setPhoto] = useState("");
   const [removedPhoto, setRemovedPhoto] = useState(false);
   const shownPhoto = photo || (removedPhoto ? "" : (editing?.image ?? ""));
-  const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState<"public" | "private">(editing?.source === "private" ? "private" : "public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -5095,14 +5266,12 @@ function SharePage({
     onEdited(sharedSpotToPlace(result.data.spot));
   };
 
+  // A chosen photo opens the cropper first; what it hands back is what gets uploaded.
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const pickPhoto = (file: File | undefined) => {
     if (!file) return;
-    setPhotoBusy(true);
     setError("");
-    resizePhoto(file)
-      .then(setPhoto)
-      .catch((reason) => setError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed))
-      .finally(() => setPhotoBusy(false));
+    setCropFile(file);
   };
 
   const savePrivate = () => {
@@ -5191,11 +5360,36 @@ function SharePage({
           </div>
         ) : (
           <label className="mt-2 flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600">
-            <Icon name={photoBusy ? "hourglass_top" : "add_a_photo"} />
-            <span className="text-sm font-bold">{photoBusy ? c.photoProcessing : c.addPhoto}</span>
+            <Icon name="add_a_photo" />
+            <span className="text-sm font-bold">{c.addPhoto}</span>
             <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
-            <input className="sr-only" type="file" accept="image/*" onChange={(event) => pickPhoto(event.target.files?.[0])} />
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                pickPhoto(event.target.files?.[0]);
+                // Lets the same photo be picked again after cancelling the crop.
+                event.target.value = "";
+              }}
+            />
           </label>
+        )}
+        {cropFile && (
+          <PhotoCropper
+            lang={lang}
+            file={cropFile}
+            onDone={(dataUrl) => {
+              setPhoto(dataUrl);
+              setRemovedPhoto(false);
+              setCropFile(null);
+            }}
+            onCancel={() => setCropFile(null)}
+            onError={(message) => {
+              setError(message);
+              setCropFile(null);
+            }}
+          />
         )}
       </section>
       <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
@@ -5277,7 +5471,7 @@ function SharePage({
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
         className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={submitting || photoBusy}
+        disabled={submitting}
         onClick={submit}
       >
         {submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
@@ -6434,7 +6628,7 @@ function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (
   const navPage = page;
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
-    { page: "search", icon: "travel_explore", label: c.navSearch },
+    { page: "feed", icon: "forum", label: c.navFeed },
     { page: "trips", icon: "luggage", label: c.navTrips },
     { page: "saved", icon: "bookmark_heart", label: c.navSaved },
     { page: "profile", icon: "account_circle", label: c.navProfile },
@@ -6646,6 +6840,191 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   );
 }
 
+const cropShapes = [
+  { id: "original", ratio: 0 },
+  { id: "4:3", ratio: 4 / 3 },
+  { id: "1:1", ratio: 1 },
+  { id: "3:4", ratio: 3 / 4 },
+] as const;
+type CropShape = (typeof cropShapes)[number]["id"];
+
+// Full-screen cropper: drag to move, pinch or use the slider to zoom, pick a shape (or keep
+// the whole photo). Hands back the cropped photo, already shrunk for upload.
+function PhotoCropper({
+  lang,
+  file,
+  onDone,
+  onCancel,
+  onError,
+}: {
+  lang: Lang;
+  file: File;
+  onDone: (dataUrl: string) => void;
+  onCancel: () => void;
+  onError: (message: string) => void;
+}) {
+  const c = copy[lang];
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [shape, setShape] = useState<CropShape>("4:3");
+  const [zoom, setZoom] = useState(1);
+  // Where the crop sits inside the overflowing photo: 0 = left/top edge, 1 = right/bottom.
+  const [pan, setPan] = useState({ x: 0.5, y: 0.5 });
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const areaRef = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef({ x: 0, y: 0, pan: { x: 0.5, y: 0.5 }, distance: 0, zoom: 1 });
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPhoto(file)
+      .then((loaded) => {
+        if (!cancelled) setImage(loaded);
+      })
+      .catch((reason) => {
+        if (!cancelled) onError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Load once per chosen file.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file]);
+
+  useLayoutEffect(() => {
+    const area = areaRef.current;
+    if (!area) return;
+    const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+
+  const ratio = image ? cropShapes.find((item) => item.id === shape)?.ratio || image.width / image.height : 1;
+  const frameWidth = Math.min(box.width, box.height * ratio);
+  const frameHeight = frameWidth / ratio;
+  const scale = image ? Math.max(frameWidth / image.width, frameHeight / image.height) * zoom : 1;
+  const shownWidth = image ? image.width * scale : 0;
+  const shownHeight = image ? image.height * scale : 0;
+  const left = (frameWidth - shownWidth) * pan.x;
+  const top = (frameHeight - shownHeight) * pan.y;
+  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+  const startGesture = () => {
+    const points = [...pointers.current.values()];
+    const [a, b] = points;
+    gesture.current = {
+      x: a?.x ?? 0,
+      y: a?.y ?? 0,
+      pan,
+      distance: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0,
+      zoom,
+    };
+  };
+
+  const finish = () => {
+    if (!image || !frameWidth) return;
+    try {
+      onDone(encodePhoto(image, { x: -left / scale, y: -top / scale, width: frameWidth / scale, height: frameHeight / scale }));
+    } catch {
+      onError(c.photoFailed);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[90] flex flex-col bg-slate-950 text-white" role="dialog" aria-modal="true" aria-label={c.cropTitle}>
+      <div className="flex items-center justify-between px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+        <button className="rounded-full px-3 py-2 text-sm font-bold text-white/80" onClick={onCancel}>
+          {c.cancel}
+        </button>
+        <h2 className="text-base font-extrabold">{c.cropTitle}</h2>
+        <button className="rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" onClick={finish} disabled={!image}>
+          {c.cropDone}
+        </button>
+      </div>
+      <div ref={areaRef} className="relative mx-5 my-3 flex flex-1 items-center justify-center">
+        {image ? (
+          <div
+            className="relative touch-none select-none overflow-hidden rounded-2xl outline outline-2 outline-white/80"
+            style={{ width: frameWidth, height: frameHeight }}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+              startGesture();
+            }}
+            onPointerMove={(event) => {
+              if (!pointers.current.has(event.pointerId)) return;
+              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+              const points = [...pointers.current.values()];
+              const start = gesture.current;
+              if (points.length >= 2 && start.distance) {
+                const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+                setZoom(Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)));
+                return;
+              }
+              const overflowX = shownWidth - frameWidth;
+              const overflowY = shownHeight - frameHeight;
+              setPan({
+                x: overflowX > 0 ? clamp(start.pan.x - (event.clientX - start.x) / overflowX) : 0.5,
+                y: overflowY > 0 ? clamp(start.pan.y - (event.clientY - start.y) / overflowY) : 0.5,
+              });
+            }}
+            onPointerUp={(event) => {
+              pointers.current.delete(event.pointerId);
+              startGesture();
+            }}
+            onPointerCancel={(event) => {
+              pointers.current.delete(event.pointerId);
+              startGesture();
+            }}
+          >
+            <img
+              src={image.src}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute max-w-none"
+              style={{ width: shownWidth, height: shownHeight, left, top }}
+            />
+          </div>
+        ) : (
+          <p className="text-sm font-semibold text-white/70">{c.photoProcessing}</p>
+        )}
+      </div>
+      <div className="space-y-4 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <p className="text-center text-xs font-semibold text-white/60">{c.cropHint}</p>
+        <label className="flex items-center gap-3 text-white/70">
+          <Icon name="zoom_out" />
+          <input
+            className="flex-1 accent-sky-400"
+            type="range"
+            min={1}
+            max={4}
+            step={0.01}
+            value={zoom}
+            onChange={(event) => setZoom(Number(event.target.value))}
+            aria-label={c.cropZoom}
+          />
+          <Icon name="zoom_in" />
+        </label>
+        <div className="grid grid-cols-4 gap-2">
+          {cropShapes.map((item) => (
+            <button
+              key={item.id}
+              className={`rounded-full py-2 text-sm font-bold ${shape === item.id ? "bg-white text-slate-900" : "bg-white/10 text-white/80"}`}
+              onClick={() => {
+                setShape(item.id);
+                setZoom(1);
+                setPan({ x: 0.5, y: 0.5 });
+              }}
+              aria-pressed={shape === item.id}
+            >
+              {item.id === "original" ? c.cropOriginal : item.id}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const c = copy[lang];
   const [showCredits, setShowCredits] = useState(false);
@@ -6695,23 +7074,143 @@ function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   );
 }
 
+// Write a review right on the place page: just words, plus a photo if you like. The photo
+// shows only with the review, never as the place's picture.
+function ReviewComposer({
+  lang,
+  placeId,
+  text,
+  setText,
+  profileName,
+  setProfileName,
+  first,
+  onPublished,
+}: {
+  lang: Lang;
+  placeId: string;
+  text: string;
+  setText: (value: string) => void;
+  profileName: string;
+  setProfileName: (value: string) => void;
+  first: boolean;
+  onPublished: (review: SharedReview) => void;
+}) {
+  const c = copy[lang];
+  const [photo, setPhoto] = useState("");
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [needsName] = useState(!profileName.trim());
+  const started = text.length > 0 || Boolean(photo);
+  const canPublish = text.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
+  const publish = async () => {
+    setSubmitting(true);
+    setError("");
+    const result = await postJson<{ review: SharedReview }>("/api/reviews", { placeId, text, author: profileName, photo });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(publishErrorMessage(result.error, lang));
+      return;
+    }
+    setPhoto("");
+    onPublished(result.data.review);
+  };
+  return (
+    <section className="rounded-[1.7rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+      <textarea
+        className="min-h-20 w-full resize-none rounded-2xl bg-sky-50/60 p-3 text-sm outline-none focus:bg-sky-50"
+        maxLength={limits.review}
+        placeholder={first ? c.beFirstReview : c.reviewPlaceholder}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        aria-label={c.writeReview}
+      />
+      {photo && (
+        <div className="relative mt-2 w-24 overflow-hidden rounded-xl">
+          <img src={photo} alt="" className="h-24 w-24 object-cover" />
+          <button
+            className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white"
+            onClick={() => setPhoto("")}
+            aria-label={c.removePhoto}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
+          </button>
+        </div>
+      )}
+      {started && needsName && (
+        <input
+          className="profile-field mt-2"
+          maxLength={limits.nickname}
+          placeholder={`${c.nickname} *`}
+          value={profileName}
+          onChange={(event) => setProfileName(event.target.value)}
+        />
+      )}
+      <div className="mt-2 flex items-center gap-2">
+        <label className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-sky-50 text-sky-600" aria-label={c.addPhoto} title={c.addPhoto}>
+          <Icon name="add_photo_alternate" />
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setError("");
+              setCropFile(file);
+            }}
+          />
+        </label>
+        <p className="min-w-0 flex-1 text-[11px] font-semibold leading-4 text-slate-400">{started ? c.publicNotice : ""}</p>
+        <button
+          className="shrink-0 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue disabled:opacity-40 disabled:shadow-none"
+          disabled={!canPublish}
+          onClick={publish}
+        >
+          {submitting ? c.publishing : c.publish}
+        </button>
+      </div>
+      {error && <p className="mt-2 px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
+      {cropFile && (
+        <PhotoCropper
+          lang={lang}
+          file={cropFile}
+          onDone={(dataUrl) => {
+            setPhoto(dataUrl);
+            setCropFile(null);
+          }}
+          onCancel={() => setCropFile(null)}
+          onError={(message) => {
+            setError(message);
+            setCropFile(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
 function Comment({
   name,
   school,
   text,
   tags = [],
   rating = null,
+  photo = "",
   onReport,
   reportLabel = "",
 }: {
   name: string;
   school: string;
   text: string;
+  photo?: string;
   tags?: string[];
   rating?: number | null;
   onReport?: () => void;
   reportLabel?: string;
 }) {
+  const [photoOpen, setPhotoOpen] = useState(false);
   return (
     <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex gap-3">
@@ -6728,6 +7227,16 @@ function Comment({
         )}
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
+      {photo && (
+        <button className="mt-3 block w-full overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
+          <img src={photo} alt="" loading="lazy" className="max-h-72 w-full object-cover" />
+        </button>
+      )}
+      {photoOpen && (
+        <button className="page-fade fixed inset-0 z-[90] grid place-items-center bg-slate-950/90 p-4" onClick={() => setPhotoOpen(false)} aria-label="Close">
+          <img src={photo} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
+        </button>
+      )}
       {(tags.length > 0 || onReport) && (
         <div className="mt-3 flex items-end gap-1.5">
           <div className="flex flex-1 flex-wrap gap-1.5">

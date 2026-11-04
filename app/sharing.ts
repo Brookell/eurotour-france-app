@@ -136,6 +136,8 @@ export type SharedReview = {
   text: string;
   tags: ReviewTag[];
   author: string;
+  // URL of the review's photo, or "".
+  photo: string;
   createdAt: string;
 };
 

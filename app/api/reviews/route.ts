@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { reviews, spots } from "../../../db/schema";
+import { reviewPhotos, reviews, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
 import {
   aspectsForCategory,
@@ -15,6 +15,9 @@ import {
 } from "../../sharing";
 
 const maxReviewsPerHour = 20;
+// Same rules as share photos: shrunk on the phone to ~330 KB, capped here.
+const maxPhotoLength = 1_000_000;
+const photoPattern = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const placeIdPattern = /^[a-z0-9-]{1,40}$/;
 
 function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
@@ -26,6 +29,7 @@ function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
     text: row.text,
     tags: parseJsonList(row.tags) as ReviewTag[],
     author: row.author,
+    photo: row.hasPhoto ? `/api/review-photo?id=${row.id}` : "",
     createdAt: row.createdAt,
   };
 }
@@ -33,6 +37,12 @@ function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
+    // ?latest=1: the newest reviews anywhere, for the home feed.
+    if (params.get("latest") !== null) {
+      const db = await getReadyDb();
+      const rows = await db.select().from(reviews).where(eq(reviews.hidden, 0)).orderBy(desc(reviews.createdAt), desc(reviews.id)).limit(20);
+      return Response.json({ reviews: rows.map(toSharedReview) });
+    }
     // ?ids=1,2,3 returns those reviews: the profile's "my reviews" list, whose ids live in the browser.
     const idsParam = params.get("ids");
     if (idsParam !== null) {
@@ -79,11 +89,13 @@ export async function POST(request: Request) {
     if (!placeIdPattern.test(placeId)) return Response.json({ error: "placeId" }, { status: 400 });
     if (text.length < limits.reviewMin || !author) return Response.json({ error: "missing" }, { status: 400 });
 
+    const photo = typeof body.photo === "string" ? body.photo : "";
+    if (photo && (photo.length > maxPhotoLength || !photoPattern.test(photo))) return Response.json({ error: "photo" }, { status: 400 });
+
     const db = await getReadyDb();
-    // Shared spots tell us their category, so we know exactly which aspects must be rated.
-    // Example places live only in the page code, so for those we require overall + value
-    // and accept any other known aspects.
-    let required: RatingAspect[] = ["overall", "value"];
+    // Star ratings are optional (a review can be just words). Any that are sent must be
+    // aspects this kind of place has: shared spots tell us their category; example places
+    // live only in the page code, so for those any known aspect is fine.
     let allowed: readonly RatingAspect[] = ratingAspects;
     if (placeId.startsWith(spotIdPrefix)) {
       const spotId = Number(placeId.slice(spotIdPrefix.length));
@@ -91,14 +103,12 @@ export async function POST(request: Request) {
         ? await db.select({ id: spots.id, category: spots.category }).from(spots).where(and(eq(spots.id, spotId), eq(spots.hidden, 0)))
         : [];
       if (!spot) return Response.json({ error: "placeId" }, { status: 404 });
-      required = aspectsForCategory(spot.category);
-      allowed = required;
+      allowed = aspectsForCategory(spot.category);
     }
     const aspects: AspectRatings = {};
     for (const aspect of allowed) {
       if (isRating(submitted[aspect])) aspects[aspect] = submitted[aspect];
     }
-    if (required.some((aspect) => aspects[aspect] === undefined)) return Response.json({ error: "rating" }, { status: 400 });
 
     const hash = await clientHash(request);
     if (await isRateLimited(reviews, hash, maxReviewsPerHour)) return Response.json({ error: "rate_limited" }, { status: 429 });
@@ -107,14 +117,16 @@ export async function POST(request: Request) {
       .insert(reviews)
       .values({
         placeId,
-        rating: aspects.overall,
+        rating: aspects.overall ?? null,
         aspects: JSON.stringify(aspects),
         text,
         tags: JSON.stringify(Array.from(new Set(tags))),
         author,
+        hasPhoto: photo ? 1 : 0,
         clientHash: hash,
       })
       .returning();
+    if (photo) await db.insert(reviewPhotos).values({ reviewId: row.id, dataUrl: photo });
     return Response.json({ review: toSharedReview(row) }, { status: 201 });
   } catch (error) {
     return routeError(error);
