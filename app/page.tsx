@@ -775,9 +775,7 @@ const copy = {
     removePhoto: "Remove photo",
     cropTitle: "Crop photo",
     cropDone: "Done",
-    cropHint: "Drag to move · pinch or slide to zoom",
-    cropZoom: "Zoom",
-    cropOriginal: "Full",
+    cropHint: "Drag the photo. What's inside the frame is what everyone sees.",
     photoFailed: "That photo couldn't be read. Try another one, or a screenshot of it.",
     photoHeic: "This photo is in HEIC/HEIF format, which this browser can't open. Pick a JPEG photo, send a screenshot of it, or switch your camera to JPEG (\"Most compatible\").",
     photoRejected: "The photo couldn't be uploaded. Try a different photo, or publish without one and add it later.",
@@ -1248,9 +1246,7 @@ const copy = {
     removePhoto: "删除照片",
     cropTitle: "裁剪照片",
     cropDone: "完成",
-    cropHint: "拖动调整位置 · 双指或滑块缩放",
-    cropZoom: "缩放",
-    cropOriginal: "原图",
+    cropHint: "拖动照片，框里的部分就是大家看到的样子",
     photoFailed: "这张照片读不出来，换一张试试，或者用它的截图。",
     photoHeic: "这张照片是 HEIC/HEIF 格式，这个浏览器打不开。可以换一张 JPG 照片、用这张照片的截图，或者在相机设置里把照片格式改成「兼容性最佳 / JPEG」。",
     photoRejected: "照片没能上传。换一张照片试试，或者先不放照片发布，之后再编辑加上。",
@@ -5689,7 +5685,7 @@ function SharePage({
         <p className="text-xs font-bold text-slate-500">{c.placePhoto}</p>
         {shownPhoto ? (
           <div className="relative mt-2 overflow-hidden rounded-[1.5rem]">
-            <img src={shownPhoto} alt="" className="h-48 w-full object-cover" />
+            <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
             <button
               className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur"
               onClick={() => {
@@ -7251,16 +7247,8 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   );
 }
 
-const cropShapes = [
-  { id: "original", ratio: 0 },
-  { id: "4:3", ratio: 4 / 3 },
-  { id: "1:1", ratio: 1 },
-  { id: "3:4", ratio: 3 / 4 },
-] as const;
-type CropShape = (typeof cropShapes)[number]["id"];
-
-// Full-screen cropper: drag to move, pinch or use the slider to zoom, pick a shape (or keep
-// the whole photo). Hands back the cropped photo, already shrunk for upload.
+// Full-screen cropper: one square frame, the same shape the photo is shown in across the app.
+// Drag the photo to choose what's inside; it hands back that square, shrunk for upload.
 function PhotoCropper({
   lang,
   file,
@@ -7276,14 +7264,15 @@ function PhotoCropper({
 }) {
   const c = copy[lang];
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [shape, setShape] = useState<CropShape>("4:3");
-  const [zoom, setZoom] = useState(1);
-  // Where the crop sits inside the overflowing photo: 0 = left/top edge, 1 = right/bottom.
+  // Where the frame sits inside the overflowing photo: 0 = left/top edge, 1 = right/bottom.
   const [pan, setPan] = useState({ x: 0.5, y: 0.5 });
-  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [frame, setFrame] = useState(0);
   const areaRef = useRef<HTMLDivElement>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef({ x: 0, y: 0, pan: { x: 0.5, y: 0.5 }, distance: 0, zoom: 1 });
+  const drag = useRef<{ id: number; x: number; y: number; pan: { x: number; y: number } } | null>(null);
+  // Our own link to the photo for showing it. Safari can't show an image whose link was
+  // already released, so this one stays alive until the cropper closes.
+  const [previewUrl] = useState(() => URL.createObjectURL(file));
+  useEffect(() => () => URL.revokeObjectURL(previewUrl), [previewUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -7304,37 +7293,23 @@ function PhotoCropper({
   useLayoutEffect(() => {
     const area = areaRef.current;
     if (!area) return;
-    const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    const observer = new ResizeObserver(([entry]) => setFrame(Math.min(entry.contentRect.width, entry.contentRect.height)));
     observer.observe(area);
     return () => observer.disconnect();
   }, []);
 
-  const ratio = image ? cropShapes.find((item) => item.id === shape)?.ratio || image.width / image.height : 1;
-  const frameWidth = Math.min(box.width, box.height * ratio);
-  const frameHeight = frameWidth / ratio;
-  const scale = image ? Math.max(frameWidth / image.width, frameHeight / image.height) * zoom : 1;
+  // The photo covers the square frame; the longer side overflows and can be dragged.
+  const scale = image ? Math.max(frame / image.width, frame / image.height) : 1;
   const shownWidth = image ? image.width * scale : 0;
   const shownHeight = image ? image.height * scale : 0;
-  const left = (frameWidth - shownWidth) * pan.x;
-  const top = (frameHeight - shownHeight) * pan.y;
+  const left = (frame - shownWidth) * pan.x;
+  const top = (frame - shownHeight) * pan.y;
   const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-  const startGesture = () => {
-    const points = [...pointers.current.values()];
-    const [a, b] = points;
-    gesture.current = {
-      x: a?.x ?? 0,
-      y: a?.y ?? 0,
-      pan,
-      distance: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0,
-      zoom,
-    };
-  };
-
   const finish = () => {
-    if (!image || !frameWidth) return;
+    if (!image || !frame) return;
     try {
-      onDone(encodePhoto(image, { x: -left / scale, y: -top / scale, width: frameWidth / scale, height: frameHeight / scale }));
+      onDone(encodePhoto(image, { x: -left / scale, y: -top / scale, width: frame / scale, height: frame / scale }));
     } catch {
       onError(c.photoFailed);
     }
@@ -7351,44 +7326,34 @@ function PhotoCropper({
           {c.cropDone}
         </button>
       </div>
-      <div ref={areaRef} className="relative mx-5 my-3 flex flex-1 items-center justify-center">
+      <div ref={areaRef} className="mx-5 my-3 flex flex-1 items-center justify-center">
         {image ? (
           <div
             className="relative touch-none select-none overflow-hidden rounded-2xl outline outline-2 outline-white/80"
-            style={{ width: frameWidth, height: frameHeight }}
+            style={{ width: frame, height: frame }}
             onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId);
-              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-              startGesture();
+              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, pan };
             }}
             onPointerMove={(event) => {
-              if (!pointers.current.has(event.pointerId)) return;
-              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-              const points = [...pointers.current.values()];
-              const start = gesture.current;
-              if (points.length >= 2 && start.distance) {
-                const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
-                setZoom(Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)));
-                return;
-              }
-              const overflowX = shownWidth - frameWidth;
-              const overflowY = shownHeight - frameHeight;
+              const start = drag.current;
+              if (!start || start.id !== event.pointerId) return;
+              const overflowX = shownWidth - frame;
+              const overflowY = shownHeight - frame;
               setPan({
                 x: overflowX > 0 ? clamp(start.pan.x - (event.clientX - start.x) / overflowX) : 0.5,
                 y: overflowY > 0 ? clamp(start.pan.y - (event.clientY - start.y) / overflowY) : 0.5,
               });
             }}
-            onPointerUp={(event) => {
-              pointers.current.delete(event.pointerId);
-              startGesture();
+            onPointerUp={() => {
+              drag.current = null;
             }}
-            onPointerCancel={(event) => {
-              pointers.current.delete(event.pointerId);
-              startGesture();
+            onPointerCancel={() => {
+              drag.current = null;
             }}
           >
             <img
-              src={image.src}
+              src={previewUrl}
               alt=""
               draggable={false}
               className="pointer-events-none absolute max-w-none"
@@ -7399,39 +7364,7 @@ function PhotoCropper({
           <p className="text-sm font-semibold text-white/70">{c.photoProcessing}</p>
         )}
       </div>
-      <div className="space-y-4 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <p className="text-center text-xs font-semibold text-white/60">{c.cropHint}</p>
-        <label className="flex items-center gap-3 text-white/70">
-          <Icon name="zoom_out" />
-          <input
-            className="flex-1 accent-sky-400"
-            type="range"
-            min={1}
-            max={4}
-            step={0.01}
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
-            aria-label={c.cropZoom}
-          />
-          <Icon name="zoom_in" />
-        </label>
-        <div className="grid grid-cols-4 gap-2">
-          {cropShapes.map((item) => (
-            <button
-              key={item.id}
-              className={`rounded-full py-2 text-sm font-bold ${shape === item.id ? "bg-white text-slate-900" : "bg-white/10 text-white/80"}`}
-              onClick={() => {
-                setShape(item.id);
-                setZoom(1);
-                setPan({ x: 0.5, y: 0.5 });
-              }}
-              aria-pressed={shape === item.id}
-            >
-              {item.id === "original" ? c.cropOriginal : item.id}
-            </button>
-          ))}
-        </div>
-      </div>
+      <p className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs font-semibold text-white/60">{c.cropHint}</p>
     </div>
   );
 }
@@ -7678,8 +7611,8 @@ function Comment({
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
       {photo && (
-        <button className="mt-3 block w-full overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
-          <img src={photo} alt="" loading="lazy" className="max-h-72 w-full object-cover" />
+        <button className="mt-3 block w-full max-w-[16rem] overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
+          <img src={photo} alt="" loading="lazy" className="aspect-square w-full max-w-[16rem] rounded-2xl object-cover" />
         </button>
       )}
       {photoOpen && (
