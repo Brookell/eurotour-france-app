@@ -14,6 +14,7 @@ import {
   type CountryCode,
   type RatingAspect,
   type ReviewStats,
+  type SharedReply,
   type SharedReview,
   type SharedSpot,
   type SpotCategory,
@@ -990,8 +991,8 @@ const copy = {
     placeNameZh: "Chinese name (optional)",
     placeNameZhPlaceholder: "e.g. 莱特纳公园啤酒花园",
     category: "Category",
-    yourTip: "Your tip",
-    tipPlaceholder: "Why go? What should students know (when to go, how to save money, what to skip)?",
+    yourTip: "Your review",
+    tipPlaceholder: "How was it? Is it worth going, and is there anything others should know before they go?",
     nickname: "Your nickname",
     publishSpot: "Publish place",
     publishing: "Publishing...",
@@ -1003,6 +1004,11 @@ const copy = {
     addToCollection: "Add to a collection (optional)",
     collectionCount: "{n} places",
     refresh: "Refresh",
+    updatesTitle: "What's new",
+    reply: "Reply",
+    send: "Send",
+    replyPlaceholder: "Reply to {name}…",
+    replyNeedsName: "Add a nickname in Profile first.",
     reviewedBadge: "Review",
     greeting: "Hi, {name}",
     greetingNoName: "Hi there!",
@@ -1447,8 +1453,8 @@ const copy = {
     placeNameZh: "中文名称（选填）",
     placeNameZhPlaceholder: "例如：莱特纳公园啤酒花园",
     category: "分类",
-    yourTip: "你的攻略",
-    tipPlaceholder: "为什么值得去？学生需要知道什么（什么时候去、怎么省钱、哪些可以跳过）？",
+    yourTip: "你的评价",
+    tipPlaceholder: "说说你的真实感受：值不值得去？有什么想提醒大家的？",
     nickname: "你的昵称",
     publishSpot: "发布地点",
     publishing: "发布中...",
@@ -1460,6 +1466,11 @@ const copy = {
     addToCollection: "加入合集（可选）",
     collectionCount: "{n} 个地点",
     refresh: "刷新",
+    updatesTitle: "最新更新",
+    reply: "回复",
+    send: "发送",
+    replyPlaceholder: "回复 {name}…",
+    replyNeedsName: "先在「我的」里填一个昵称再回复。",
     reviewedBadge: "点评",
     greeting: "你好，{name}",
     greetingNoName: "你好！",
@@ -3021,6 +3032,120 @@ function OnboardingPage({
 const teamPickIds = ["cz-charles-bridge", "it-colosseum", "pt-belem-tower", "gr-oia", "hu-szimpla-kert", "nl-keukenhof"];
 const minimumFeedPosts = 4;
 
+// What's new, newest first. Add an entry at the top whenever a release has something worth
+// telling people; the bell shows a dot until they've opened it once after that.
+const appUpdates = [
+  {
+    id: "2026-11-05",
+    date: "2026-11-05",
+    icon: "reply",
+    title: { zh: "可以回复评论了", en: "Reply to reviews" },
+    body: { zh: "在地点页的评论下面点「回复」，就能直接和写评论的同学聊。", en: "Tap Reply under a review on a place page to answer the person who wrote it." },
+  },
+  {
+    id: "2026-11-05-collections",
+    date: "2026-11-05",
+    icon: "auto_awesome",
+    title: { zh: "把地点加进合集", en: "Add places to collections" },
+    body: { zh: "分享地点时可以选「加入合集」。成人合集新增红灯区、情趣博物馆、红磨坊和疯马秀。", en: "When sharing a place you can now add it to a collection. Grown-ups only gained red-light districts, sex museums, the Moulin Rouge and Crazy Horse." },
+  },
+  {
+    id: "2026-11-04-feed",
+    date: "2026-11-04",
+    icon: "forum",
+    title: { zh: "新的「动态」页", en: "New Feed tab" },
+    body: { zh: "导航栏中间的「动态」能看到大家最新的分享和评论，右上角可以刷新。", en: "The Feed tab in the middle of the bar shows everyone's latest shares and reviews, with a refresh button." },
+  },
+  {
+    id: "2026-11-04-photos",
+    date: "2026-11-04",
+    icon: "crop",
+    title: { zh: "裁剪照片，评论也能带图", en: "Crop photos, add one to reviews" },
+    body: { zh: "上传照片前可以拖动、缩放和选比例。写评论时也能加一张照片。", en: "Move, zoom and pick a shape before uploading. Reviews can now have a photo too." },
+  },
+  {
+    id: "2026-11-04-fun",
+    date: "2026-11-04",
+    icon: "sentiment_very_dissatisfied",
+    title: { zh: "趣味合集上线", en: "Fun collections" },
+    body: { zh: "首页的丑东西合集、成人合集、阴森合集和出片合集，换个角度逛欧洲。", en: "Gloriously ugly, Grown-ups only, Spooky and Made for photos: new ways to explore, on the home page." },
+  },
+] as const;
+
+const updatesSeenKey = "eurotour:updates-seen";
+
+function readUpdatesSeen() {
+  try {
+    return window.localStorage.getItem(updatesSeenKey) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function UpdatesButton({ lang }: { lang: Lang }) {
+  const c = copy[lang];
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(readUpdatesSeen);
+  const latest = appUpdates[0].id;
+  const hasNew = seen !== latest;
+  // How many entries were new when the sheet opened, so their NEW badges stay while it's open.
+  const [unseenCount, setUnseenCount] = useState(0);
+  const openSheet = () => {
+    const seenIndex = appUpdates.findIndex((item) => item.id === seen);
+    setUnseenCount(seenIndex === -1 ? appUpdates.length : seenIndex);
+    setOpen(true);
+    setSeen(latest);
+    try {
+      window.localStorage.setItem(updatesSeenKey, latest);
+    } catch {
+      // Then the dot just shows again next time.
+    }
+  };
+  return (
+    <>
+      <button
+        className="relative grid h-9 w-9 place-items-center rounded-full bg-white/80 text-slate-600 shadow-soft transition active:scale-90"
+        onClick={openSheet}
+        aria-label={c.updatesTitle}
+        title={c.updatesTitle}
+      >
+        <Icon name="notifications" filled={hasNew} />
+        {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
+            <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
+              <span className="text-sky-500"><Icon name="campaign" filled /></span> {c.updatesTitle}
+            </h2>
+            <ul className="mt-4 space-y-3">
+              {appUpdates.map((item, index) => (
+                <li key={item.id} className="flex gap-3 rounded-2xl bg-sky-50/70 p-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-sky-500 shadow-soft">
+                    <Icon name={item.icon} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                      {item.title[lang]}
+                      {index < unseenCount && <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">NEW</span>}
+                    </p>
+                    <p className="mt-0.5 text-sm leading-6 text-slate-600">{item.body[lang]}</p>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-400">{item.date}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={() => setOpen(false)}>
+              {c.close}
+            </button>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
 function DiscoveryPage({
   lang,
   setLang,
@@ -3121,7 +3246,10 @@ function DiscoveryPage({
             </div>
           )}
         </div>
-        <LanguageToggle lang={lang} setLang={setLang} />
+        <div className="flex items-center gap-2">
+          <UpdatesButton lang={lang} />
+          <LanguageToggle lang={lang} setLang={setLang} />
+        </div>
       </header>
 
       <button
@@ -4696,6 +4824,18 @@ function DetailPage({
                   tags={review.tags.map((tag) => c.reviewTags[tag])}
                   onReport={() => setReportTarget({ type: "review", id: review.id })}
                   reportLabel={c.report}
+                  lang={lang}
+                  replies={review.replies ?? []}
+                  onReply={async (text) => {
+                    if (!profileName.trim()) return c.replyNeedsName;
+                    const result = await postJson<{ reply: SharedReply }>("/api/review-replies", { reviewId: review.id, text, author: profileName.trim() });
+                    if (!result.ok) return publishErrorMessage(result.error, lang);
+                    setReviews((current) =>
+                      current.map((item) => (item.id === review.id ? { ...item, replies: [...(item.replies ?? []), result.data.reply] } : item)),
+                    );
+                    return "";
+                  }}
+                  onReportReply={(id) => setReportTarget({ type: "reply", id })}
                 />
               ))}
             </div>
@@ -6729,7 +6869,7 @@ function InfoRow({ icon, title, value, action, actionHref }: { icon: string; tit
   );
 }
 
-type ReportTarget = { type: "spot" | "review" | "app"; id: string };
+type ReportTarget = { type: "spot" | "review" | "reply" | "app"; id: string };
 
 // Report a place or review, or (for target "app") send feedback about the app itself.
 function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarget; onClose: () => void }) {
@@ -7226,17 +7366,44 @@ function Comment({
   photo = "",
   onReport,
   reportLabel = "",
+  lang,
+  replies = [],
+  onReply,
+  onReportReply,
 }: {
   name: string;
   school: string;
   text: string;
   photo?: string;
+  lang?: Lang;
+  replies?: SharedReply[];
+  // Sends a reply; resolves to an error message, or "" when it worked.
+  onReply?: (text: string) => Promise<string>;
+  onReportReply?: (id: string) => void;
   tags?: string[];
   rating?: number | null;
   onReport?: () => void;
   reportLabel?: string;
 }) {
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [replying, setReplying] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyError, setReplyError] = useState("");
+  const c = copy[lang ?? "zh"];
+  const sendReply = async () => {
+    if (!onReply || !replyText.trim()) return;
+    setReplyBusy(true);
+    setReplyError("");
+    const error = await onReply(replyText.trim());
+    setReplyBusy(false);
+    if (error) {
+      setReplyError(error);
+      return;
+    }
+    setReplyText("");
+    setReplying(false);
+  };
   return (
     <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex gap-3">
@@ -7263,18 +7430,73 @@ function Comment({
           <img src={photo} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
         </button>
       )}
-      {(tags.length > 0 || onReport) && (
+      {(tags.length > 0 || onReport || onReply) && (
         <div className="mt-3 flex items-end gap-1.5">
           <div className="flex flex-1 flex-wrap gap-1.5">
             {tags.map((tag) => (
               <span key={tag} className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">{tag}</span>
             ))}
           </div>
+          {onReply && (
+            <button
+              className="flex shrink-0 items-center gap-0.5 rounded-full px-2 py-1 text-xs font-bold text-sky-600 transition active:scale-95"
+              onClick={() => setReplying((open) => !open)}
+              aria-expanded={replying}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>reply</span> {c.reply}
+            </button>
+          )}
           {onReport && (
             <button className="shrink-0 text-slate-300 transition hover:text-slate-500" onClick={onReport} aria-label={reportLabel} title={reportLabel}>
               <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>flag</span>
             </button>
           )}
+        </div>
+      )}
+      {replies.length > 0 && (
+        <ul className="mt-3 space-y-2 border-l-2 border-sky-100 pl-3">
+          {replies.map((reply) => (
+            <li key={reply.id} className="group text-sm leading-5">
+              <span className="font-bold text-slate-700">{reply.author}</span>
+              <span className="text-slate-600">：{reply.text}</span>
+              <span className="ml-1.5 whitespace-nowrap text-[11px] font-semibold text-slate-400">{timeAgo(reply.createdAt, lang ?? "zh")}</span>
+              {onReportReply && (
+                <button
+                  className="ml-1 align-middle text-slate-300 hover:text-slate-500"
+                  onClick={() => onReportReply(reply.id)}
+                  aria-label={reportLabel}
+                  title={reportLabel}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "13px" }}>flag</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {replying && (
+        <div className="mt-3">
+          <div className="flex items-center gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-full bg-sky-50/70 px-4 py-2.5 text-sm outline-none focus:bg-sky-50"
+              maxLength={limits.reply}
+              placeholder={c.replyPlaceholder.replace("{name}", name)}
+              value={replyText}
+              onChange={(event) => setReplyText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") sendReply();
+              }}
+              ref={focusOnMount}
+            />
+            <button
+              className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+              disabled={!replyText.trim() || replyBusy}
+              onClick={sendReply}
+            >
+              {c.send}
+            </button>
+          </div>
+          {replyError && <p className="mt-1.5 px-2 text-xs font-bold text-rose-500" role="alert">{replyError}</p>}
         </div>
       )}
     </article>

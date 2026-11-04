@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { reports, reviews, spots } from "../../../db/schema";
+import { reports, reviewReplies, reviews, spots } from "../../../db/schema";
 import { cleanText, clientHash, getReadyDb, isRateLimited, routeError } from "../../../db/request";
 import { spotIdPrefix } from "../../sharing";
 
@@ -7,7 +7,7 @@ const maxReportsPerHour = 10;
 // Reports from this many different people hide a place or review until someone checks it.
 const hideAfterReports = 3;
 const reasons = ["spam", "wrong", "offensive", "other", "feedback"] as const;
-const targetTypes = ["spot", "review", "app"] as const;
+const targetTypes = ["spot", "review", "reply", "app"] as const;
 
 type TargetType = (typeof targetTypes)[number];
 
@@ -50,6 +50,7 @@ export async function POST(request: Request) {
         .where(and(eq(reports.targetType, targetType), eq(reports.targetId, targetId)));
       if ((row?.count ?? 0) >= hideAfterReports) {
         if (targetType === "spot") await db.update(spots).set({ hidden: 1 }).where(eq(spots.id, numericId));
+        else if (targetType === "reply") await db.update(reviewReplies).set({ hidden: 1 }).where(eq(reviewReplies.id, numericId));
         else await db.update(reviews).set({ hidden: 1 }).where(eq(reviews.id, numericId));
       }
     }

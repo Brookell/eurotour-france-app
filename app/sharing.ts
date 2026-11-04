@@ -103,6 +103,7 @@ export const limits = {
   tipMin: 10,
   tip: 1000,
   reviewMin: 5,
+  reply: 500,
   review: 2000,
 } as const;
 
@@ -134,6 +135,13 @@ export type SharedSpot = {
   createdAt: string;
 };
 
+export type SharedReply = {
+  id: string;
+  text: string;
+  author: string;
+  createdAt: string;
+};
+
 export type SharedReview = {
   id: string;
   placeId: string;
@@ -144,6 +152,8 @@ export type SharedReview = {
   author: string;
   // URL of the review's photo, or "".
   photo: string;
+  // Replies from other students, oldest first.
+  replies: SharedReply[];
   createdAt: string;
 };
 

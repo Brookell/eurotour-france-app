@@ -85,6 +85,13 @@
       "when": 1793833281020,
       "tag": "0011_black_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1793833834398,
+      "tag": "0012_colossal_patriot",
+      "breakpoints": true
     }
   ]
 }

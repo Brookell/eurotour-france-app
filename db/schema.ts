@@ -96,6 +96,21 @@ export const events = sqliteTable(
 
 // Photos students upload with a public place: one per place, a JPEG/WebP data URL already
 // shrunk on the phone (which also drops the photo's GPS data). Served by /api/spot-photo.
+// A reply to a review. Reported replies get hidden like reviews do.
+export const reviewReplies = sqliteTable(
+  "review_replies",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    reviewId: integer("review_id").notNull(),
+    text: text("text").notNull(),
+    author: text("author").notNull(),
+    clientHash: text("client_hash").notNull(),
+    hidden: integer("hidden").notNull().default(0),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("review_replies_review_idx").on(table.reviewId, table.createdAt), index("review_replies_client_idx").on(table.clientHash, table.createdAt)],
+);
+
 // A photo attached to a review, same format as spot_photos. Served by /api/review-photo.
 export const reviewPhotos = sqliteTable("review_photos", {
   reviewId: integer("review_id").primaryKey(),
