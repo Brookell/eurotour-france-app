@@ -24,14 +24,14 @@ import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 
-type Page = "home" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews";
+type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, search: 0, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1 };
+const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1 };
 
 type Place = {
   id: string;
@@ -607,7 +607,7 @@ const copy = {
     address: "Address",
     openMap: "Open map",
     openingHours: "Opening hours",
-    notes: "Student notes",
+    notes: "Reviews",
     latest: "Latest",
     writeReview: "Write a review",
     writeReviewTitle: "Write Review",
@@ -883,6 +883,7 @@ const copy = {
     },
     navHome: "Home",
     navSearch: "Search",
+    navFeed: "Feed",
     navSaved: "Saved",
     navReviews: "Reviews",
     navProfile: "Profile",
@@ -1062,7 +1063,7 @@ const copy = {
     address: "地址",
     openMap: "打开地图",
     openingHours: "开放时间",
-    notes: "学生笔记",
+    notes: "评论",
     latest: "最新",
     writeReview: "写评论",
     writeReviewTitle: "写评论",
@@ -1338,6 +1339,7 @@ const copy = {
     },
     navHome: "首页",
     navSearch: "搜索",
+    navFeed: "动态",
     navSaved: "收藏",
     navReviews: "评论",
     navProfile: "我的",
@@ -2316,7 +2318,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
     if (from === 0 && to > 0) setReturnTo(page);
-    if (nextPage === "country" || nextPage === "myReviews") setHubPage(nextPage);
+    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search") setHubPage(nextPage);
     else if (to === 0) setHubPage(null);
     pendingScroll.current = to <= from ? (scrollMemory.current[nextPage] ?? 0) : 0;
     setTransition(to > from ? (nextPage === "detail" ? "expand" : "slide") : to < from ? "back" : "fade");
@@ -2463,17 +2465,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
                 setCountryPage(code as CountryCode);
                 navigateTo("country");
               }}
-              sharedPlaces={sharedPlaces}
               allPlaces={places}
-              sharedStatus={sharedStatus}
-              latestReviews={latestReviews}
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                setReloadKey((key) => key + 1);
-              }}
-              onRetry={retryShared}
-              onShare={openShare}
+              onOpenSearch={() => navigateTo("search")}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               onOpenPlace={openPlace}
@@ -2500,9 +2493,30 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onShare={(city) => openShare(countryPage, city)}
             />
           )}
+          {onboarded && page === "feed" && (
+            <FeedPage
+              lang={lang}
+              sharedPlaces={sharedPlaces}
+              allPlaces={places}
+              sharedStatus={sharedStatus}
+              latestReviews={latestReviews}
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                setReloadKey((key) => key + 1);
+              }}
+              onRetry={retryShared}
+              onShare={() => openShare()}
+              onOpenPlace={openPlace}
+              onSave={toggleSaved}
+              saved={wanted}
+              reviewStats={reviewStats}
+            />
+          )}
           {onboarded && page === "search" && (
             <SearchPage
               lang={lang}
+              onBack={goBack}
               country={country}
               setCountry={setCountry}
               countryOptions={countryOptions}
@@ -3010,14 +3024,8 @@ function DiscoveryPage({
   setExchangeCity,
   profileName,
   onBrowseCountry,
-  sharedPlaces,
   allPlaces,
-  sharedStatus,
-  latestReviews,
-  refreshing,
-  onRefresh,
-  onRetry,
-  onShare,
+  onOpenSearch,
   wishCountries,
   setWishCountries,
   onOpenPlace,
@@ -3031,14 +3039,8 @@ function DiscoveryPage({
   setExchangeCity: (city: string) => void;
   profileName: string;
   onBrowseCountry: (countryCode: string) => void;
-  sharedPlaces: Place[];
   allPlaces: Place[];
-  sharedStatus: LoadStatus;
-  latestReviews: SharedReview[];
-  refreshing: boolean;
-  onRefresh: () => void;
-  onRetry: () => void;
-  onShare: (countryCode?: CountryCode) => void;
+  onOpenSearch: () => void;
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   onOpenPlace: (place: Place) => void;
@@ -3047,22 +3049,6 @@ function DiscoveryPage({
   reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
-  // New shares and new reviews in one list, newest first. A review only shows when its place
-  // is one this phone knows (a hidden share's reviews drop out with it).
-  const placeById = new Map(allPlaces.map((place) => [place.id, place]));
-  const feed = [
-    ...sharedPlaces.map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
-    ...latestReviews.flatMap((review) => {
-      const place = placeById.get(review.placeId);
-      return place && place.source !== "private" ? [{ kind: "review" as const, key: `review-${review.id}`, at: review.createdAt, place, review }] : [];
-    }),
-  ]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 8);
-  const teamPicks = teamPickIds
-    .map((id) => allPlaces.find((place) => place.id === id))
-    .filter((place): place is Place => Boolean(place))
-    .slice(0, Math.max(0, minimumFeedPosts - feed.length));
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
@@ -3134,6 +3120,14 @@ function DiscoveryPage({
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
 
+      <button
+        className="-mt-2 flex w-full items-center gap-2 rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm text-slate-400 shadow-soft transition active:scale-[0.99]"
+        onClick={onOpenSearch}
+      >
+        <span className="text-sky-500"><Icon name="search" /></span>
+        {c.searchPlaceholder}
+      </button>
+
       <WishList
         lang={lang}
         wishCountries={wishCountries}
@@ -3149,10 +3143,63 @@ function DiscoveryPage({
 
       <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} />
 
+    </div>
+  );
+}
+
+// The social tab: new shares and new reviews from everyone, newest first.
+function FeedPage({
+  lang,
+  sharedPlaces,
+  allPlaces,
+  sharedStatus,
+  latestReviews,
+  refreshing,
+  onRefresh,
+  onRetry,
+  onShare,
+  onOpenPlace,
+  onSave,
+  saved,
+  reviewStats,
+}: {
+  lang: Lang;
+  sharedPlaces: Place[];
+  allPlaces: Place[];
+  sharedStatus: LoadStatus;
+  latestReviews: SharedReview[];
+  refreshing: boolean;
+  onRefresh: () => void;
+  onRetry: () => void;
+  onShare: () => void;
+  onOpenPlace: (place: Place) => void;
+  onSave: (id: string) => void;
+  saved: string[];
+  reviewStats: Record<string, ReviewStats>;
+}) {
+  const c = copy[lang];
+  // New shares and new reviews in one list, newest first. A review only shows when its place
+  // is one this phone knows (a hidden share's reviews drop out with it).
+  const placeById = new Map(allPlaces.map((place) => [place.id, place]));
+  const feed = [
+    ...sharedPlaces.map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
+    ...latestReviews.flatMap((review) => {
+      const place = placeById.get(review.placeId);
+      return place && place.source !== "private" ? [{ kind: "review" as const, key: `review-${review.id}`, at: review.createdAt, place, review }] : [];
+    }),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 30);
+  const teamPicks = teamPickIds
+    .map((id) => allPlaces.find((place) => place.id === id))
+    .filter((place): place is Place => Boolean(place))
+    .slice(0, Math.max(0, minimumFeedPosts - feed.length));
+  return (
+    <div className="space-y-4 px-5 pt-5">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
           {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
-        </h2>
+        </h1>
         {sharedStatus === "ready" && (
           <div className="flex items-center gap-2">
             <button
@@ -4075,17 +4122,15 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
         {lists.map((item) => (
           <button
             key={item.id}
-            className="relative h-40 w-36 shrink-0 overflow-hidden rounded-[1.5rem] text-left shadow-soft transition active:scale-95"
+            className="flex w-32 shrink-0 flex-col items-start gap-3 rounded-[1.5rem] border border-white/70 bg-white/90 p-3.5 text-left shadow-soft transition active:scale-95"
             onClick={() => setOpenId(item.id)}
           >
-            {item.places[0] && <PlaceImage place={localizePlace(item.places[0], lang)} className="absolute inset-0 h-full w-full object-cover" />}
-            <span className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/20 to-slate-950/80" />
-            <span className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full text-white shadow-soft" style={{ background: item.color }}>
+            <span className="grid h-11 w-11 place-items-center rounded-2xl text-[26px]" style={{ background: `${item.color}1f`, color: item.color }}>
               <Icon name={item.icon} filled />
             </span>
-            <span className="absolute inset-x-3 bottom-3 text-white">
-              <span className="block text-sm font-extrabold leading-tight">{item.title[lang]}</span>
-              <span className="mt-0.5 block text-[11px] font-semibold text-white/75">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
+              <span className="mt-1 block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
             </span>
           </button>
         ))}
@@ -4259,6 +4304,7 @@ function SearchPage({
   onOpenPlace,
   onSave,
   saved,
+  onBack,
 }: {
   lang: Lang;
   country: string;
@@ -4272,6 +4318,7 @@ function SearchPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
+  onBack: () => void;
 }) {
   const c = copy[lang];
   const allCountryOptions = ["All", ...countryOptions];
@@ -4292,7 +4339,14 @@ function SearchPage({
   }, [searchQuery, country, activeFilter]);
   return (
     <div className="space-y-5 px-5 pt-5">
-      <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
+      <div className="flex items-center gap-2">
+        <button className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-sky-600 shadow-soft" onClick={onBack} aria-label="Back">
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
+        </div>
+      </div>
       <section className="rounded-[1.35rem] border border-white/70 bg-white/70 p-2 shadow-soft backdrop-blur">
         <div className="grid grid-cols-3 gap-1.5">
           {visibleCountries.map((item) => (
@@ -6574,7 +6628,7 @@ function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (
   const navPage = page;
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
-    { page: "search", icon: "travel_explore", label: c.navSearch },
+    { page: "feed", icon: "forum", label: c.navFeed },
     { page: "trips", icon: "luggage", label: c.navTrips },
     { page: "saved", icon: "bookmark_heart", label: c.navSaved },
     { page: "profile", icon: "account_circle", label: c.navProfile },
