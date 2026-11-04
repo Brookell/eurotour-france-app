@@ -49,6 +49,8 @@ export const reviews = sqliteTable(
     text: text("text").notNull(),
     tags: text("tags").notNull().default("[]"),
     author: text("author").notNull(),
+    // 1 when the review has a photo in review_photos (shown only with the review).
+    hasPhoto: integer("has_photo").notNull().default(0),
     clientHash: text("client_hash").notNull(),
     hidden: integer("hidden").notNull().default(0),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -92,6 +94,13 @@ export const events = sqliteTable(
 
 // Photos students upload with a public place: one per place, a JPEG/WebP data URL already
 // shrunk on the phone (which also drops the photo's GPS data). Served by /api/spot-photo.
+// A photo attached to a review, same format as spot_photos. Served by /api/review-photo.
+export const reviewPhotos = sqliteTable("review_photos", {
+  reviewId: integer("review_id").primaryKey(),
+  dataUrl: text("data_url").notNull(),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 export const spotPhotos = sqliteTable("spot_photos", {
   spotId: integer("spot_id").primaryKey(),
   dataUrl: text("data_url").notNull(),
