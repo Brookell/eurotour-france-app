@@ -4312,20 +4312,13 @@ const collections = [
     icon: "skull",
     color: "#7c3aed",
     title: { zh: "阴森合集", en: "Spooky Europe" },
-    hint: { zh: "人骨教堂、吸血鬼城堡、地下暗道，胆小慎入。", en: "Bone chapels, vampire castles and tunnels. Not for the faint-hearted." },
-    placeIds: ["cz-sedlec", "pt-evora", "ro-bran-castle", "ro-corvin", "sk-orava", "lu-bock-casemates"],
-  },
-  {
-    id: "photo",
-    icon: "photo_camera",
-    color: "#0ea5e9",
-    title: { zh: "出片合集", en: "Made for photos" },
-    hint: { zh: "随手一拍就是朋友圈封面。", en: "Point, shoot, new profile cover." },
-    placeIds: ["it-burano", "pt-aveiro", "gr-oia", "at-hallstatt", "it-cinque-terre", "nl-giethoorn", "hr-rovinj", "dk-nyhavn"],
+    hint: { zh: "骨头教堂、地下墓穴、闹鬼森林和吸血鬼城堡，胆小慎入。", en: "Bone chapels, catacombs, haunted woods and Dracula's castle. Not for the faint-hearted." },
+    placeIds: ["fr-paris-catacombs", "cz-sedlec", "it-capuchin-crypt", "gb-mary-kings-close", "ro-hoia-baciu", "lt-hill-of-witches", "ro-bran-castle"],
   },
 ] as const;
 
-const builtInCollectionIds = new Set<string>(collections.map((item) => item.id));
+// "photo" (出片合集) was retired; places still tagged with it just don't show in a collection.
+const builtInCollectionIds = new Set<string>([...collections.map((item) => item.id), "photo"]);
 
 // Collections students made, named on their places, biggest first.
 function customCollectionNames(places: Place[]) {
@@ -5451,7 +5444,7 @@ function SharePage({
   const [nameZh, setNameZh] = useState(editing?.nameZh ?? "");
   const [category, setCategory] = useState<SpotCategory | "">(editing?.category ?? "");
   const [categoryLabel, setCategoryLabel] = useState(editing?.categoryLabel ?? "");
-  const [collection, setCollection] = useState(editing?.collection ?? "");
+  const [collection, setCollection] = useState(editing?.collection === "photo" ? "" : (editing?.collection ?? ""));
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
   // Students' collections to offer: everyone's, plus the one this place is in if it's new.
