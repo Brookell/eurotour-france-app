@@ -58,7 +58,12 @@ export async function GET(request: Request) {
     // ?latest=1: the newest reviews anywhere, for the home feed.
     if (params.get("latest") !== null) {
       const db = await getReadyDb();
-      const rows = await db.select().from(reviews).where(eq(reviews.hidden, 0)).orderBy(desc(reviews.createdAt), desc(reviews.id)).limit(20);
+      const rows = await db
+        .select()
+        .from(reviews)
+        .where(and(eq(reviews.hidden, 0), eq(reviews.inFeed, 1)))
+        .orderBy(desc(reviews.createdAt), desc(reviews.id))
+        .limit(20);
       return Response.json({ reviews: await withReplies(rows) });
     }
     // ?ids=1,2,3 returns those reviews: the profile's "my reviews" list, whose ids live in the browser.
@@ -141,6 +146,7 @@ export async function POST(request: Request) {
         tags: JSON.stringify(Array.from(new Set(tags))),
         author,
         hasPhoto: photo ? 1 : 0,
+        inFeed: body.inFeed === false ? 0 : 1,
         clientHash: hash,
       })
       .returning();

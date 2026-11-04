@@ -53,6 +53,8 @@ export const reviews = sqliteTable(
     author: text("author").notNull(),
     // 1 when the review has a photo in review_photos (shown only with the review).
     hasPhoto: integer("has_photo").notNull().default(0),
+    // 0 when the writer chose to keep it off the Feed (it still shows on the place).
+    inFeed: integer("in_feed").notNull().default(1),
     clientHash: text("client_hash").notNull(),
     hidden: integer("hidden").notNull().default(0),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

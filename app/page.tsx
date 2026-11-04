@@ -1007,6 +1007,10 @@ const copy = {
     newCollectionHint: "Public places in it show up as a collection on everyone's home page.",
     collectionCount: "{n} places",
     refresh: "Refresh",
+    inFeedOn: "Post to Feed",
+    inFeedOff: "Not in Feed",
+    inFeedOnHint: "Also shows in the Feed",
+    inFeedOffHint: "Shows on this place only, not in the Feed.",
     updatesTitle: "What's new",
     reply: "Reply",
     send: "Send",
@@ -1472,6 +1476,10 @@ const copy = {
     newCollectionHint: "公开分享后，这个合集会出现在所有人的首页上。",
     collectionCount: "{n} 个地点",
     refresh: "刷新",
+    inFeedOn: "发到动态",
+    inFeedOff: "不发动态",
+    inFeedOnHint: "同时显示在动态页",
+    inFeedOffHint: "只显示在这个地点下面，不会出现在动态页。",
     updatesTitle: "最新更新",
     reply: "回复",
     send: "发送",
@@ -3040,44 +3048,14 @@ function OnboardingPage({
 const teamPickIds = ["cz-charles-bridge", "it-colosseum", "pt-belem-tower", "gr-oia", "hu-szimpla-kert", "nl-keukenhof"];
 const minimumFeedPosts = 4;
 
-// What's new, newest first. Add an entry at the top whenever a release has something worth
-// telling people; the bell shows a dot until they've opened it once after that.
+// What's new, newest first: a short title and a few words each. Add an entry at the top for
+// a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
-  {
-    id: "2026-11-05",
-    date: "2026-11-05",
-    icon: "reply",
-    title: { zh: "可以回复评论了", en: "Reply to reviews" },
-    body: { zh: "在地点页的评论下面点「回复」，就能直接和写评论的同学聊。", en: "Tap Reply under a review on a place page to answer the person who wrote it." },
-  },
-  {
-    id: "2026-11-05-collections",
-    date: "2026-11-05",
-    icon: "auto_awesome",
-    title: { zh: "把地点加进合集", en: "Add places to collections" },
-    body: { zh: "分享地点时可以选「加入合集」，没有合适的还能自己新建一个。成人合集新增红灯区、情趣博物馆、红磨坊和疯马秀。", en: "When sharing a place you can add it to a collection, or start a new one. Grown-ups only gained red-light districts, sex museums, the Moulin Rouge and Crazy Horse." },
-  },
-  {
-    id: "2026-11-04-feed",
-    date: "2026-11-04",
-    icon: "forum",
-    title: { zh: "新的「动态」页", en: "New Feed tab" },
-    body: { zh: "导航栏中间的「动态」能看到大家最新的分享和评论，右上角可以刷新。", en: "The Feed tab in the middle of the bar shows everyone's latest shares and reviews, with a refresh button." },
-  },
-  {
-    id: "2026-11-04-photos",
-    date: "2026-11-04",
-    icon: "crop",
-    title: { zh: "裁剪照片，评论也能带图", en: "Crop photos, add one to reviews" },
-    body: { zh: "上传照片前可以拖动、缩放和选比例。写评论时也能加一张照片。", en: "Move, zoom and pick a shape before uploading. Reviews can now have a photo too." },
-  },
-  {
-    id: "2026-11-04-fun",
-    date: "2026-11-04",
-    icon: "sentiment_very_dissatisfied",
-    title: { zh: "趣味合集上线", en: "Fun collections" },
-    body: { zh: "首页的丑东西合集、成人合集、阴森合集和出片合集，换个角度逛欧洲。", en: "Gloriously ugly, Grown-ups only, Spooky and Made for photos: new ways to explore, on the home page." },
-  },
+  { id: "2026-11-05-feed-option", icon: "visibility_off", title: { zh: "评论可以不进动态", en: "Keep reviews off the Feed" }, body: { zh: "写评论时可以关掉「发到动态」。", en: "Turn off \"Post to Feed\" when writing a review." } },
+  { id: "2026-11-05", icon: "reply", title: { zh: "回复评论", en: "Reply to reviews" }, body: { zh: "在评论下面点「回复」。", en: "Tap Reply under any review." } },
+  { id: "2026-11-05-collections", icon: "auto_awesome", title: { zh: "加入或新建合集", en: "Add to or start a collection" }, body: { zh: "分享地点时就能选。", en: "Right from the share form." } },
+  { id: "2026-11-04-feed", icon: "forum", title: { zh: "动态页", en: "Feed tab" }, body: { zh: "看大家的最新分享和评论。", en: "Everyone's latest shares and reviews." } },
+  { id: "2026-11-04-photos", icon: "crop", title: { zh: "裁剪照片", en: "Crop photos" }, body: { zh: "评论也能带一张图了。", en: "Reviews can have a photo too." } },
 ] as const;
 
 const updatesSeenKey = "eurotour:updates-seen";
@@ -3096,11 +3074,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
   const [seen, setSeen] = useState(readUpdatesSeen);
   const latest = appUpdates[0].id;
   const hasNew = seen !== latest;
-  // How many entries were new when the sheet opened, so their NEW badges stay while it's open.
-  const [unseenCount, setUnseenCount] = useState(0);
   const openSheet = () => {
-    const seenIndex = appUpdates.findIndex((item) => item.id === seen);
-    setUnseenCount(seenIndex === -1 ? appUpdates.length : seenIndex);
     setOpen(true);
     setSeen(latest);
     try {
@@ -3124,23 +3098,17 @@ function UpdatesButton({ lang }: { lang: Lang }) {
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
           <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
-            <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
-              <span className="text-sky-500"><Icon name="campaign" filled /></span> {c.updatesTitle}
-            </h2>
+            <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
             <ul className="mt-4 space-y-3">
-              {appUpdates.map((item, index) => (
-                <li key={item.id} className="flex gap-3 rounded-2xl bg-sky-50/70 p-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-sky-500 shadow-soft">
+              {appUpdates.map((item) => (
+                <li key={item.id} className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-500">
                     <Icon name={item.icon} />
                   </span>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                      {item.title[lang]}
-                      {index < unseenCount && <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">NEW</span>}
-                    </p>
-                    <p className="mt-0.5 text-sm leading-6 text-slate-600">{item.body[lang]}</p>
-                    <p className="mt-1 text-[11px] font-semibold text-slate-400">{item.date}</p>
-                  </div>
+                  <p className="min-w-0 text-sm text-slate-700">
+                    <span className="font-bold">{item.title[lang]}</span>
+                    <span className="text-slate-400"> · {item.body[lang]}</span>
+                  </p>
                 </li>
               ))}
             </ul>
@@ -4212,11 +4180,11 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
 const collections = [
   {
     id: "ugly",
-    icon: "sentiment_very_dissatisfied",
+    icon: "psychology_alt",
     color: "#f59e0b",
-    title: { zh: "丑东西合集", en: "Gloriously ugly" },
-    hint: { zh: "又丑又怪又出名，不亲眼看看不甘心。", en: "Odd, divisive and famous. You have to see them once." },
-    placeIds: ["be-manneken-pis", "be-atomium", "cz-dancing-house", "it-pisa-tower", "ro-palace-of-parliament", "si-metelkova", "lt-uzupis"],
+    title: { zh: "怪东西合集", en: "Weird & wonderful" },
+    hint: { zh: "长得奇奇怪怪的建筑和雕塑，不亲眼看看不甘心。", en: "Buildings and sculptures that look like nothing else. You have to see them once." },
+    placeIds: ["be-atomium", "cz-dancing-house", "it-pisa-tower", "es-casa-batllo", "es-park-guell", "es-arts-sciences", "hr-zadar", "si-metelkova", "be-manneken-pis"],
   },
   {
     id: "adult",
@@ -7372,12 +7340,14 @@ function ReviewComposer({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [needsName] = useState(!profileName.trim());
+  // On by default: new reviews also show in the Feed unless the writer turns it off.
+  const [inFeed, setInFeed] = useState(true);
   const started = text.length > 0 || Boolean(photo);
   const canPublish = text.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
   const publish = async () => {
     setSubmitting(true);
     setError("");
-    const result = await postJson<{ review: SharedReview }>("/api/reviews", { placeId, text, author: profileName, photo });
+    const result = await postJson<{ review: SharedReview }>("/api/reviews", { placeId, text, author: profileName, photo, inFeed });
     setSubmitting(false);
     if (!result.ok) {
       setError(publishErrorMessage(result.error, lang));
@@ -7433,7 +7403,16 @@ function ReviewComposer({
             }}
           />
         </label>
-        <p className="min-w-0 flex-1 text-[11px] font-semibold leading-4 text-slate-400">{started ? c.publicNotice : ""}</p>
+        <button
+          className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition active:scale-95 ${inFeed ? "bg-sky-50 text-sky-600" : "bg-slate-50 text-slate-400"}`}
+          onClick={() => setInFeed((on) => !on)}
+          aria-pressed={inFeed}
+          title={inFeed ? c.inFeedOnHint : c.inFeedOffHint}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{inFeed ? "forum" : "speaker_notes_off"}</span>
+          {inFeed ? c.inFeedOn : c.inFeedOff}
+        </button>
+        <span className="min-w-0 flex-1" />
         <button
           className="shrink-0 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue disabled:opacity-40 disabled:shadow-none"
           disabled={!canPublish}
@@ -7442,6 +7421,7 @@ function ReviewComposer({
           {submitting ? c.publishing : c.publish}
         </button>
       </div>
+      {started && <p className="mt-2 px-1 text-[11px] font-semibold leading-4 text-slate-400">{inFeed ? c.publicNotice : c.inFeedOffHint}</p>}
       {error && <p className="mt-2 px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       {cropFile && (
         <PhotoCropper

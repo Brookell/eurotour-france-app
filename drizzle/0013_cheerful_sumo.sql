@@ -1,0 +1,1 @@
+ALTER TABLE `reviews` ADD `in_feed` integer DEFAULT 1 NOT NULL;
