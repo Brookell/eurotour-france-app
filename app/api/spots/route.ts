@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
-import { reviews, spotPhotos, spots } from "../../../db/schema";
-import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
+import { reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
+import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError, sha256 } from "../../../db/request";
 import {
   countries,
   limits,
@@ -16,10 +16,12 @@ import {
 } from "../../sharing";
 
 const maxSpotsPerHour = 5;
-// The phone shrinks photos to roughly 200 KB before sending; this cap leaves room for that
-// and stops anyone pushing huge files into the database.
-const maxPhotoLength = 700_000;
+// The phone shrinks photos to at most ~330 KB (450k characters) before sending; this cap
+// leaves headroom and stops anyone pushing huge files into the database.
+const maxPhotoLength = 1_000_000;
 const photoPattern = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+// Avatars are 256px JPEGs, a few tens of KB.
+const maxAvatarLength = 150_000;
 
 function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
   return {
@@ -29,6 +31,7 @@ function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
     name: row.name,
     nameZh: row.nameZh,
     category: normalizeCategory(row.category),
+    categoryLabel: row.categoryLabel,
     address: row.address,
     cost: row.cost,
     studentDeal: row.studentDeal,
@@ -38,6 +41,7 @@ function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
     image: row.image,
     imageFile: row.imageFile,
     author: row.author,
+    authorAvatar: row.avatarVersion ? `/api/spot-avatar?id=${row.id}&v=${row.avatarVersion}` : "",
     createdAt: row.createdAt,
   };
 }
@@ -81,49 +85,123 @@ export async function GET() {
   }
 }
 
+// Reads and checks the fields of a share (shared by publishing and editing).
+function readSpot(body: Record<string, unknown>) {
+  const country = cleanLine(body.country, 2);
+  const category = cleanLine(body.category, 20);
+  const spot = {
+    country,
+    city: cleanLine(body.city, limits.city),
+    name: cleanLine(body.name, limits.name),
+    nameZh: cleanLine(body.nameZh, limits.name),
+    category,
+    categoryLabel: category === "Other" ? cleanLine(body.categoryLabel, limits.categoryLabel) : "",
+    address: cleanLine(body.address, limits.address),
+    cost: cleanLine(body.cost, limits.cost),
+    studentDeal: cleanLine(body.studentDeal, limits.studentDeal),
+    tip: cleanText(body.tip, limits.tip),
+    tags: JSON.stringify(
+      Array.isArray(body.tags) ? body.tags.filter((tag): tag is SpotTag => spotTags.includes(tag as SpotTag)).slice(0, spotTags.length) : [],
+    ),
+    visitedMonth: /^\d{4}-\d{2}$/.test(String(body.visitedMonth ?? "")) ? String(body.visitedMonth) : "",
+    author: cleanLine(body.author, limits.nickname),
+  };
+  if (!countries.some((item) => item.code === country)) return { error: "country" as const };
+  if (!spotCategories.includes(category as SpotCategory)) return { error: "category" as const };
+  if (!spot.city || !spot.name || !spot.author || spot.tip.length < limits.tipMin || (category === "Other" && !spot.categoryLabel)) {
+    return { error: "missing" as const };
+  }
+  const photo = typeof body.photo === "string" ? body.photo : "";
+  if (photo && (photo.length > maxPhotoLength || !photoPattern.test(photo))) return { error: "photo" as const };
+  return { spot, photo };
+}
+
+// Finds the share an edit or delete is about, and checks the phone holds its edit key.
+async function ownedSpot(body: Record<string, unknown>) {
+  const id = Number(String(body.id ?? "").slice(spotIdPrefix.length));
+  const key = typeof body.editKey === "string" ? body.editKey : "";
+  if (!Number.isInteger(id) || id <= 0 || key.length < 20) return null;
+  const db = await getReadyDb();
+  const [row] = await db.select().from(spots).where(eq(spots.id, id));
+  if (!row || !row.editKeyHash || row.editKeyHash !== (await sha256(key))) return null;
+  return row;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return Response.json({ error: "Invalid request." }, { status: 400 });
-
-    const country = cleanLine(body.country, 2);
-    const category = cleanLine(body.category, 20);
-    const spot = {
-      country,
-      city: cleanLine(body.city, limits.city),
-      name: cleanLine(body.name, limits.name),
-      nameZh: cleanLine(body.nameZh, limits.name),
-      category,
-      address: cleanLine(body.address, limits.address),
-      cost: cleanLine(body.cost, limits.cost),
-      studentDeal: cleanLine(body.studentDeal, limits.studentDeal),
-      tip: cleanText(body.tip, limits.tip),
-      tags: JSON.stringify(
-        Array.isArray(body.tags) ? body.tags.filter((tag): tag is SpotTag => spotTags.includes(tag as SpotTag)).slice(0, spotTags.length) : [],
-      ),
-      visitedMonth: /^\d{4}-\d{2}$/.test(String(body.visitedMonth ?? "")) ? String(body.visitedMonth) : "",
-      author: cleanLine(body.author, limits.nickname),
-    };
-
-    if (!countries.some((item) => item.code === country)) return Response.json({ error: "country" }, { status: 400 });
-    if (!spotCategories.includes(category as SpotCategory)) return Response.json({ error: "category" }, { status: 400 });
-    if (!spot.city || !spot.name || !spot.author || spot.tip.length < limits.tipMin) {
-      return Response.json({ error: "missing" }, { status: 400 });
-    }
-
-    const photo = typeof body.photo === "string" ? body.photo : "";
-    if (photo && (photo.length > maxPhotoLength || !photoPattern.test(photo))) return Response.json({ error: "photo" }, { status: 400 });
+    const read = readSpot(body);
+    if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
+    const { spot, photo } = read;
 
     const hash = await clientHash(request);
     if (await isRateLimited(spots, hash, maxSpotsPerHour)) return Response.json({ error: "rate_limited" }, { status: 429 });
 
+    // A secret only the sharer's phone gets; we keep just its hash.
+    const editKey = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const db = await getReadyDb();
-    let [row] = await db.insert(spots).values({ ...spot, clientHash: hash }).returning();
+    let [row] = await db.insert(spots).values({ ...spot, clientHash: hash, editKeyHash: await sha256(editKey) }).returning();
     if (photo) {
       await db.insert(spotPhotos).values({ spotId: row.id, dataUrl: photo });
       [row] = await db.update(spots).set({ image: `/api/spot-photo?id=${row.id}` }).where(eq(spots.id, row.id)).returning();
     }
-    return Response.json({ spot: toSharedSpot(row) }, { status: 201 });
+    // The sharer's profile photo, if they have one, so others see it on the share.
+    const avatar = typeof body.avatar === "string" ? body.avatar : "";
+    if (avatar && avatar.length <= maxAvatarLength && photoPattern.test(avatar)) {
+      await db.insert(spotAvatars).values({ spotId: row.id, dataUrl: avatar });
+      [row] = await db.update(spots).set({ avatarVersion: Math.floor(Date.now() / 1000) }).where(eq(spots.id, row.id)).returning();
+    }
+    return Response.json({ spot: toSharedSpot(row), editKey }, { status: 201 });
+  } catch (error) {
+    return routeError(error);
+  }
+}
+
+// Edit your own share: same checks as publishing, plus the edit key. A new photo replaces
+// the old one; removePhoto drops it.
+export async function PATCH(request: Request) {
+  try {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body) return Response.json({ error: "Invalid request." }, { status: 400 });
+    const existing = await ownedSpot(body);
+    if (!existing) return Response.json({ error: "not_yours" }, { status: 403 });
+    // Lets a phone check a claim key before keeping it, without changing the share.
+    if (body.checkOnly === true) return Response.json({ ok: true });
+    const read = readSpot(body);
+    if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
+    const { spot, photo } = read;
+
+    const db = await getReadyDb();
+    let image = existing.image;
+    if (photo) {
+      await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
+      await db.insert(spotPhotos).values({ spotId: existing.id, dataUrl: photo });
+      // A changing query string makes phones fetch the new photo instead of a cached one.
+      image = `/api/spot-photo?id=${existing.id}&v=${Date.now()}`;
+    } else if (body.removePhoto === true) {
+      await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
+      image = "";
+    }
+    const [row] = await db.update(spots).set({ ...spot, image }).where(eq(spots.id, existing.id)).returning();
+    return Response.json({ spot: toSharedSpot(row) });
+  } catch (error) {
+    return routeError(error);
+  }
+}
+
+// Delete your own share (and its photo). Reviews others wrote about it stop showing with it.
+export async function DELETE(request: Request) {
+  try {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body) return Response.json({ error: "Invalid request." }, { status: 400 });
+    const existing = await ownedSpot(body);
+    if (!existing) return Response.json({ error: "not_yours" }, { status: 403 });
+    const db = await getReadyDb();
+    await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
+    await db.delete(spotAvatars).where(eq(spotAvatars.spotId, existing.id));
+    await db.delete(spots).where(eq(spots.id, existing.id));
+    return Response.json({ ok: true });
   } catch (error) {
     return routeError(error);
   }

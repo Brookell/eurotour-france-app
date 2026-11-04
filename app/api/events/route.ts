@@ -1,4 +1,5 @@
 import { events } from "../../../db/schema";
+import { limits } from "../../sharing";
 import { cleanLine, clientHash, getReadyDb, isRateLimited, routeError } from "../../../db/request";
 
 // Plenty for real use (one visit a day, one join); stops a script from inflating the counts.
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     await db.insert(events).values({
       type,
       city: type === "join" ? cleanLine(body?.city, 60) : "",
+      name: type === "join" ? cleanLine(body?.name, limits.nickname) : "",
       lang: body?.lang === "zh" || body?.lang === "en" ? body.lang : "",
       clientHash: hash,
     });
