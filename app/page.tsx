@@ -56,6 +56,8 @@ type Place = {
   categoryLabel?: string;
   // URL of the sharer's profile photo, for shared places.
   authorAvatar?: string;
+  // A themed collection the sharer put it in.
+  collection?: string;
   // "private": added by this student only for themselves; lives in this browser.
   source: "example" | "shared" | "private";
   author?: string;
@@ -378,6 +380,7 @@ function sharedSpotToPlace(spot: SharedSpot): Place {
     category: normalizeCategory(spot.category),
     categoryLabel: spot.categoryLabel || undefined,
     authorAvatar: spot.authorAvatar || undefined,
+    collection: spot.collection || undefined,
     area: countryName(spot.country, "en"),
     tags: spot.tags,
     price: spot.cost,
@@ -997,6 +1000,7 @@ const copy = {
     errorGeneric: "Couldn't publish. Please try again.",
     latestShared: "Latest shares & reviews",
     collectionsTitle: "Fun collections",
+    addToCollection: "Add to a collection (optional)",
     collectionCount: "{n} places",
     refresh: "Refresh",
     reviewedBadge: "Review",
@@ -1453,6 +1457,7 @@ const copy = {
     errorGeneric: "发布失败，请重试。",
     latestShared: "最新分享与点评",
     collectionsTitle: "趣味合集",
+    addToCollection: "加入合集（可选）",
     collectionCount: "{n} 个地点",
     refresh: "刷新",
     reviewedBadge: "点评",
@@ -2597,7 +2602,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onEdit={(tripId) => openTripEditor(tripId)}
               onOpenPlace={openPlace}
               onShare={openShare}
-              onToggleVisited={toggleQuickVisited}
             />
           )}
           {onboarded && page === "tripEdit" && (
@@ -4082,9 +4086,12 @@ const collections = [
     id: "adult",
     icon: "local_bar",
     color: "#e11d48",
-    title: { zh: "成人合集 18+", en: "Grown-ups only 18+" },
-    hint: { zh: "酒吧、酒窖、酒厂和赌场，未成年请绕道，喝酒别贪杯。", en: "Bars, wine cellars, breweries and a casino. 18+ only, drink responsibly." },
-    placeIds: ["hu-szimpla-kert", "ie-guinness", "ie-temple-bar", "it-navigli", "pt-douro-valley", "hu-eger", "mc-casino", "pl-kazimierz", "gr-monastiraki", "be-leuven"],
+    title: { zh: "成人合集", en: "Grown-ups only" },
+    hint: { zh: "红灯区、情趣博物馆、歌舞秀、酒吧和赌场。18 岁以下请绕道。", en: "Red-light districts, sex museums, cabarets, bars and a casino. Adults only." },
+    placeIds: [
+      "nl-de-wallen", "nl-sexmuseum", "nl-red-light-secrets", "de-reeperbahn", "fr-moulin-rouge", "fr-crazy-horse",
+      "es-erotic-museum", "cz-sex-machines-museum", "hu-szimpla-kert", "ie-temple-bar", "ie-guinness", "mc-casino",
+    ],
   },
   {
     id: "spooky",
@@ -4110,7 +4117,11 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
   const placeById = new Map(places.map((place) => [place.id, place]));
   const lists = collections.map((item) => ({
     ...item,
-    places: item.placeIds.map((id) => placeById.get(id)).filter((place): place is Place => Boolean(place)),
+    // The team's picks first, then places students added to this collection.
+    places: [
+      ...item.placeIds.map((id) => placeById.get(id)).filter((place): place is Place => Boolean(place)),
+      ...places.filter((place) => place.collection === item.id),
+    ],
   }));
   const open = lists.find((item) => item.id === openId);
   return (
@@ -5183,6 +5194,7 @@ function SharePage({
   const [nameZh, setNameZh] = useState(editing?.nameZh ?? "");
   const [category, setCategory] = useState<SpotCategory | "">(editing?.category ?? "");
   const [categoryLabel, setCategoryLabel] = useState(editing?.categoryLabel ?? "");
+  const [collection, setCollection] = useState(editing?.collection ?? "");
   const [tip, setTip] = useState(editing?.summary ?? "");
   // A newly picked photo; the place's current one shows until it is replaced or removed.
   const [photo, setPhoto] = useState("");
@@ -5232,6 +5244,7 @@ function SharePage({
     nameZh: nameZh.trim(),
     category,
     categoryLabel: category === "Other" ? categoryLabel.trim() : "",
+    collection,
     tip: tip.trim(),
     author: profileName.trim(),
   });
@@ -5245,6 +5258,7 @@ function SharePage({
         category,
         nameZh: nameZh.trim() || undefined,
         categoryLabel: category === "Other" ? categoryLabel.trim() : undefined,
+        collection: collection || undefined,
         summary: tip.trim(),
         image: shownPhoto || undefined,
       };
@@ -5284,6 +5298,7 @@ function SharePage({
       country: countryCode,
       category,
       categoryLabel: category === "Other" ? categoryLabel.trim() : undefined,
+      collection: collection || undefined,
       area: countryName(countryCode, "en"),
       tags: [],
       price: "",
@@ -5437,6 +5452,23 @@ function SharePage({
               aria-label={c.customCategory}
             />
           )}
+        </div>
+        <div>
+          <p className="text-xs font-bold text-slate-500">{c.addToCollection}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {collections.map((item) => (
+              <button
+                key={item.id}
+                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === item.id ? "text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
+                style={collection === item.id ? { background: item.color } : undefined}
+                onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
+                aria-pressed={collection === item.id}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
+                {item.title[lang]}
+              </button>
+            ))}
+          </div>
         </div>
         <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *
@@ -5806,7 +5838,6 @@ function TripsPage({
   onEdit,
   onOpenPlace,
   onShare,
-  onToggleVisited,
 }: {
   lang: Lang;
   trips: Trip[];
@@ -5821,7 +5852,6 @@ function TripsPage({
   onEdit: (tripId: string) => void;
   onOpenPlace: (place: Place) => void;
   onShare: (countryCode?: CountryCode, city?: string, name?: string) => void;
-  onToggleVisited: (place: Place) => void;
 }) {
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
@@ -5829,27 +5859,23 @@ function TripsPage({
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
     <div className="space-y-5 px-5 pt-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-200/60 blur-2xl" />
-        <div className="relative">
-          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-sky-600">
-            <Icon name="lock" /> {c.privateNote}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold">{c.myTrips}</h1>
-          <p className="mt-1 text-sm text-slate-500">{c.myTripsHint}</p>
-          <button className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white transition active:scale-95" onClick={() => onAdd()}>
-            <Icon name="add" /> {c.addTrip}
-          </button>
-        </div>
-      </section>
-      <QuickPicks
-        lang={lang}
-        mode="visited"
-        places={places}
-        selectedIds={visitedPlaceIds}
-        priorityCountries={visitedCountries}
-        onToggle={onToggleVisited}
-      />
+      <header className="flex items-center justify-between">
+        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
+          {c.myTrips}
+          {/* The journal never leaves the phone; the lock says so without a paragraph. */}
+          <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
+            <Icon name="lock" />
+          </span>
+        </h1>
+        <button
+          className="grid h-11 w-11 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+          onClick={() => onAdd()}
+          aria-label={c.addTrip}
+          title={c.addTrip}
+        >
+          <Icon name="add" />
+        </button>
+      </header>
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
       <YourTrips
         lang={lang}
@@ -6628,8 +6654,8 @@ function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (
   const navPage = page;
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
-    { page: "feed", icon: "forum", label: c.navFeed },
     { page: "trips", icon: "luggage", label: c.navTrips },
+    { page: "feed", icon: "forum", label: c.navFeed },
     { page: "saved", icon: "bookmark_heart", label: c.navSaved },
     { page: "profile", icon: "account_circle", label: c.navProfile },
   ];

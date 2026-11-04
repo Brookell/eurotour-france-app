@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError, sha256 } from "../../../db/request";
 import {
+  collectionIds,
   countries,
   limits,
   normalizeCategory,
@@ -42,6 +43,7 @@ function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
     imageFile: row.imageFile,
     author: row.author,
     authorAvatar: row.avatarVersion ? `/api/spot-avatar?id=${row.id}&v=${row.avatarVersion}` : "",
+    collection: row.collection,
     createdAt: row.createdAt,
   };
 }
@@ -96,6 +98,7 @@ function readSpot(body: Record<string, unknown>) {
     nameZh: cleanLine(body.nameZh, limits.name),
     category,
     categoryLabel: category === "Other" ? cleanLine(body.categoryLabel, limits.categoryLabel) : "",
+    collection: collectionIds.includes(body.collection as (typeof collectionIds)[number]) ? String(body.collection) : "",
     address: cleanLine(body.address, limits.address),
     cost: cleanLine(body.cost, limits.cost),
     studentDeal: cleanLine(body.studentDeal, limits.studentDeal),

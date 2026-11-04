@@ -14,6 +14,8 @@ export const spots = sqliteTable(
     category: text("category").notNull(),
     // Free-text category when the student picked "Other".
     categoryLabel: text("category_label").notNull().default(""),
+    // A themed collection the sharer picked ("ugly", "adult", …), or "".
+    collection: text("collection").notNull().default(""),
     address: text("address").notNull().default(""),
     cost: text("cost").notNull().default(""),
     studentDeal: text("student_deal").notNull().default(""),
