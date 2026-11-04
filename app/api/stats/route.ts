@@ -21,6 +21,7 @@ const queries = {
       (SELECT COUNT(*) FROM spots WHERE date(created_at) = day) AS shares,
       (SELECT COUNT(*) FROM reviews WHERE date(created_at) = day) AS reviews
     FROM days ORDER BY day`,
+  joins: `SELECT created_at, name, city, lang FROM events WHERE type = 'join' ORDER BY id DESC LIMIT 50`,
   cities: `SELECT city, COUNT(*) AS users FROM events WHERE type = 'join' AND city != '' GROUP BY city ORDER BY users DESC LIMIT 10`,
   shares: `SELECT id, created_at, author, name, city, country, hidden,
       EXISTS (SELECT 1 FROM spot_photos p WHERE p.spot_id = spots.id) AS photo

@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `name` text DEFAULT '' NOT NULL;

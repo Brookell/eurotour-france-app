@@ -8,6 +8,7 @@ type Day = { day: string; visitors: number; users: number; shares: number; revie
 type Stats = {
   totals: { users: number; visits: number; shares: number; photos: number; reviews: number; reports: number; feedback: number };
   daily: Day[];
+  joins: { created_at: string; name: string; city: string; lang: string }[];
   cities: { city: string; users: number }[];
   shares: { id: number; created_at: string; author: string; name: string; city: string; country: string; hidden: number; photo: number }[];
   reviews: { created_at: string; author: string; place_id: string; rating: number | null; text: string; hidden: number }[];
@@ -176,6 +177,23 @@ function StatsView() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rounded-2xl bg-white p-4 shadow-soft">
+        <h2 className="text-sm font-bold">最新加入的用户</h2>
+        <p className="text-xs text-slate-400">名字从这次更新后开始记录，之前加入的显示为「未记录」</p>
+        <ul className="mt-2 divide-y divide-slate-100 text-sm">
+          {stats.joins.length === 0 && <li className="py-1 text-slate-400">还没有</li>}
+          {stats.joins.map((row, index) => (
+            <li key={index} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0 truncate">
+                <span className={row.name ? "font-bold" : "text-slate-400"}>{row.name || "未记录"}</span>
+                {row.city && <span className="text-slate-400"> · {row.city}</span>}
+              </span>
+              <span className="shrink-0 text-xs text-slate-400">{when(row.created_at)}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="rounded-2xl bg-white p-4 shadow-soft">

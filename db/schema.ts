@@ -81,6 +81,8 @@ export const events = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     type: text("type").notNull(),
     city: text("city").notNull().default(""),
+    // The name typed at setup, on "join" events only, so the owner can see who joined.
+    name: text("name").notNull().default(""),
     lang: text("lang").notNull().default(""),
     clientHash: text("client_hash").notNull(),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

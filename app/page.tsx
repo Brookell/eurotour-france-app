@@ -689,10 +689,10 @@ const copy = {
     privacyTitle: "Privacy",
     privacyIntro: "Your journal and saved places stay on your phone.",
     privacyPoints: [
-      { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
+      { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
-      { title: "Anonymous usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser) and how many people finish setup, with the exchange city they picked. No name, no saved places, no journal, no cookies." },
+      { title: "Usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the EuroTour team can see. No saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
@@ -1135,10 +1135,10 @@ const copy = {
     privacyTitle: "隐私说明",
     privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
     privacyPoints: [
-      { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
+      { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
-      { title: "匿名使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次），以及有多少人完成了设置和他们选的交换城市。不包含名字、收藏、日记，也不用 cookie。" },
+      { title: "使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 EuroTour 团队能看到。不包含收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
@@ -1604,7 +1604,7 @@ function formatDate(value: string, lang: Lang) {
 const lastVisitKey = "eurotour:last-visit";
 
 // Fire and forget: usage counts must never get in the way of using the app.
-function sendEvent(event: { type: "visit" | "join"; city?: string; lang: Lang }) {
+function sendEvent(event: { type: "visit" | "join"; city?: string; name?: string; lang: Lang }) {
   fetch("/api/events", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -2408,7 +2408,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setVisitedCountries={setVisitedCountries}
               onDone={() => {
                 setOnboarded(true);
-                sendEvent({ type: "join", city: exchangeCity, lang });
+                sendEvent({ type: "join", city: exchangeCity, name: profileName.trim(), lang });
               }}
             />
           )}
