@@ -1012,6 +1012,9 @@ const copy = {
     inFeedOnHint: "Also shows in the Feed",
     inFeedOffHint: "Shows on this place only, not in the Feed.",
     updatesTitle: "What's new",
+    noticesTitle: "For you",
+    noticeReviewed: "reviewed {place}, which you shared",
+    noticeReplied: "replied to your review of {place}",
     reply: "Reply",
     send: "Send",
     replyPlaceholder: "Reply to {name}…",
@@ -1481,6 +1484,9 @@ const copy = {
     inFeedOnHint: "同时显示在动态页",
     inFeedOffHint: "只显示在这个地点下面，不会出现在动态页。",
     updatesTitle: "最新更新",
+    noticesTitle: "和你有关",
+    noticeReviewed: "评论了你分享的 {place}",
+    noticeReplied: "回复了你在 {place} 的评论",
     reply: "回复",
     send: "发送",
     replyPlaceholder: "回复 {name}…",
@@ -2187,6 +2193,27 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
   }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar]);
 
+  // New reviews on places this phone shared and replies to reviews it wrote. Checked when
+  // the app opens and on every refresh; the phone's own reviews and replies are left out.
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const ownedSpotIds = useMemo(() => [...new Set([...mySpotIds, ...Object.keys(editKeys)])], [mySpotIds, editKeys]);
+  useEffect(() => {
+    if (ownedSpotIds.length === 0 && myReviewIds.length === 0) return;
+    let cancelled = false;
+    const query = new URLSearchParams({ spots: ownedSpotIds.join(","), reviews: myReviewIds.join(",") });
+    fetch(`/api/notifications?${query}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { items: Notice[] }) => {
+        if (cancelled) return;
+        const mine = new Set([...myReviewIds.map((id) => `review-${id}`), ...loadMyReplies().map((id) => `reply-${id}`)]);
+        setNotices(data.items.filter((item) => !mine.has(item.id)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey, ownedSpotIds, myReviewIds]);
+
   // The newest reviews anywhere, shown in the home feed next to new shares.
   const [latestReviews, setLatestReviews] = useState<SharedReview[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -2498,6 +2525,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               }}
               allPlaces={places}
               onOpenSearch={() => navigateTo("search")}
+              notices={notices}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               onOpenPlace={openPlace}
@@ -3059,6 +3087,37 @@ const appUpdates = [
 ] as const;
 
 const updatesSeenKey = "eurotour:updates-seen";
+const noticesSeenKey = "eurotour:notices-seen";
+const myRepliesKey = "eurotour:my-replies";
+
+// Someone reviewed a place you shared, or replied to your review.
+type Notice = { kind: "review" | "reply"; id: string; placeId: string; author: string; text: string; createdAt: string };
+
+function readStoredText(key: string) {
+  try {
+    return window.localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Replies this phone wrote, so they don't come back as notifications to itself.
+function loadMyReplies(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(readStoredText(myRepliesKey) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberMyReply(id: string) {
+  try {
+    window.localStorage.setItem(myRepliesKey, JSON.stringify([...loadMyReplies(), id].slice(-200)));
+  } catch {
+    // Worst case it shows up once as a notification.
+  }
+}
 
 function readUpdatesSeen() {
   try {
@@ -3068,17 +3127,30 @@ function readUpdatesSeen() {
   }
 }
 
-function UpdatesButton({ lang }: { lang: Lang }) {
+function UpdatesButton({ lang, notices, places, onOpenPlace }: { lang: Lang; notices: Notice[]; places: Place[]; onOpenPlace: (place: Place) => void }) {
   const c = copy[lang];
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(readUpdatesSeen);
+  const [noticesSeen, setNoticesSeen] = useState(() => readStoredText(noticesSeenKey));
+  // What was unread when the sheet opened, so it stays highlighted while it's open.
+  const [unreadAtOpen, setUnreadAtOpen] = useState("");
   const latest = appUpdates[0].id;
-  const hasNew = seen !== latest;
+  const placeById = new Map(places.map((place) => [place.id, place]));
+  const shown = notices.flatMap((notice) => {
+    const place = placeById.get(notice.placeId);
+    return place ? [{ ...notice, place }] : [];
+  });
+  const newestNotice = shown[0]?.createdAt ?? "";
+  const unreadNotices = shown.filter((notice) => notice.createdAt > noticesSeen).length;
+  const hasNew = seen !== latest || unreadNotices > 0;
   const openSheet = () => {
+    setUnreadAtOpen(noticesSeen);
     setOpen(true);
     setSeen(latest);
+    if (newestNotice) setNoticesSeen(newestNotice);
     try {
       window.localStorage.setItem(updatesSeenKey, latest);
+      if (newestNotice) window.localStorage.setItem(noticesSeenKey, newestNotice);
     } catch {
       // Then the dot just shows again next time.
     }
@@ -3098,6 +3170,42 @@ function UpdatesButton({ lang }: { lang: Lang }) {
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
           <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
+            {shown.length > 0 && (
+              <>
+                <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
+                <ul className="mt-3 mb-6 space-y-1">
+                  {shown.slice(0, 20).map((notice) => {
+                    const placeName = localizePlace(notice.place, lang).name;
+                    const unread = notice.createdAt > unreadAtOpen;
+                    const hue = [...notice.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+                    return (
+                      <li key={notice.id}>
+                        <button
+                          className={`flex w-full items-start gap-3 rounded-2xl p-2 text-left transition active:scale-[0.98] ${unread ? "bg-sky-50" : ""}`}
+                          onClick={() => {
+                            setOpen(false);
+                            onOpenPlace(notice.place);
+                          }}
+                        >
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
+                            {notice.author.trim().slice(0, 1).toUpperCase() || "?"}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm text-slate-700">
+                              <span className="font-bold">{notice.author}</span>{" "}
+                              {(notice.kind === "review" ? c.noticeReviewed : c.noticeReplied).replace("{place}", placeName)}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs text-slate-400">
+                              “{notice.text}” · {timeAgo(notice.createdAt, lang)}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
             <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
             <ul className="mt-4 space-y-3">
               {appUpdates.map((item) => (
@@ -3131,6 +3239,7 @@ function DiscoveryPage({
   onBrowseCountry,
   allPlaces,
   onOpenSearch,
+  notices,
   wishCountries,
   setWishCountries,
   onOpenPlace,
@@ -3146,6 +3255,7 @@ function DiscoveryPage({
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
   onOpenSearch: () => void;
+  notices: Notice[];
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   onOpenPlace: (place: Place) => void;
@@ -3223,7 +3333,7 @@ function DiscoveryPage({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <UpdatesButton lang={lang} />
+          <UpdatesButton lang={lang} notices={notices} places={allPlaces} onOpenPlace={onOpenPlace} />
           <LanguageToggle lang={lang} setLang={setLang} />
         </div>
       </header>
@@ -4833,6 +4943,7 @@ function DetailPage({
                     if (!profileName.trim()) return c.replyNeedsName;
                     const result = await postJson<{ reply: SharedReply }>("/api/review-replies", { reviewId: review.id, text, author: profileName.trim() });
                     if (!result.ok) return publishErrorMessage(result.error, lang);
+                    rememberMyReply(result.data.reply.id);
                     setReviews((current) =>
                       current.map((item) => (item.id === review.id ? { ...item, replies: [...(item.replies ?? []), result.data.reply] } : item)),
                     );
