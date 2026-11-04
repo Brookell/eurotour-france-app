@@ -42,6 +42,7 @@ function toSharedSpot(row: typeof spots.$inferSelect): SharedSpot {
     imageFile: row.imageFile,
     author: row.author,
     authorAvatar: row.avatarVersion ? `/api/spot-avatar?id=${row.id}&v=${row.avatarVersion}` : "",
+    collection: row.collection,
     createdAt: row.createdAt,
   };
 }
@@ -96,6 +97,8 @@ function readSpot(body: Record<string, unknown>) {
     nameZh: cleanLine(body.nameZh, limits.name),
     category,
     categoryLabel: category === "Other" ? cleanLine(body.categoryLabel, limits.categoryLabel) : "",
+    // A built-in collection id, or the name of one a student made.
+    collection: cleanLine(body.collection, limits.collectionName),
     address: cleanLine(body.address, limits.address),
     cost: cleanLine(body.cost, limits.cost),
     studentDeal: cleanLine(body.studentDeal, limits.studentDeal),

@@ -47,6 +47,11 @@ export type CountryCode = (typeof countries)[number]["code"];
 
 // What kind of place it is, from a visitor's point of view. "City Walk" is shown as "Old towns".
 // "Other" is for anything else; the student names it themselves (categoryLabel).
+// Built-in themed collections (names and icons live with the page). A share can also name
+// its own collection: any other short text is a collection a student made.
+export const collectionIds = ["ugly", "adult", "spooky", "photo"] as const;
+export type CollectionId = (typeof collectionIds)[number];
+
 export const spotCategories = ["Nature", "Museum", "Landmark", "City Walk", "Viewpoint", "Other"] as const;
 export type SpotCategory = (typeof spotCategories)[number];
 
@@ -99,6 +104,8 @@ export const limits = {
   tipMin: 10,
   tip: 1000,
   reviewMin: 5,
+  reply: 500,
+  collectionName: 12,
   review: 2000,
 } as const;
 
@@ -125,6 +132,15 @@ export type SharedSpot = {
   author: string;
   // URL of the sharer's profile photo, or "" for none.
   authorAvatar: string;
+  // The themed collection the sharer put it in, or "".
+  collection: string;
+  createdAt: string;
+};
+
+export type SharedReply = {
+  id: string;
+  text: string;
+  author: string;
   createdAt: string;
 };
 
@@ -138,6 +154,8 @@ export type SharedReview = {
   author: string;
   // URL of the review's photo, or "".
   photo: string;
+  // Replies from other students, oldest first.
+  replies: SharedReply[];
   createdAt: string;
 };
 

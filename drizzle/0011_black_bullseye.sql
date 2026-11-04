@@ -1,0 +1,1 @@
+ALTER TABLE `spots` ADD `collection` text DEFAULT '' NOT NULL;

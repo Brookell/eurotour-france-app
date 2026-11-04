@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { reviewPhotos, reviews, spots } from "../../../db/schema";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { reviewPhotos, reviewReplies, reviews, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
 import {
   aspectsForCategory,
@@ -11,6 +11,7 @@ import {
   type AspectRatings,
   type RatingAspect,
   type ReviewTag,
+  type SharedReply,
   type SharedReview,
 } from "../../sharing";
 
@@ -20,7 +21,23 @@ const maxPhotoLength = 1_000_000;
 const photoPattern = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const placeIdPattern = /^[a-z0-9-]{1,40}$/;
 
-function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
+// Attaches each review's visible replies, oldest first.
+async function withReplies(rows: (typeof reviews.$inferSelect)[]) {
+  if (rows.length === 0) return [];
+  const db = await getReadyDb();
+  const replyRows = await db
+    .select()
+    .from(reviewReplies)
+    .where(and(inArray(reviewReplies.reviewId, rows.map((row) => row.id)), eq(reviewReplies.hidden, 0)))
+    .orderBy(asc(reviewReplies.createdAt), asc(reviewReplies.id));
+  const byReview = new Map<number, SharedReply[]>();
+  for (const reply of replyRows) {
+    byReview.set(reply.reviewId, [...(byReview.get(reply.reviewId) ?? []), { id: String(reply.id), text: reply.text, author: reply.author, createdAt: reply.createdAt }]);
+  }
+  return rows.map((row) => toSharedReview(row, byReview.get(row.id) ?? []));
+}
+
+function toSharedReview(row: typeof reviews.$inferSelect, replies: SharedReply[] = []): SharedReview {
   return {
     id: String(row.id),
     placeId: row.placeId,
@@ -30,6 +47,7 @@ function toSharedReview(row: typeof reviews.$inferSelect): SharedReview {
     tags: parseJsonList(row.tags) as ReviewTag[],
     author: row.author,
     photo: row.hasPhoto ? `/api/review-photo?id=${row.id}` : "",
+    replies,
     createdAt: row.createdAt,
   };
 }
@@ -41,7 +59,7 @@ export async function GET(request: Request) {
     if (params.get("latest") !== null) {
       const db = await getReadyDb();
       const rows = await db.select().from(reviews).where(eq(reviews.hidden, 0)).orderBy(desc(reviews.createdAt), desc(reviews.id)).limit(20);
-      return Response.json({ reviews: rows.map(toSharedReview) });
+      return Response.json({ reviews: await withReplies(rows) });
     }
     // ?ids=1,2,3 returns those reviews: the profile's "my reviews" list, whose ids live in the browser.
     const idsParam = params.get("ids");
@@ -58,7 +76,7 @@ export async function GET(request: Request) {
         .from(reviews)
         .where(and(inArray(reviews.id, ids), eq(reviews.hidden, 0)))
         .orderBy(desc(reviews.createdAt), desc(reviews.id));
-      return Response.json({ reviews: rows.map(toSharedReview) });
+      return Response.json({ reviews: await withReplies(rows) });
     }
     const placeId = params.get("placeId") ?? "";
     if (!placeIdPattern.test(placeId)) return Response.json({ error: "placeId" }, { status: 400 });
@@ -69,7 +87,7 @@ export async function GET(request: Request) {
       .where(and(eq(reviews.placeId, placeId), eq(reviews.hidden, 0)))
       .orderBy(desc(reviews.createdAt), desc(reviews.id))
       .limit(100);
-    return Response.json({ reviews: rows.map(toSharedReview) });
+    return Response.json({ reviews: await withReplies(rows) });
   } catch (error) {
     return routeError(error);
   }
