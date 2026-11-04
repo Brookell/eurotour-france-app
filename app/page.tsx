@@ -735,6 +735,7 @@ const copy = {
     fillMissing: "Almost there. Still needed: {list}",
     tipTooShort: "a tip of at least {n} characters",
     tipMinHint: "At least {n} characters",
+    claimDone: "Claimed! You can now edit your share.",
     customCategory: "your own category",
     customCategoryPlaceholder: "Name it, e.g. Café, Bar, Beach",
     editPlaceTitle: "Edit place",
@@ -1171,6 +1172,7 @@ const copy = {
     fillMissing: "还差一点：{list}",
     tipTooShort: "攻略（至少 {n} 个字）",
     tipMinHint: "至少 {n} 个字",
+    claimDone: "认领成功！现在可以编辑你的分享了。",
     customCategory: "自定义分类",
     customCategoryPlaceholder: "写一个分类，比如：咖啡馆、酒吧、海滩",
     editPlaceTitle: "编辑地点",
@@ -1915,6 +1917,13 @@ function loadEditKeys(): Record<string, string> {
   }
 }
 
+// A claim link (#claim=spot-12.KEY) hands this phone the edit key of an older share, so its
+// author can edit it and have their avatar on it like any newer share.
+function readClaim() {
+  const match = window.location.hash.match(/^#claim=(spot-\d+)\.([A-Za-z0-9_-]{20,})$/);
+  return match ? { id: match[1], key: match[2] } : null;
+}
+
 function saveEditKeys(keys: Record<string, string>) {
   try {
     window.localStorage.setItem(editKeysKey, JSON.stringify(keys));
@@ -2087,7 +2096,12 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
   const wanted = useMemo(() => Array.from(new Set([...savedLists.want, ...savedLists.weekend, ...savedLists.nearSchool])), [savedLists]);
   const [privatePlaces, setPrivatePlaces] = useState<Place[]>(loadPrivatePlaces);
-  const [editKeys, setEditKeys] = useState<Record<string, string>>(loadEditKeys);
+  const [claim] = useState(readClaim);
+  const [editKeys, setEditKeys] = useState<Record<string, string>>(() => {
+    const keys = loadEditKeys();
+    return claim ? { ...keys, [claim.id]: claim.key } : keys;
+  });
+  const [claimToast, setClaimToast] = useState(Boolean(claim));
   // The place being edited in the share form, or null when sharing a new one.
   const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   const places = useMemo(() => [...privatePlaces, ...sharedPlaces, ...examplePlaces], [privatePlaces, sharedPlaces]);
@@ -2169,6 +2183,22 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
         : { ...current, want: [...current.want, id] },
     );
   };
+
+  // Keep a claimed key, drop it from the address bar, and put this phone's avatar on the share.
+  useEffect(() => {
+    if (!claim) return;
+    saveEditKeys(editKeys);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (avatar) {
+      postJson("/api/spot-avatar", { avatar, spots: [{ id: claim.id, editKey: claim.key }] }).then((result) => {
+        if (result.ok) setReloadKey((key) => key + 1);
+      });
+    }
+    const timer = setTimeout(() => setClaimToast(false), 4000);
+    return () => clearTimeout(timer);
+    // Runs once, for the claim link the app was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A new profile photo also goes onto everything this phone has shared, so other people
   // see it there too (the edit keys prove the shares are yours).
@@ -2518,6 +2548,13 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
         </div>
       </div>
       {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} />}
+      {claimToast && (
+        <div className="page-fade pointer-events-none fixed inset-x-0 top-6 z-[80] flex justify-center px-5" role="status">
+          <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2.5 text-sm font-bold text-white shadow-nav">
+            <Icon name="verified" filled /> {copy[lang].claimDone}
+          </span>
+        </div>
+      )}
       {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} beforeSetup={!onboarded} onClose={() => setInstallOpen(false)} />}
     </main>
   );
