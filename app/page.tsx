@@ -735,8 +735,7 @@ const copy = {
     addCityConfirm: "Add",
     welcomeSetupHint: "30 seconds to set up. Change it anytime.",
     fillMissing: "Almost there. Still needed: {list}",
-    tipTooShort: "a tip of at least {n} characters",
-    tipMinHint: "At least {n} characters",
+    tipTooShort: "your review",
     claimDone: "Claimed! You can now edit your share.",
     moreTitle: "More",
     moreHint: "Extra tools for particular cases. You'll only need these if we've sent you something.",
@@ -1208,8 +1207,7 @@ const copy = {
     addCityConfirm: "添加",
     welcomeSetupHint: "30 秒设置好，之后随时可以改",
     fillMissing: "还差一点：{list}",
-    tipTooShort: "攻略（至少 {n} 个字）",
-    tipMinHint: "至少 {n} 个字",
+    tipTooShort: "你的评价",
     claimDone: "认领成功！现在可以编辑你的分享了。",
     moreTitle: "其他",
     moreHint: "一些特定情况才用得上的功能，收到我们发给你的东西时再来这里。",
@@ -5547,7 +5545,7 @@ function SharePage({
     missing.name && c.placeName,
     missing.category && c.category,
     missing.categoryLabel && c.customCategory,
-    missing.tip && c.tipTooShort.replace("{n}", String(limits.tipMin)),
+    missing.tip && c.tipTooShort,
     missing.nickname && c.nickname,
   ].filter(Boolean);
   const flag = (field: keyof typeof missing) => (showMissing && missing[field] ? "ring-2 ring-rose-300" : "");
@@ -5863,10 +5861,6 @@ function SharePage({
             value={tip}
             onChange={(event) => setTip(event.target.value)}
           />
-          <span className="mt-1 flex justify-between font-semibold text-slate-400">
-            <span className={missing.tip && tip.length > 0 ? "text-amber-500" : ""}>{c.tipMinHint.replace("{n}", String(limits.tipMin))}</span>
-            <span>{tip.length}/{limits.tip}</span>
-          </span>
         </label>
       </section>
       {isPublic && (

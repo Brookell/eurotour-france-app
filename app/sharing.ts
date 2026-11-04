@@ -101,12 +101,14 @@ export const limits = {
   address: 160,
   cost: 60,
   studentDeal: 120,
-  tipMin: 10,
-  tip: 1000,
-  reviewMin: 5,
+  // Reviews of a place have no length rule for people: any non-empty text, and the caps
+  // below only stop someone pasting a whole book into the database.
+  tipMin: 1,
+  tip: 20000,
+  reviewMin: 1,
   reply: 500,
   collectionName: 12,
-  review: 2000,
+  review: 20000,
 } as const;
 
 // Shared spots get string ids like "spot-12" so they never clash with the built-in example ids.
