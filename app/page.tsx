@@ -1002,6 +1002,9 @@ const copy = {
     latestShared: "Latest shares & reviews",
     collectionsTitle: "Fun collections",
     addToCollection: "Add to a collection (optional)",
+    newCollection: "New collection",
+    newCollectionPlaceholder: "e.g. Best kebabs",
+    newCollectionHint: "Public places in it show up as a collection on everyone's home page.",
     collectionCount: "{n} places",
     refresh: "Refresh",
     updatesTitle: "What's new",
@@ -1464,6 +1467,9 @@ const copy = {
     latestShared: "最新分享与点评",
     collectionsTitle: "趣味合集",
     addToCollection: "加入合集（可选）",
+    newCollection: "新建合集",
+    newCollectionPlaceholder: "例如：最好吃的烤肉卷",
+    newCollectionHint: "公开分享后，这个合集会出现在所有人的首页上。",
     collectionCount: "{n} 个地点",
     refresh: "刷新",
     updatesTitle: "最新更新",
@@ -2167,6 +2173,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // The place being edited in the share form, or null when sharing a new one.
   const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   const places = useMemo(() => [...privatePlaces, ...sharedPlaces, ...examplePlaces], [privatePlaces, sharedPlaces]);
+  const customCollections = useMemo(() => customCollectionNames(places), [places]);
 
   useEffect(() => {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
@@ -2593,6 +2600,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSavedPrivate={handleSavedPrivate}
               avatar={avatar}
               onBack={goBack}
+              customCollections={customCollections}
             />
           )}
           {onboarded && page === "trips" && (
@@ -3047,7 +3055,7 @@ const appUpdates = [
     date: "2026-11-05",
     icon: "auto_awesome",
     title: { zh: "把地点加进合集", en: "Add places to collections" },
-    body: { zh: "分享地点时可以选「加入合集」。成人合集新增红灯区、情趣博物馆、红磨坊和疯马秀。", en: "When sharing a place you can now add it to a collection. Grown-ups only gained red-light districts, sex museums, the Moulin Rouge and Crazy Horse." },
+    body: { zh: "分享地点时可以选「加入合集」，没有合适的还能自己新建一个。成人合集新增红灯区、情趣博物馆、红磨坊和疯马秀。", en: "When sharing a place you can add it to a collection, or start a new one. Grown-ups only gained red-light districts, sex museums, the Moulin Rouge and Crazy Horse." },
   },
   {
     id: "2026-11-04-feed",
@@ -4239,11 +4247,29 @@ const collections = [
   },
 ] as const;
 
+const builtInCollectionIds = new Set<string>(collections.map((item) => item.id));
+
+// Collections students made, named on their places, biggest first.
+function customCollectionNames(places: Place[]) {
+  const counts = new Map<string, number>();
+  for (const place of places) {
+    if (place.collection && !builtInCollectionIds.has(place.collection)) counts.set(place.collection, (counts.get(place.collection) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+// Typing the name of a built-in collection picks that one instead of making a copy.
+function collectionValueFor(name: string) {
+  const typed = name.trim().replace(/\s+/g, " ");
+  const builtIn = collections.find((item) => [item.title.zh, item.title.en].some((title) => title.toLowerCase() === typed.toLowerCase()));
+  return builtIn ? builtIn.id : typed;
+}
+
 function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[]; onOpenPlace: (place: Place) => void }) {
   const c = copy[lang];
   const [openId, setOpenId] = useState<string | null>(null);
   const placeById = new Map(places.map((place) => [place.id, place]));
-  const lists = collections.map((item) => ({
+  const builtIn = collections.map((item) => ({
     ...item,
     // The team's picks first, then places students added to this collection.
     places: [
@@ -4251,6 +4277,15 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
       ...places.filter((place) => place.collection === item.id),
     ],
   }));
+  const madeByStudents = customCollectionNames(places).map((name) => ({
+    id: `custom:${name}`,
+    icon: "folder_special",
+    color: "#0d9488",
+    title: { zh: name, en: name },
+    hint: { zh: "同学自己建的合集", en: "A collection made by students" },
+    places: places.filter((place) => place.collection === name),
+  }));
+  const lists = [...builtIn, ...madeByStudents];
   const open = lists.find((item) => item.id === openId);
   return (
     <section className="space-y-3">
@@ -5312,6 +5347,7 @@ function SharePage({
   onSavedPrivate,
   avatar,
   onBack,
+  customCollections,
 }: {
   lang: Lang;
   initialDraft: ShareDraft;
@@ -5326,6 +5362,8 @@ function SharePage({
   // Your profile photo, shown next to your public shares.
   avatar: string;
   onBack: () => void;
+  // Collections other students already made, to pick from.
+  customCollections: string[];
 }) {
   const c = copy[lang];
   const [countryCode, setCountryCode] = useState<CountryCode>((editing?.country as CountryCode) ?? initialDraft.country);
@@ -5335,6 +5373,17 @@ function SharePage({
   const [category, setCategory] = useState<SpotCategory | "">(editing?.category ?? "");
   const [categoryLabel, setCategoryLabel] = useState(editing?.categoryLabel ?? "");
   const [collection, setCollection] = useState(editing?.collection ?? "");
+  const [newCollectionOpen, setNewCollectionOpen] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState("");
+  // Students' collections to offer: everyone's, plus the one this place is in if it's new.
+  const offeredCustom = [...new Set([...customCollections, ...(collection && !builtInCollectionIds.has(collection) ? [collection] : [])])];
+  const createCollection = () => {
+    const value = collectionValueFor(newCollectionName);
+    if (!value) return;
+    setCollection(value);
+    setNewCollectionName("");
+    setNewCollectionOpen(false);
+  };
   const [tip, setTip] = useState(editing?.summary ?? "");
   // A newly picked photo; the place's current one shows until it is replaced or removed.
   const [photo, setPhoto] = useState("");
@@ -5608,7 +5657,63 @@ function SharePage({
                 {item.title[lang]}
               </button>
             ))}
+            {offeredCustom.map((name) => (
+              <button
+                key={name}
+                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === name ? "bg-teal-600 text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
+                onClick={() => setCollection((current) => (current === name ? "" : name))}
+                aria-pressed={collection === name}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
+                {name}
+              </button>
+            ))}
+            {!newCollectionOpen && (
+              <button
+                className="flex items-center gap-1 rounded-full border border-dashed border-sky-300 px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
+                onClick={() => setNewCollectionOpen(true)}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
+                {c.newCollection}
+              </button>
+            )}
           </div>
+          {newCollectionOpen && (
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                className="profile-field !mt-0 min-w-0 flex-1"
+                maxLength={limits.collectionName}
+                placeholder={c.newCollectionPlaceholder}
+                value={newCollectionName}
+                onChange={(event) => setNewCollectionName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    createCollection();
+                  }
+                }}
+                ref={focusOnMount}
+                aria-label={c.newCollection}
+              />
+              <button
+                className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                disabled={!newCollectionName.trim()}
+                onClick={createCollection}
+              >
+                {c.cropDone}
+              </button>
+              <button
+                className="shrink-0 rounded-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-500"
+                onClick={() => {
+                  setNewCollectionOpen(false);
+                  setNewCollectionName("");
+                }}
+              >
+                {c.cancel}
+              </button>
+            </div>
+          )}
+          {collection && !builtInCollectionIds.has(collection) && <p className="mt-1.5 text-[11px] font-semibold text-slate-400">{c.newCollectionHint}</p>}
         </div>
         <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *

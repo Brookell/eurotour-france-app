@@ -2,7 +2,6 @@ import { desc, eq } from "drizzle-orm";
 import { reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError, sha256 } from "../../../db/request";
 import {
-  collectionIds,
   countries,
   limits,
   normalizeCategory,
@@ -98,7 +97,8 @@ function readSpot(body: Record<string, unknown>) {
     nameZh: cleanLine(body.nameZh, limits.name),
     category,
     categoryLabel: category === "Other" ? cleanLine(body.categoryLabel, limits.categoryLabel) : "",
-    collection: collectionIds.includes(body.collection as (typeof collectionIds)[number]) ? String(body.collection) : "",
+    // A built-in collection id, or the name of one a student made.
+    collection: cleanLine(body.collection, limits.collectionName),
     address: cleanLine(body.address, limits.address),
     cost: cleanLine(body.cost, limits.cost),
     studentDeal: cleanLine(body.studentDeal, limits.studentDeal),

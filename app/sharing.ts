@@ -47,7 +47,8 @@ export type CountryCode = (typeof countries)[number]["code"];
 
 // What kind of place it is, from a visitor's point of view. "City Walk" is shown as "Old towns".
 // "Other" is for anything else; the student names it themselves (categoryLabel).
-// Themed collections a place can be added to (names and icons live with the page).
+// Built-in themed collections (names and icons live with the page). A share can also name
+// its own collection: any other short text is a collection a student made.
 export const collectionIds = ["ugly", "adult", "spooky", "photo"] as const;
 export type CollectionId = (typeof collectionIds)[number];
 
@@ -104,6 +105,7 @@ export const limits = {
   tip: 1000,
   reviewMin: 5,
   reply: 500,
+  collectionName: 12,
   review: 2000,
 } as const;
 
