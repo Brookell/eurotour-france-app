@@ -1012,6 +1012,10 @@ const copy = {
     inFeedOnHint: "Also shows in the Feed",
     inFeedOffHint: "Shows on this place only, not in the Feed.",
     updatesTitle: "What's new",
+    noticesTitle: "For you",
+    noticesEmpty: "When someone reviews a place you shared or replies to your review, it shows up here.",
+    noticeReviewed: "reviewed {place}, which you shared",
+    noticeReplied: "replied to your review of {place}",
     reply: "Reply",
     send: "Send",
     replyPlaceholder: "Reply to {name}…",
@@ -1481,6 +1485,10 @@ const copy = {
     inFeedOnHint: "同时显示在动态页",
     inFeedOffHint: "只显示在这个地点下面，不会出现在动态页。",
     updatesTitle: "最新更新",
+    noticesTitle: "和你有关",
+    noticesEmpty: "有人评论你分享的地点、或回复你的评论时，会显示在这里。",
+    noticeReviewed: "评论了你分享的 {place}",
+    noticeReplied: "回复了你在 {place} 的评论",
     reply: "回复",
     send: "发送",
     replyPlaceholder: "回复 {name}…",
@@ -2187,6 +2195,48 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
   }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar]);
 
+  // New reviews on places this phone shared and replies to reviews it wrote. Checked when
+  // the app opens and on every refresh; the phone's own reviews and replies are left out.
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const ownedSpotIds = useMemo(() => [...new Set([...mySpotIds, ...Object.keys(editKeys)])], [mySpotIds, editKeys]);
+  useEffect(() => {
+    if (ownedSpotIds.length === 0 && myReviewIds.length === 0) return;
+    let cancelled = false;
+    const query = new URLSearchParams({ spots: ownedSpotIds.join(","), reviews: myReviewIds.join(",") });
+    fetch(`/api/notifications?${query}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { items: Notice[] }) => {
+        if (cancelled) return;
+        const mine = new Set([...myReviewIds.map((id) => `review-${id}`), ...loadMyReplies().map((id) => `reply-${id}`)]);
+        setNotices(data.items.filter((item) => !mine.has(item.id)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey, ownedSpotIds, myReviewIds]);
+
+  // Notices about places this phone knows, and how far they've been read.
+  const [noticesSeen, setNoticesSeen] = useState(() => readStoredText(noticesSeenKey));
+  const knownNotices = useMemo(() => {
+    const byId = new Map(places.map((place) => [place.id, place]));
+    return notices.flatMap((notice) => {
+      const place = byId.get(notice.placeId);
+      return place ? [{ ...notice, place }] : [];
+    });
+  }, [notices, places]);
+  const hasUnreadNotices = knownNotices.some((notice) => notice.createdAt > noticesSeen);
+  const markNoticesRead = () => {
+    const newest = knownNotices[0]?.createdAt;
+    if (!newest) return;
+    setNoticesSeen(newest);
+    try {
+      window.localStorage.setItem(noticesSeenKey, newest);
+    } catch {
+      // Then they just show as unread again next time.
+    }
+  };
+
   // The newest reviews anywhere, shown in the home feed next to new shares.
   const [latestReviews, setLatestReviews] = useState<SharedReview[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -2542,6 +2592,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               saved={wanted}
               reviewStats={reviewStats}
+              notices={knownNotices}
+              noticesSeen={noticesSeen}
+              onNoticesOpened={markNoticesRead}
             />
           )}
           {onboarded && page === "search" && (
@@ -2671,7 +2724,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
           )}
         </div>
       </div>
-      {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} />}
+      {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} dots={{ feed: hasUnreadNotices }} />}
       {claimToast && (
         <div className="page-fade pointer-events-none fixed inset-x-0 top-6 z-[80] flex justify-center px-5" role="status">
           <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2.5 text-sm font-bold text-white shadow-nav">
@@ -3059,6 +3112,37 @@ const appUpdates = [
 ] as const;
 
 const updatesSeenKey = "eurotour:updates-seen";
+const noticesSeenKey = "eurotour:notices-seen";
+const myRepliesKey = "eurotour:my-replies";
+
+// Someone reviewed a place you shared, or replied to your review.
+type Notice = { kind: "review" | "reply"; id: string; placeId: string; author: string; text: string; createdAt: string };
+
+function readStoredText(key: string) {
+  try {
+    return window.localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Replies this phone wrote, so they don't come back as notifications to itself.
+function loadMyReplies(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(readStoredText(myRepliesKey) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberMyReply(id: string) {
+  try {
+    window.localStorage.setItem(myRepliesKey, JSON.stringify([...loadMyReplies(), id].slice(-200)));
+  } catch {
+    // Worst case it shows up once as a notification.
+  }
+}
 
 function readUpdatesSeen() {
   try {
@@ -3068,6 +3152,7 @@ function readUpdatesSeen() {
   }
 }
 
+// The home page bell: what's new in the app. A dot shows until the latest entry is seen.
 function UpdatesButton({ lang }: { lang: Lang }) {
   const c = copy[lang];
   const [open, setOpen] = useState(false);
@@ -3091,7 +3176,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
         aria-label={c.updatesTitle}
         title={c.updatesTitle}
       >
-        <Icon name="notifications" filled={hasNew} />
+        <Icon name="campaign" filled={hasNew} />
         {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
       </button>
       {open && (
@@ -3112,6 +3197,92 @@ function UpdatesButton({ lang }: { lang: Lang }) {
                 </li>
               ))}
             </ul>
+            <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={() => setOpen(false)}>
+              {c.close}
+            </button>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
+// The Feed page bell: new reviews on your shares and replies to your reviews.
+function NoticesButton({
+  lang,
+  notices,
+  seenUpTo,
+  onOpened,
+  onOpenPlace,
+}: {
+  lang: Lang;
+  notices: (Notice & { place: Place })[];
+  // createdAt of the newest notice already seen.
+  seenUpTo: string;
+  onOpened: () => void;
+  onOpenPlace: (place: Place) => void;
+}) {
+  const c = copy[lang];
+  const [open, setOpen] = useState(false);
+  // What was unread when the sheet opened, so it stays highlighted while it's open.
+  const [unreadAtOpen, setUnreadAtOpen] = useState("");
+  const hasNew = notices.some((notice) => notice.createdAt > seenUpTo);
+  const shown = notices;
+  return (
+    <>
+      <button
+        className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90"
+        onClick={() => {
+          setUnreadAtOpen(seenUpTo);
+          setOpen(true);
+          onOpened();
+        }}
+        aria-label={c.noticesTitle}
+        title={c.noticesTitle}
+      >
+        <Icon name="notifications" filled={hasNew} />
+        {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
+            <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
+            {shown.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">{c.noticesEmpty}</p>
+            ) : (
+              <ul className="mt-3 space-y-1">
+                  {shown.slice(0, 20).map((notice) => {
+                    const placeName = localizePlace(notice.place, lang).name;
+                    const unread = notice.createdAt > unreadAtOpen;
+                    const hue = [...notice.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+                    return (
+                      <li key={notice.id}>
+                        <button
+                          className={`flex w-full items-start gap-3 rounded-2xl p-2 text-left transition active:scale-[0.98] ${unread ? "bg-sky-50" : ""}`}
+                          onClick={() => {
+                            setOpen(false);
+                            onOpenPlace(notice.place);
+                          }}
+                        >
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
+                            {notice.author.trim().slice(0, 1).toUpperCase() || "?"}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm text-slate-700">
+                              <span className="font-bold">{notice.author}</span>{" "}
+                              {(notice.kind === "review" ? c.noticeReviewed : c.noticeReplied).replace("{place}", placeName)}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs text-slate-400">
+                              “{notice.text}” · {timeAgo(notice.createdAt, lang)}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+            )}
             <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={() => setOpen(false)}>
               {c.close}
             </button>
@@ -3270,6 +3441,9 @@ function FeedPage({
   onSave,
   saved,
   reviewStats,
+  notices,
+  noticesSeen,
+  onNoticesOpened,
 }: {
   lang: Lang;
   sharedPlaces: Place[];
@@ -3284,6 +3458,9 @@ function FeedPage({
   onSave: (id: string) => void;
   saved: string[];
   reviewStats: Record<string, ReviewStats>;
+  notices: (Notice & { place: Place })[];
+  noticesSeen: string;
+  onNoticesOpened: () => void;
 }) {
   const c = copy[lang];
   // New shares and new reviews in one list, newest first. A review only shows when its place
@@ -3305,30 +3482,30 @@ function FeedPage({
   return (
     <div className="space-y-4 px-5 pt-5">
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
-          {c.latestShared} <span className="text-sky-500"><Icon name="diversity_3" /></span>
-        </h1>
-        {sharedStatus === "ready" && (
-          <div className="flex items-center gap-2">
-            <button
-              className="grid h-8 w-8 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90 disabled:opacity-60"
-              onClick={onRefresh}
-              disabled={refreshing}
-              aria-label={c.refresh}
-              title={c.refresh}
-            >
-              <span className={refreshing ? "animate-spin" : ""}>
-                <Icon name="refresh" />
-              </span>
-            </button>
-            <button
-              className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-              onClick={() => onShare()}
-            >
-              <Icon name="add" /> {c.shareShort}
-            </button>
-          </div>
-        )}
+        <h1 className="min-w-0 text-[1.6rem] font-extrabold leading-tight">{c.latestShared}</h1>
+        {/* Refresh, notifications, share: icons only. */}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            className="grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90 disabled:opacity-60"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label={c.refresh}
+            title={c.refresh}
+          >
+            <span className={refreshing ? "animate-spin" : ""}>
+              <Icon name="refresh" />
+            </span>
+          </button>
+          <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
+          <button
+            className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            onClick={() => onShare()}
+            aria-label={c.shareShort}
+            title={c.shareShort}
+          >
+            <Icon name="add" />
+          </button>
+        </div>
       </div>
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
@@ -4202,20 +4379,13 @@ const collections = [
     icon: "skull",
     color: "#7c3aed",
     title: { zh: "阴森合集", en: "Spooky Europe" },
-    hint: { zh: "人骨教堂、吸血鬼城堡、地下暗道，胆小慎入。", en: "Bone chapels, vampire castles and tunnels. Not for the faint-hearted." },
-    placeIds: ["cz-sedlec", "pt-evora", "ro-bran-castle", "ro-corvin", "sk-orava", "lu-bock-casemates"],
-  },
-  {
-    id: "photo",
-    icon: "photo_camera",
-    color: "#0ea5e9",
-    title: { zh: "出片合集", en: "Made for photos" },
-    hint: { zh: "随手一拍就是朋友圈封面。", en: "Point, shoot, new profile cover." },
-    placeIds: ["it-burano", "pt-aveiro", "gr-oia", "at-hallstatt", "it-cinque-terre", "nl-giethoorn", "hr-rovinj", "dk-nyhavn"],
+    hint: { zh: "骨头教堂、地下墓穴、闹鬼森林和吸血鬼城堡，胆小慎入。", en: "Bone chapels, catacombs, haunted woods and Dracula's castle. Not for the faint-hearted." },
+    placeIds: ["fr-paris-catacombs", "cz-sedlec", "it-capuchin-crypt", "gb-mary-kings-close", "ro-hoia-baciu", "lt-hill-of-witches", "ro-bran-castle"],
   },
 ] as const;
 
-const builtInCollectionIds = new Set<string>(collections.map((item) => item.id));
+// "photo" (出片合集) was retired; places still tagged with it just don't show in a collection.
+const builtInCollectionIds = new Set<string>([...collections.map((item) => item.id), "photo"]);
 
 // Collections students made, named on their places, biggest first.
 function customCollectionNames(places: Place[]) {
@@ -4833,6 +5003,7 @@ function DetailPage({
                     if (!profileName.trim()) return c.replyNeedsName;
                     const result = await postJson<{ reply: SharedReply }>("/api/review-replies", { reviewId: review.id, text, author: profileName.trim() });
                     if (!result.ok) return publishErrorMessage(result.error, lang);
+                    rememberMyReply(result.data.reply.id);
                     setReviews((current) =>
                       current.map((item) => (item.id === review.id ? { ...item, replies: [...(item.replies ?? []), result.data.reply] } : item)),
                     );
@@ -5340,7 +5511,7 @@ function SharePage({
   const [nameZh, setNameZh] = useState(editing?.nameZh ?? "");
   const [category, setCategory] = useState<SpotCategory | "">(editing?.category ?? "");
   const [categoryLabel, setCategoryLabel] = useState(editing?.categoryLabel ?? "");
-  const [collection, setCollection] = useState(editing?.collection ?? "");
+  const [collection, setCollection] = useState(editing?.collection === "photo" ? "" : (editing?.collection ?? ""));
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
   // Students' collections to offer: everyone's, plus the one this place is in if it's new.
@@ -6862,7 +7033,7 @@ function SectionHeader({ title, icon, action, badge }: { title: string; icon?: s
   );
 }
 
-function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (page: Page) => void }) {
+function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page; setPage: (page: Page) => void; dots?: Partial<Record<Page, boolean>> }) {
   const c = copy[lang];
   const navPage = page;
   const items: { page: Page; icon: string; label: string }[] = [
@@ -6892,8 +7063,9 @@ function BottomNav({ lang, page, setPage }: { lang: Lang; page: Page; setPage: (
               onClick={() => setPage(item.page)}
               aria-current={active ? "page" : undefined}
             >
-              <span className={`${active ? "text-[28px]" : "text-[25px]"} leading-none`}>
+              <span className={`relative ${active ? "text-[28px]" : "text-[25px]"} leading-none`}>
                 <Icon name={item.icon} filled={active} />
+                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
               </span>
               <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
                 {item.label}
