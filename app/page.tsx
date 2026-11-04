@@ -736,6 +736,15 @@ const copy = {
     tipTooShort: "a tip of at least {n} characters",
     tipMinHint: "At least {n} characters",
     claimDone: "Claimed! You can now edit your share.",
+    moreTitle: "More",
+    moreHint: "Extra tools for particular cases. You'll only need these if we've sent you something.",
+    claimTitle: "Claim a share",
+    claimHint: "Got a claim link from us? Paste it here to edit a share you posted earlier.",
+    claimPlaceholder: "Paste the link",
+    claimButton: "Claim",
+    claimInvalid: "That doesn't look like a claim link. Paste the whole link.",
+    claimWrong: "This link doesn't match any share. Ask us for a new one.",
+    claimNetwork: "Couldn't connect. Try again in a moment.",
     customCategory: "your own category",
     customCategoryPlaceholder: "Name it, e.g. Café, Bar, Beach",
     editPlaceTitle: "Edit place",
@@ -1173,6 +1182,15 @@ const copy = {
     tipTooShort: "攻略（至少 {n} 个字）",
     tipMinHint: "至少 {n} 个字",
     claimDone: "认领成功！现在可以编辑你的分享了。",
+    moreTitle: "其他",
+    moreHint: "一些特定情况才用得上的功能，收到我们发给你的东西时再来这里。",
+    claimTitle: "认领分享",
+    claimHint: "收到了认领链接？把整条链接粘贴到这里，就能编辑你以前发的分享。",
+    claimPlaceholder: "粘贴链接",
+    claimButton: "认领",
+    claimInvalid: "这不像认领链接，请粘贴完整的链接。",
+    claimWrong: "这条链接对不上任何分享，可以找我们要一条新的。",
+    claimNetwork: "网络连不上，稍后再试。",
     customCategory: "自定义分类",
     customCategoryPlaceholder: "写一个分类，比如：咖啡馆、酒吧、海滩",
     editPlaceTitle: "编辑地点",
@@ -1917,11 +1935,16 @@ function loadEditKeys(): Record<string, string> {
   }
 }
 
-// A claim link (#claim=spot-12.KEY) hands this phone the edit key of an older share, so its
-// author can edit it and have their avatar on it like any newer share.
-function readClaim() {
-  const match = window.location.hash.match(/^#claim=(spot-\d+)\.([A-Za-z0-9_-]{20,})$/);
+// A claim link (…/#claim=spot-12.KEY) hands this phone the edit key of an older share, so its
+// author can edit it and have their avatar on it like any newer share. It works opened as a
+// link, or pasted under Profile → More (the home-screen app has no address bar).
+function parseClaim(text: string) {
+  const match = text.match(/claim=(spot-\d+)\.([A-Za-z0-9_-]{20,})/);
   return match ? { id: match[1], key: match[2] } : null;
+}
+
+function readClaim() {
+  return window.location.hash.startsWith("#claim=") ? parseClaim(window.location.hash) : null;
 }
 
 function saveEditKeys(keys: Record<string, string>) {
@@ -2199,6 +2222,23 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     // Runs once, for the claim link the app was opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A pasted claim link: check the key with the server first, then keep it like a link would.
+  const claimShare = async (text: string): Promise<"done" | "invalid" | "wrong" | "network"> => {
+    const found = parseClaim(text);
+    if (!found) return "invalid";
+    const check = await postJson("/api/spots", { id: found.id, editKey: found.key, checkOnly: true }, "PATCH");
+    if (!check.ok) return check.error === "network" ? "network" : "wrong";
+    const next = { ...editKeys, [found.id]: found.key };
+    setEditKeys(next);
+    saveEditKeys(next);
+    if (avatar) {
+      postJson("/api/spot-avatar", { avatar, spots: [{ id: found.id, editKey: found.key }] }).then((result) => {
+        if (result.ok) setReloadKey((key) => key + 1);
+      });
+    }
+    return "done";
+  };
 
   // A new profile photo also goes onto everything this phone has shared, so other people
   // see it there too (the edit keys prove the shares are yours).
@@ -2543,6 +2583,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenReviews={() => navigateTo("myReviews")}
               onShowInstall={() => setInstallOpen(true)}
               onSignOut={() => onSignOut(lang)}
+              onClaim={claimShare}
             />
           )}
         </div>
@@ -6075,6 +6116,7 @@ function ProfilePage({
   onOpenReviews,
   onShowInstall,
   onSignOut,
+  onClaim,
 }: {
   lang: Lang;
   savedPlaces: Place[];
@@ -6097,9 +6139,11 @@ function ProfilePage({
   onOpenReviews: () => void;
   onShowInstall: () => void;
   onSignOut: () => void;
+  onClaim: (text: string) => Promise<"done" | "invalid" | "wrong" | "network">;
 }) {
   const c = copy[lang];
   const [editing, setEditing] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -6264,6 +6308,11 @@ function ProfilePage({
           <Icon name="logout" /> {c.signOut}
         </button>
       </section>
+      {/* Kept quiet on purpose: tools only some people need, usually because we sent them a link. */}
+      <button className="mx-auto block px-4 py-1 text-xs font-semibold text-slate-400" onClick={() => setMoreOpen(true)}>
+        {c.moreTitle}
+      </button>
+      {moreOpen && <MoreSheet lang={lang} onClaim={onClaim} onClose={() => setMoreOpen(false)} />}
       {confirmingSignOut && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
           <button className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
@@ -6540,6 +6589,63 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
 }
 
 // What we keep and where, in plain words. Linked from onboarding and the profile.
+// "More": one-off tools for particular people. New ones go in this list.
+function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: string) => Promise<"done" | "invalid" | "wrong" | "network">; onClose: () => void }) {
+  const c = copy[lang];
+  const [claimText, setClaimText] = useState("");
+  const [claimState, setClaimState] = useState<"idle" | "busy" | "done" | "invalid" | "wrong" | "network">("idle");
+  const claimMessage = { idle: "", busy: "", done: c.claimDone, invalid: c.claimInvalid, wrong: c.claimWrong, network: c.claimNetwork }[claimState];
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
+        <h2 className="text-lg font-extrabold">{c.moreTitle}</h2>
+        <p className="mt-1 text-sm text-slate-500">{c.moreHint}</p>
+        <form
+          className="mt-4 rounded-2xl bg-sky-50/70 p-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setClaimState("busy");
+            const result = await onClaim(claimText);
+            setClaimState(result);
+            if (result === "done") setClaimText("");
+          }}
+        >
+          <p className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+            <span className="text-sky-500"><Icon name="key" /></span> {c.claimTitle}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-slate-600">{c.claimHint}</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              className="profile-field min-w-0 flex-1"
+              value={claimText}
+              onChange={(event) => {
+                setClaimText(event.target.value);
+                if (claimState !== "busy") setClaimState("idle");
+              }}
+              placeholder={c.claimPlaceholder}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button className="shrink-0 rounded-full bg-sky-500 px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" disabled={!claimText.trim() || claimState === "busy"}>
+              {c.claimButton}
+            </button>
+          </div>
+          {claimMessage && (
+            <p className={`mt-2 text-sm font-semibold ${claimState === "done" ? "text-emerald-600" : "text-rose-500"}`} role="status">
+              {claimMessage}
+            </p>
+          )}
+        </form>
+        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+          {c.close}
+        </button>
+      </section>
+    </div>
+  );
+}
+
 function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const c = copy[lang];
   const [showCredits, setShowCredits] = useState(false);

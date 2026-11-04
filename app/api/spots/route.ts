@@ -166,6 +166,8 @@ export async function PATCH(request: Request) {
     if (!body) return Response.json({ error: "Invalid request." }, { status: 400 });
     const existing = await ownedSpot(body);
     if (!existing) return Response.json({ error: "not_yours" }, { status: 403 });
+    // Lets a phone check a claim key before keeping it, without changing the share.
+    if (body.checkOnly === true) return Response.json({ ok: true });
     const read = readSpot(body);
     if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
     const { spot, photo } = read;

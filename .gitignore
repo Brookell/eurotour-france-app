@@ -47,3 +47,4 @@ yarn-error.log*
 
 # Private link to the live stats page (contains the key)
 /stats-link.txt
+/claim-links.txt
