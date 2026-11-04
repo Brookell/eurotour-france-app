@@ -46,7 +46,8 @@ export const popularCountries: readonly CountryCode[] = ["FR", "DE", "IT", "ES",
 export type CountryCode = (typeof countries)[number]["code"];
 
 // What kind of place it is, from a visitor's point of view. "City Walk" is shown as "Old towns".
-export const spotCategories = ["Nature", "Museum", "Landmark", "City Walk", "Viewpoint"] as const;
+// "Other" is for anything else; the student names it themselves (categoryLabel).
+export const spotCategories = ["Nature", "Museum", "Landmark", "City Walk", "Viewpoint", "Other"] as const;
 export type SpotCategory = (typeof spotCategories)[number];
 
 // Older shares may use categories that were merged away: "Art" is now part of museums &
@@ -74,6 +75,7 @@ const categoryAspects: Record<SpotCategory, [RatingAspect, RatingAspect]> = {
   Landmark: ["scenery", "crowd"],
   "City Walk": ["atmosphere", "scenery"],
   Viewpoint: ["scenery", "crowd"],
+  Other: ["atmosphere", "access"],
 };
 
 export function aspectsForCategory(category: string): RatingAspect[] {
@@ -87,6 +89,7 @@ export function isRating(value: unknown): value is number {
 export type ReviewStats = { count: number; rating: number | null; aspects: AspectRatings };
 
 export const limits = {
+  categoryLabel: 20,
   nickname: 30,
   city: 60,
   name: 80,
@@ -109,6 +112,8 @@ export type SharedSpot = {
   name: string;
   nameZh: string;
   category: SpotCategory;
+  // The student's own name for the category when they chose "Other", e.g. "Café".
+  categoryLabel: string;
   address: string;
   cost: string;
   studentDeal: string;
@@ -118,6 +123,8 @@ export type SharedSpot = {
   image: string;
   imageFile: string;
   author: string;
+  // URL of the sharer's profile photo, or "" for none.
+  authorAvatar: string;
   createdAt: string;
 };
 

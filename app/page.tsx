@@ -54,6 +54,10 @@ type Place = {
   hours: string;
   tip: string;
   studentDeal?: string;
+  // The student's own category name when they picked "Other".
+  categoryLabel?: string;
+  // URL of the sharer's profile photo, for shared places.
+  authorAvatar?: string;
   // "private": added by this student only for themselves; lives in this browser.
   source: "example" | "shared" | "private";
   author?: string;
@@ -374,6 +378,8 @@ function sharedSpotToPlace(spot: SharedSpot): Place {
     city: spot.city,
     country: spot.country,
     category: normalizeCategory(spot.category),
+    categoryLabel: spot.categoryLabel || undefined,
+    authorAvatar: spot.authorAvatar || undefined,
     area: countryName(spot.country, "en"),
     tags: spot.tags,
     price: spot.cost,
@@ -684,7 +690,7 @@ const copy = {
     privacyIntro: "Your journal and saved places stay on your phone.",
     privacyPoints: [
       { title: "Stays on your phone", body: "Your name, photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
-      { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
+      { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
       { title: "Anonymous usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser) and how many people finish setup, with the exchange city they picked. No name, no saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
@@ -729,6 +735,23 @@ const copy = {
     fillMissing: "Almost there. Still needed: {list}",
     tipTooShort: "a tip of at least {n} characters",
     tipMinHint: "At least {n} characters",
+    customCategory: "your own category",
+    customCategoryPlaceholder: "Name it, e.g. Café, Bar, Beach",
+    editPlaceTitle: "Edit place",
+    editingPublic: "Public: everyone sees your changes",
+    editingPrivate: "Only you can see this place",
+    notYours: "Only the phone that shared this place can edit it.",
+    editPlace: "Edit",
+    yourPlace: "You added this",
+    deletePlaceAsk: "Delete this place from your phone?",
+    deleteSharedAsk: "Delete this place for everyone? Its photo and reviews go with it.",
+    quickVisitedTitle: "Been to any of these?",
+    quickVisitedHint: "Tap the ones you've visited. They light up your map.",
+    quickWantTitle: "Want to go to any of these?",
+    quickWantHint: "Tap to add them to your list.",
+    quickHide: "Hide",
+    quickVisitedCount: "{n} checked in",
+    quickWantCount: "{n} on your list",
     visibilityPublic: "Public",
     visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
     visibilityPrivate: "Only me",
@@ -738,7 +761,9 @@ const copy = {
     addPhotoHint: "One you took yourself works best",
     photoProcessing: "Getting the photo ready…",
     removePhoto: "Remove photo",
-    photoFailed: "That photo couldn't be read. Try another one.",
+    photoFailed: "That photo couldn't be read. Try another one, or a screenshot of it.",
+    photoHeic: "This photo is in HEIC/HEIF format, which this browser can't open. Pick a JPEG photo, send a screenshot of it, or switch your camera to JPEG (\"Most compatible\").",
+    photoRejected: "The photo couldn't be uploaded. Try a different photo, or publish without one and add it later.",
     privateNotice: "Only you can see this place. It stays on this phone and goes away if you sign out or clear the browser.",
     savePrivateSpot: "Save for myself",
     privateStorageFull: "There's no room left on this phone for more private places. Try a smaller photo or none.",
@@ -1101,7 +1126,7 @@ const copy = {
     privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
     privacyPoints: [
       { title: "只存在你手机里的", body: "名字、头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
-      { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
+      { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
       { title: "匿名使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次），以及有多少人完成了设置和他们选的交换城市。不包含名字、收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
@@ -1146,6 +1171,23 @@ const copy = {
     fillMissing: "还差一点：{list}",
     tipTooShort: "攻略（至少 {n} 个字）",
     tipMinHint: "至少 {n} 个字",
+    customCategory: "自定义分类",
+    customCategoryPlaceholder: "写一个分类，比如：咖啡馆、酒吧、海滩",
+    editPlaceTitle: "编辑地点",
+    editingPublic: "公开地点：修改后所有人都会看到",
+    editingPrivate: "仅自己可见的地点",
+    notYours: "只有分享这个地点的那台手机才能编辑它。",
+    editPlace: "编辑",
+    yourPlace: "这是你添加的",
+    deletePlaceAsk: "从你的手机上删除这个地点？",
+    deleteSharedAsk: "要删除这个地点吗？所有人都将看不到它，照片和点评也会一起删除。",
+    quickVisitedTitle: "这些地方你去过吗？",
+    quickVisitedHint: "去过的点一下，会自动点亮你的地图",
+    quickWantTitle: "这些地方想去吗？",
+    quickWantHint: "点一下就加入想去清单",
+    quickHide: "收起",
+    quickVisitedCount: "已打卡 {n} 个",
+    quickWantCount: "已加入 {n} 个",
     visibilityPublic: "公开",
     visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
     visibilityPrivate: "仅自己可见",
@@ -1155,7 +1197,9 @@ const copy = {
     addPhotoHint: "最好是你自己拍的",
     photoProcessing: "正在处理照片…",
     removePhoto: "删除照片",
-    photoFailed: "这张照片读不出来，换一张试试。",
+    photoFailed: "这张照片读不出来，换一张试试，或者用它的截图。",
+    photoHeic: "这张照片是 HEIC/HEIF 格式，这个浏览器打不开。可以换一张 JPG 照片、用这张照片的截图，或者在相机设置里把照片格式改成「兼容性最佳 / JPEG」。",
+    photoRejected: "照片没能上传。换一张照片试试，或者先不放照片发布，之后再编辑加上。",
     privateNotice: "只有你自己能看到这个地点。它保存在这台手机上，退出登录或清除浏览器数据就会删除。",
     savePrivateSpot: "保存给自己",
     privateStorageFull: "手机上的空间不够保存更多私密地点了，试试换一张小一点的照片，或者不放照片。",
@@ -1404,6 +1448,7 @@ const filterCopy: Record<Lang, Record<string, string>> = {
     "Student Friendly": "Student Friendly",
     "City Walk": "Old towns",
     Viewpoint: "Viewpoints",
+    Other: "Other",
     Free: "Free",
     "Rainy Day": "Rainy day",
     "Weekend Trip": "Weekend trip",
@@ -1418,6 +1463,7 @@ const filterCopy: Record<Lang, Record<string, string>> = {
     "Student Friendly": "学生友好",
     "City Walk": "老城街区",
     Viewpoint: "观景点",
+    Other: "其他",
     Free: "免费",
     "Rainy Day": "雨天适合",
     "Weekend Trip": "周末短途",
@@ -1653,6 +1699,10 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
 
 // Second line under a place's name: "罗马斗兽场 · 罗马 · 意大利" in Chinese, "Rome · Italy" in English.
 // Expects a place already passed through localizePlace so the city is translated.
+function placeCategory(place: Place, lang: Lang) {
+  return place.categoryLabel?.trim() || filterCopy[lang][place.category];
+}
+
 function placeSubtitle(place: Place, lang: Lang) {
   const parts = [lang === "zh" ? place.nameZh : "", place.city, countryName(place.country, lang)].filter(Boolean);
   return parts.filter((part, index) => parts.indexOf(part) === index).join(" · ");
@@ -1736,7 +1786,7 @@ async function downloadMapsCsv(places: Place[], lang: Lang, fileName: string) {
     ...places.map((place) => {
       const displayPlace = localizePlace(place, lang);
       const notes = [lang === "zh" ? place.nameZh : "", displayPlace.summary].filter(Boolean).join(" · ");
-      return [place.name, mapsQuery(place), countryName(place.country, lang), filterCopy[lang][place.category], notes];
+      return [place.name, mapsQuery(place), countryName(place.country, lang), placeCategory(place, lang), notes];
     }),
   ];
   const csv = "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\n");
@@ -1852,6 +1902,27 @@ function loadPrivatePlaces(): Place[] {
   }
 }
 
+// Secret keys the server handed back when this phone published a place; holding one is what
+// lets you edit or delete that share later.
+const editKeysKey = "eurotour:edit-keys";
+
+function loadEditKeys(): Record<string, string> {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(editKeysKey) ?? "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveEditKeys(keys: Record<string, string>) {
+  try {
+    window.localStorage.setItem(editKeysKey, JSON.stringify(keys));
+  } catch {
+    // Without storage the share just can't be edited later.
+  }
+}
+
 function savePrivatePlaces(places: Place[]) {
   try {
     window.localStorage.setItem(privatePlacesKey, JSON.stringify(places));
@@ -1861,29 +1932,45 @@ function savePrivatePlaces(places: Place[]) {
   }
 }
 
-// Shrinks a photo for upload or storage: longest side 1200px, JPEG. Re-drawing it on a
-// canvas also drops the photo's hidden data, such as where it was taken.
-function resizePhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
+// Most phones send JPEG; many Android phones save HEIC/HEIF, which browsers other than
+// Safari can't open. Tell those apart so the error can say what to do.
+class PhotoFormatError extends Error {}
+
+const maxPhotoChars = 450_000;
+
+// Shrinks a photo for upload or storage: longest side 1200px, JPEG, stepping quality and size
+// down until it fits comfortably under the server limit. Re-drawing it on a canvas also drops
+// the photo's hidden data, such as where it was taken.
+async function resizePhoto(file: File): Promise<string> {
+  const looksHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(image.width * scale);
-      canvas.height = Math.round(image.height * scale);
-      const context = canvas.getContext("2d");
+    const img = new Image();
+    img.onload = () => {
       URL.revokeObjectURL(url);
-      if (!context) return reject(new Error("canvas"));
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/jpeg", 0.78));
+      resolve(img);
     };
-    image.onerror = () => {
+    img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("image"));
+      reject(looksHeic ? new PhotoFormatError("heic") : new Error("image"));
     };
-    image.src = url;
+    img.src = url;
   });
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas");
+  let dataUrl = "";
+  for (const side of [1200, 1000, 800]) {
+    const scale = Math.min(1, side / Math.max(image.width, image.height));
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.78, 0.65, 0.5]) {
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+      if (dataUrl.length <= maxPhotoChars) return dataUrl;
+    }
+  }
+  return dataUrl;
 }
 
 function saveStoredState(state: StoredState) {
@@ -1894,9 +1981,9 @@ function saveStoredState(state: StoredState) {
   }
 }
 
-async function postJson<T>(url: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+async function postJson<T>(url: string, body: unknown, method = "POST"): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = (await response.json().catch(() => ({}))) as T & { error?: string };
     return response.ok ? { ok: true, data } : { ok: false, error: data.error ?? "failed" };
   } catch {
@@ -1917,6 +2004,7 @@ export default function Home() {
     // There are no accounts: signing out forgets this device's profile, but keeps the language.
     saveStoredState({ ...defaultState, lang });
     savePrivatePlaces([]);
+    saveEditKeys({});
     setSession((current) => current + 1);
     window.scrollTo({ top: 0 });
   };
@@ -1999,6 +2087,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
   const wanted = useMemo(() => Array.from(new Set([...savedLists.want, ...savedLists.weekend, ...savedLists.nearSchool])), [savedLists]);
   const [privatePlaces, setPrivatePlaces] = useState<Place[]>(loadPrivatePlaces);
+  const [editKeys, setEditKeys] = useState<Record<string, string>>(loadEditKeys);
+  // The place being edited in the share form, or null when sharing a new one.
+  const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   const places = useMemo(() => [...privatePlaces, ...sharedPlaces, ...examplePlaces], [privatePlaces, sharedPlaces]);
 
   useEffect(() => {
@@ -2079,6 +2170,26 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     );
   };
 
+  // A new profile photo also goes onto everything this phone has shared, so other people
+  // see it there too (the edit keys prove the shares are yours).
+  const updateAvatar = (next: string) => {
+    if (next === avatar) return;
+    setAvatar(next);
+    const owned = Object.entries(editKeys).map(([id, editKey]) => ({ id, editKey }));
+    if (owned.length === 0) return;
+    postJson("/api/spot-avatar", { avatar: next, spots: owned }).then((result) => {
+      if (result.ok) setReloadKey((key) => key + 1);
+    });
+  };
+
+  // One-tap "been there": check in and light the country on the map.
+  const toggleQuickVisited = (place: Place) => {
+    if (!visited.includes(place.id)) {
+      setVisitedCountries((current) => (current.includes(place.country) ? current : [...current, place.country]));
+    }
+    toggleVisited(place.id);
+  };
+
   const toggleVisited = (id: string) => {
     setVisited((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
     setSavedLists((current) => ({
@@ -2124,14 +2235,12 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return true;
   };
 
-  const deletePrivatePlace = (id: string) => {
-    const next = privatePlaces.filter((place) => place.id !== id);
-    savePrivatePlaces(next);
-    setPrivatePlaces(next);
-    goBack();
-  };
-
-  const handleShared = (spot: SharedSpot) => {
+  const handleShared = (spot: SharedSpot, editKey?: string) => {
+    if (editKey) {
+      const next = { ...editKeys, [spot.id]: editKey };
+      saveEditKeys(next);
+      setEditKeys(next);
+    }
     const place = sharedSpotToPlace(spot);
     setSharedPlaces((current) => [place, ...current]);
     setMySpotIds((current) => [...current, spot.id]);
@@ -2146,8 +2255,46 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   };
 
   const openShare = (countryCode: CountryCode = "FR", city = "", name = "") => {
+    setEditingPlace(null);
     setShareDraft({ country: countryCode, city, name });
     navigateTo("share");
+  };
+
+  const openEdit = (place: Place) => {
+    setEditingPlace(place);
+    navigateTo("share");
+  };
+
+  // After an edit, swap the place everywhere it is shown and go back to its page.
+  const handleEdited = (place: Place) => {
+    if (place.source === "private") {
+      const next = privatePlaces.map((item) => (item.id === place.id ? place : item));
+      if (!savePrivatePlaces(next)) return false;
+      setPrivatePlaces(next);
+    } else {
+      setSharedPlaces((current) => current.map((item) => (item.id === place.id ? place : item)));
+    }
+    setEditingPlace(null);
+    setSelected(place);
+    navigateTo("detail");
+    return true;
+  };
+
+  const deleteOwnPlace = async (place: Place) => {
+    if (place.source === "private") {
+      const next = privatePlaces.filter((item) => item.id !== place.id);
+      savePrivatePlaces(next);
+      setPrivatePlaces(next);
+    } else {
+      const result = await postJson("/api/spots", { id: place.id, editKey: editKeys[place.id] }, "DELETE");
+      if (!result.ok) return false;
+      setSharedPlaces((current) => current.filter((item) => item.id !== place.id));
+      const rest = Object.fromEntries(Object.entries(editKeys).filter(([id]) => id !== place.id));
+      saveEditKeys(rest);
+      setEditKeys(rest);
+    }
+    goBack();
+    return true;
   };
 
   const openTripEditor = (tripId: string | null, countryCode = "FR") => {
@@ -2261,6 +2408,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               allPlaces={places}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
+              onToggleVisited={toggleQuickVisited}
+              priorityCountries={[...wishCountries, ...visitedCountries]}
               reviewStats={reviewStats}
             />
           )}
@@ -2273,7 +2422,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               visited={visited.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
               onToggleVisited={() => toggleVisited(selected.id)}
-              onDeletePrivate={() => deletePrivatePlace(selected.id)}
+              isOwner={selected.source === "private" || Boolean(editKeys[selected.id])}
+              onEdit={() => openEdit(selected)}
+              onDelete={() => deleteOwnPlace(selected)}
               setPage={navigateTo}
               onBack={goBack}
             />
@@ -2292,12 +2443,17 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
           )}
           {onboarded && page === "share" && (
             <SharePage
+              key={editingPlace?.id ?? "new"}
               lang={lang}
               initialDraft={shareDraft}
+              editing={editingPlace}
+              editKey={editingPlace ? editKeys[editingPlace.id] : undefined}
+              onEdited={handleEdited}
               profileName={profileName}
               setProfileName={setProfileName}
               onShared={handleShared}
               onSavedPrivate={handleSavedPrivate}
+              avatar={avatar}
               onBack={goBack}
             />
           )}
@@ -2319,6 +2475,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onEdit={(tripId) => openTripEditor(tripId)}
               onOpenPlace={openPlace}
               onShare={openShare}
+              onToggleVisited={toggleQuickVisited}
             />
           )}
           {onboarded && page === "tripEdit" && (
@@ -2350,12 +2507,11 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               profileCity={exchangeCity}
               setProfileCity={setExchangeCity}
               avatar={avatar}
-              setAvatar={setAvatar}
+              setAvatar={updateAvatar}
               onOpenCountries={() => navigateTo("trips")}
               onOpenSaved={() => navigateTo("saved")}
               onOpenReviews={() => navigateTo("myReviews")}
               onShowInstall={() => setInstallOpen(true)}
-              photoPlaces={places}
               onSignOut={() => onSignOut(lang)}
             />
           )}
@@ -3409,7 +3565,7 @@ function FeatureCard({
         <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/15 to-transparent" />
         <span className="absolute left-4 top-4 rounded-full bg-white/25 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
-          {filterCopy[lang][place.category]}
+          {placeCategory(place, lang)}
         </span>
         <span className="absolute inset-x-5 bottom-5 text-white">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
@@ -3731,6 +3887,8 @@ function SharePost({
       <div className="flex items-center gap-2.5">
         {teamPick ? (
           <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-full" />
+        ) : place.authorAvatar ? (
+          <img src={place.authorAvatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
         ) : (
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
             {author.trim().slice(0, 1).toUpperCase() || "?"}
@@ -3879,7 +4037,7 @@ function SearchPage({
                 <span className="block truncate text-xs font-semibold text-slate-400">{placeSubtitle(localizePlace(place, lang), lang)}</span>
                 <span className="mt-1 line-clamp-2 text-sm text-slate-500">{localizePlace(place, lang).summary}</span>
                 <span className="mt-2 flex items-center justify-between">
-                  <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
+                  <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
                   <button
                     aria-label="Save place"
                     className={`grid h-8 w-8 place-items-center rounded-full bg-white ${saved.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
@@ -3928,7 +4086,9 @@ function DetailPage({
   visited,
   onSave,
   onToggleVisited,
-  onDeletePrivate,
+  isOwner,
+  onEdit,
+  onDelete,
   setPage,
   onBack,
 }: {
@@ -3938,7 +4098,10 @@ function DetailPage({
   visited: boolean;
   onSave: () => void;
   onToggleVisited: () => void;
-  onDeletePrivate: () => void;
+  // True on places this phone created: private ones, or public ones it holds the edit key for.
+  isOwner: boolean;
+  onEdit: () => void;
+  onDelete: () => Promise<boolean>;
   setPage: (page: Page) => void;
   onBack: () => void;
 }) {
@@ -3947,6 +4110,7 @@ function DetailPage({
   const isExample = place.source === "example";
   const isPrivate = place.source === "private";
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const [reviews, setReviews] = useState<SharedReview[]>([]);
   const [reviewsStatus, setReviewsStatus] = useState<LoadStatus>("loading");
   const [reviewsKey, setReviewsKey] = useState(0);
@@ -4027,6 +4191,42 @@ function DetailPage({
         </div>
       </section>
       <div className="space-y-5 px-5 pt-5">
+        {isOwner && (
+          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+            {confirmingDelete ? (
+              <div>
+                <p className="px-1 text-sm font-bold text-slate-700">{isPrivate ? c.deletePlaceAsk : c.deleteSharedAsk}</p>
+                {deleteFailed && <p className="px-1 pt-1 text-xs font-bold text-rose-500">{c.errorGeneric}</p>}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button className="rounded-full bg-sky-50 py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+                    {c.cancel}
+                  </button>
+                  <button
+                    className="rounded-full bg-rose-500 py-2.5 text-sm font-bold text-white"
+                    onClick={() => {
+                      setDeleteFailed(false);
+                      onDelete().then((ok) => setDeleteFailed(!ok));
+                    }}
+                  >
+                    {c.deletePlaceConfirm}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="flex flex-1 items-center gap-1.5 px-1 text-xs font-bold text-slate-500">
+                  <Icon name="person" /> {c.yourPlace}
+                </span>
+                <button className="flex items-center gap-1 rounded-full bg-sky-500 px-3.5 py-2 text-xs font-bold text-white" onClick={onEdit}>
+                  <Icon name="edit" /> {c.editPlace}
+                </button>
+                <button className="flex items-center gap-1 rounded-full bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-500" onClick={() => setConfirmingDelete(true)}>
+                  <Icon name="delete" /> {c.deletePlaceConfirm}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
           <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
           <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
@@ -4043,23 +4243,7 @@ function DetailPage({
           {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
         </section>
         {isPrivate ? (
-          <>
-            <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
-            {confirmingDelete ? (
-              <div className="grid grid-cols-2 gap-2">
-                <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
-                  {c.cancel}
-                </button>
-                <button className="rounded-full bg-rose-500 py-3 text-sm font-bold text-white" onClick={onDeletePrivate}>
-                  {c.deletePlaceConfirm}
-                </button>
-              </div>
-            ) : (
-              <button className="mx-auto flex items-center gap-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingDelete(true)}>
-                <Icon name="delete" /> {c.deletePlace}
-              </button>
-            )}
-          </>
+          <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
         ) : (
           <>
           {ratedReviews.length > 0 && (
@@ -4136,6 +4320,99 @@ function DetailPage({
   );
 }
 
+// Landmarks nearly every exchange student visits, so filling in "been there" or "want to go"
+// takes a few taps instead of a search.
+const famousPlaceIds = [
+  "fr-eiffel-tower", "louvre", "fr-mont-saint-michel", "fr-versailles", "it-colosseum", "it-trevi-fountain",
+  "it-st-marks-square", "it-florence-duomo", "it-pisa-tower", "es-sagrada-familia", "es-park-guell", "es-alhambra",
+  "gb-westminster", "gb-tower-bridge", "gb-british-museum", "gb-edinburgh-castle", "de-brandenburg-gate",
+  "de-neuschwanstein", "de-cologne-cathedral", "nl-rijksmuseum", "nl-anne-frank-house", "be-grand-place",
+  "cz-charles-bridge", "cz-prague-castle", "at-schonbrunn", "at-hallstatt", "hu-parliament", "gr-acropolis",
+  "gr-oia", "pt-belem-tower", "hr-dubrovnik-walls", "dk-nyhavn", "si-lake-bled", "ch-matterhorn", "ie-cliffs-of-moher",
+];
+
+function QuickPicks({
+  lang,
+  mode,
+  places,
+  selectedIds,
+  priorityCountries,
+  onToggle,
+}: {
+  lang: Lang;
+  mode: "visited" | "want";
+  places: Place[];
+  selectedIds: string[];
+  priorityCountries: string[];
+  onToggle: (place: Place) => void;
+}) {
+  const c = copy[lang];
+  const hiddenKey = `eurotour:quick-picks-hidden-${mode}`;
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return window.localStorage.getItem(hiddenKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  // Countries you've been to or want to go to first, then everything else in the list's order.
+  const picks = famousPlaceIds
+    .map((id) => places.find((place) => place.id === id))
+    .filter((place): place is Place => Boolean(place))
+    .sort((a, b) => Number(priorityCountries.includes(b.country)) - Number(priorityCountries.includes(a.country)));
+  const addedHere = picks.filter((place) => selectedIds.includes(place.id)).length;
+  const hide = () => {
+    setHidden(true);
+    try {
+      window.localStorage.setItem(hiddenKey, "1");
+    } catch {
+      // Fine: it just shows again next time.
+    }
+  };
+  if (hidden) return null;
+  const icon = mode === "visited" ? "where_to_vote" : "favorite";
+  return (
+    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold">{mode === "visited" ? c.quickVisitedTitle : c.quickWantTitle}</h2>
+          <p className="mt-0.5 text-xs text-slate-500">{mode === "visited" ? c.quickVisitedHint : c.quickWantHint}</p>
+        </div>
+        <button className="shrink-0 text-xs font-bold text-slate-400" onClick={hide}>
+          {c.quickHide}
+        </button>
+      </div>
+      <div className="-mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar">
+        {picks.map((place) => {
+          const on = selectedIds.includes(place.id);
+          const displayPlace = localizePlace(place, lang);
+          return (
+            <button
+              key={place.id}
+              className={`relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl text-left transition active:scale-95 ${on ? "ring-4 ring-sky-400" : ""}`}
+              onClick={() => onToggle(place)}
+              aria-pressed={on}
+            >
+              <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+              <span className={`absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full ${on ? "bg-sky-500 text-white" : "bg-white/85 text-slate-500"}`}>
+                <Icon name={on ? "check" : icon} filled={on} />
+              </span>
+              <span className="absolute inset-x-2 bottom-2 text-white">
+                <span className="block text-xs font-bold leading-tight">{lang === "zh" && place.nameZh ? place.nameZh : displayPlace.name}</span>
+                <span className="block truncate text-[10px] text-white/80">{displayPlace.city}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {addedHere > 0 && (
+        <p className="mt-2 text-xs font-bold text-sky-600">{(mode === "visited" ? c.quickVisitedCount : c.quickWantCount).replace("{n}", String(addedHere))}</p>
+      )}
+    </section>
+  );
+}
+
 function SavedPage({
   lang,
   wanted,
@@ -4143,6 +4420,8 @@ function SavedPage({
   allPlaces,
   onOpenPlace,
   onSave,
+  onToggleVisited,
+  priorityCountries,
   reviewStats,
 }: {
   lang: Lang;
@@ -4151,6 +4430,8 @@ function SavedPage({
   allPlaces: Place[];
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
+  onToggleVisited: (place: Place) => void;
+  priorityCountries: string[];
   reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
@@ -4264,7 +4545,7 @@ function SavedPage({
               </div>
               <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
               <div className="mt-3 flex items-center justify-between">
-                <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
+                <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{placeCategory(place, lang)}</span>
                 <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
                   <Icon name="rate_review" /> {reviewSummary(reviewStats[place.id], lang)}
                 </span>
@@ -4308,6 +4589,16 @@ function SavedPage({
           </button>
         ))}
       </div>
+
+      <QuickPicks
+        key={activeList}
+        lang={lang}
+        mode={activeList === "want" ? "want" : "visited"}
+        places={allPlaces}
+        selectedIds={activeList === "want" ? wanted : visited}
+        priorityCountries={priorityCountries}
+        onToggle={(place) => (activeList === "want" ? onSave(place.id) : onToggleVisited(place))}
+      />
 
       {savedPlaces.length === 0 ? (
         <EmptyState
@@ -4469,6 +4760,7 @@ function publishErrorMessage(error: string, lang: Lang) {
   if (error === "rate_limited") return c.errorRateLimited;
   if (error === "rating") return c.ratingRequired;
   if (["missing", "country", "category", "placeId"].includes(error)) return c.errorMissing;
+  if (error === "photo") return c.photoRejected;
   return c.errorGeneric;
 }
 
@@ -4610,30 +4902,44 @@ function ReviewPage({
 function SharePage({
   lang,
   initialDraft,
+  editing,
+  editKey,
+  onEdited,
   profileName,
   setProfileName,
   onShared,
   onSavedPrivate,
+  avatar,
   onBack,
 }: {
   lang: Lang;
   initialDraft: ShareDraft;
+  // When set, the form edits this place (yours) instead of sharing a new one.
+  editing: Place | null;
+  editKey?: string;
+  onEdited: (place: Place) => boolean;
   profileName: string;
   setProfileName: (value: string) => void;
-  onShared: (spot: SharedSpot) => void;
+  onShared: (spot: SharedSpot, editKey?: string) => void;
   onSavedPrivate: (place: Place) => boolean;
+  // Your profile photo, shown next to your public shares.
+  avatar: string;
   onBack: () => void;
 }) {
   const c = copy[lang];
-  const [countryCode, setCountryCode] = useState<CountryCode>(initialDraft.country);
-  const [city, setCity] = useState(initialDraft.city);
-  const [name, setName] = useState(initialDraft.name);
-  const [nameZh, setNameZh] = useState("");
-  const [category, setCategory] = useState<SpotCategory | "">("");
-  const [tip, setTip] = useState("");
+  const [countryCode, setCountryCode] = useState<CountryCode>((editing?.country as CountryCode) ?? initialDraft.country);
+  const [city, setCity] = useState(editing?.city ?? initialDraft.city);
+  const [name, setName] = useState(editing?.name ?? initialDraft.name);
+  const [nameZh, setNameZh] = useState(editing?.nameZh ?? "");
+  const [category, setCategory] = useState<SpotCategory | "">(editing?.category ?? "");
+  const [categoryLabel, setCategoryLabel] = useState(editing?.categoryLabel ?? "");
+  const [tip, setTip] = useState(editing?.summary ?? "");
+  // A newly picked photo; the place's current one shows until it is replaced or removed.
   const [photo, setPhoto] = useState("");
+  const [removedPhoto, setRemovedPhoto] = useState(false);
+  const shownPhoto = photo || (removedPhoto ? "" : (editing?.image ?? ""));
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [visibility, setVisibility] = useState<"public" | "private">(editing?.source === "private" ? "private" : "public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const isPublic = visibility === "public";
@@ -4643,6 +4949,7 @@ function SharePage({
     city: city.trim().length === 0,
     name: name.trim().length === 0,
     category: category === "",
+    categoryLabel: category === "Other" && categoryLabel.trim().length === 0,
     tip: tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
   };
@@ -4650,6 +4957,7 @@ function SharePage({
     missing.city && c.city,
     missing.name && c.placeName,
     missing.category && c.category,
+    missing.categoryLabel && c.customCategory,
     missing.tip && c.tipTooShort.replace("{n}", String(limits.tipMin)),
     missing.nickname && c.nickname,
   ].filter(Boolean);
@@ -4662,8 +4970,51 @@ function SharePage({
       document.querySelector("[data-missing=true]")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (isPublic) publish();
+    if (editing) saveEdit();
+    else if (isPublic) publish();
     else savePrivate();
+  };
+
+  // The fields as they'd be sent to the server.
+  const fields = () => ({
+    country: countryCode,
+    city: city.trim(),
+    name: name.trim(),
+    nameZh: nameZh.trim(),
+    category,
+    categoryLabel: category === "Other" ? categoryLabel.trim() : "",
+    tip: tip.trim(),
+    author: profileName.trim(),
+  });
+
+  const saveEdit = async () => {
+    if (!editing || category === "") return;
+    if (editing.source === "private") {
+      const updated: Place = {
+        ...editing,
+        ...fields(),
+        category,
+        nameZh: nameZh.trim() || undefined,
+        categoryLabel: category === "Other" ? categoryLabel.trim() : undefined,
+        summary: tip.trim(),
+        image: shownPhoto || undefined,
+      };
+      if (!onEdited(updated)) setError(c.privateStorageFull);
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    const result = await postJson<{ spot: SharedSpot }>(
+      "/api/spots",
+      { id: editing.id, editKey, ...fields(), photo: photo || undefined, removePhoto: removedPhoto && !photo },
+      "PATCH",
+    );
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error === "not_yours" ? c.notYours : publishErrorMessage(result.error, lang));
+      return;
+    }
+    onEdited(sharedSpotToPlace(result.data.spot));
   };
 
   const pickPhoto = (file: File | undefined) => {
@@ -4672,7 +5023,7 @@ function SharePage({
     setError("");
     resizePhoto(file)
       .then(setPhoto)
-      .catch(() => setError(c.photoFailed))
+      .catch((reason) => setError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed))
       .finally(() => setPhotoBusy(false));
   };
 
@@ -4685,6 +5036,7 @@ function SharePage({
       city: city.trim(),
       country: countryCode,
       category,
+      categoryLabel: category === "Other" ? categoryLabel.trim() : undefined,
       area: countryName(countryCode, "en"),
       tags: [],
       price: "",
@@ -4703,29 +5055,27 @@ function SharePage({
   const publish = async () => {
     setSubmitting(true);
     setError("");
-    const result = await postJson<{ spot: SharedSpot }>("/api/spots", {
-      country: countryCode,
-      city,
-      name,
-      nameZh,
-      category,
-      tip,
-      author: profileName,
-      photo: photo || undefined,
-    });
+    const result = await postJson<{ spot: SharedSpot; editKey: string }>("/api/spots", { ...fields(), photo: photo || undefined, avatar: avatar || undefined });
     setSubmitting(false);
     if (!result.ok) {
       setError(publishErrorMessage(result.error, lang));
       return;
     }
-    onShared(result.data.spot);
+    onShared(result.data.spot, result.data.editKey);
   };
 
   return (
     <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={c.sharePlaceTitle} onBack={onBack} />
-      <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
-      {/* Who can see it: everyone (published) or only you (kept on this phone). */}
+      <BackHeader title={editing ? c.editPlaceTitle : c.sharePlaceTitle} onBack={onBack} />
+      {editing ? (
+        <p className="flex items-center gap-1.5 px-1 text-sm font-semibold text-slate-500">
+          <Icon name={isPublic ? "public" : "lock"} /> {isPublic ? c.editingPublic : c.editingPrivate}
+        </p>
+      ) : (
+        <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
+      )}
+      {/* Who can see it: everyone (published) or only you (kept on this phone). Fixed once shared. */}
+      {!editing && (
       <div className="grid grid-cols-2 gap-2">
         {([
           { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
@@ -4744,14 +5094,18 @@ function SharePage({
           </button>
         ))}
       </div>
+      )}
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <p className="text-xs font-bold text-slate-500">{c.placePhoto}</p>
-        {photo ? (
+        {shownPhoto ? (
           <div className="relative mt-2 overflow-hidden rounded-[1.5rem]">
-            <img src={photo} alt="" className="h-48 w-full object-cover" />
+            <img src={shownPhoto} alt="" className="h-48 w-full object-cover" />
             <button
               className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur"
-              onClick={() => setPhoto("")}
+              onClick={() => {
+                setPhoto("");
+                setRemovedPhoto(true);
+              }}
               aria-label={c.removePhoto}
             >
               <Icon name="close" />
@@ -4800,6 +5154,17 @@ function SharePage({
               </button>
             ))}
           </div>
+          {category === "Other" && (
+            <input
+              className={`profile-field mt-2 ${showMissing && missing.categoryLabel ? "ring-2 ring-rose-300" : ""}`}
+              data-missing={showMissing && missing.categoryLabel}
+              maxLength={limits.categoryLabel}
+              placeholder={c.customCategoryPlaceholder}
+              value={categoryLabel}
+              onChange={(event) => setCategoryLabel(event.target.value)}
+              aria-label={c.customCategory}
+            />
+          )}
         </div>
         <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *
@@ -4837,7 +5202,7 @@ function SharePage({
         disabled={submitting || photoBusy}
         onClick={submit}
       >
-        {submitting ? c.publishing : isPublic ? c.publishSpot : c.savePrivateSpot}
+        {submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
       </button>
     </div>
   );
@@ -5110,7 +5475,7 @@ function CountrySheet({
                 <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                 <span className="absolute inset-x-4 bottom-4 text-white">
-                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold backdrop-blur">{filterCopy[lang][featured.category]}</span>
+                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold backdrop-blur">{placeCategory(featured, lang)}</span>
                   <span className="mt-1.5 block text-xl font-extrabold leading-tight">{localizePlace(featured, lang).name}</span>
                   <span className="block text-xs font-semibold text-white/80">{placeSubtitle(localizePlace(featured, lang), lang)}</span>
                 </span>
@@ -5127,7 +5492,7 @@ function CountrySheet({
                             <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
                             <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-600">{filterCopy[lang][place.category]}</span>
+                          <span className="shrink-0 rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
                         </button>
                       </li>
                     );
@@ -5169,6 +5534,7 @@ function TripsPage({
   onEdit,
   onOpenPlace,
   onShare,
+  onToggleVisited,
 }: {
   lang: Lang;
   trips: Trip[];
@@ -5183,6 +5549,7 @@ function TripsPage({
   onEdit: (tripId: string) => void;
   onOpenPlace: (place: Place) => void;
   onShare: (countryCode?: CountryCode, city?: string, name?: string) => void;
+  onToggleVisited: (place: Place) => void;
 }) {
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
@@ -5203,6 +5570,14 @@ function TripsPage({
           </button>
         </div>
       </section>
+      <QuickPicks
+        lang={lang}
+        mode="visited"
+        places={places}
+        selectedIds={visitedPlaceIds}
+        priorityCountries={visitedCountries}
+        onToggle={onToggleVisited}
+      />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
       <YourTrips
         lang={lang}
@@ -5662,7 +6037,6 @@ function ProfilePage({
   onOpenSaved,
   onOpenReviews,
   onShowInstall,
-  photoPlaces,
   onSignOut,
 }: {
   lang: Lang;
@@ -5685,7 +6059,6 @@ function ProfilePage({
   onOpenSaved: () => void;
   onOpenReviews: () => void;
   onShowInstall: () => void;
-  photoPlaces: Place[];
   onSignOut: () => void;
 }) {
   const c = copy[lang];
@@ -5693,7 +6066,6 @@ function ProfilePage({
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [creditsOpen, setCreditsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const checkInCount = visitedPlaces.length;
@@ -5840,7 +6212,6 @@ function ProfilePage({
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
-          { icon: "photo_library", label: c.photoCredit, onClick: () => setCreditsOpen(true) },
         ].map((row) => (
           <button key={row.label} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-bold text-slate-700" onClick={row.onClick}>
             <span className="text-sky-500"><Icon name={row.icon} /></span>
@@ -5850,7 +6221,6 @@ function ProfilePage({
         ))}
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
-      {creditsOpen && <PhotoCreditsSheet lang={lang} places={photoPlaces} onClose={() => setCreditsOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
@@ -6132,40 +6502,12 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   );
 }
 
-// Where each place photo comes from. The Wikimedia licences ask for a credit; one page here
-// keeps the place pages clean.
-function PhotoCreditsSheet({ lang, places, onClose }: { lang: Lang; places: Place[]; onClose: () => void }) {
-  const c = copy[lang];
-  const credited = places.filter((place) => place.image && place.imageCredit);
-  return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.photoCredit}>
-        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
-          <span className="text-sky-500"><Icon name="photo_library" /></span> {c.photoCredit}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-slate-500">{c.photoCreditsHint}</p>
-        <ul className="mt-3 flex-1 divide-y divide-slate-100 overflow-y-auto">
-          {credited.map((place) => (
-            <li key={place.id}>
-              <a className="flex items-center justify-between gap-3 py-2.5 text-sm" href={place.imageCredit} target="_blank" rel="noreferrer">
-                <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
-                <span className="shrink-0 text-xs font-bold text-sky-600">Wikimedia Commons</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <button className="mt-4 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
-          {c.close}
-        </button>
-      </section>
-    </div>
-  );
-}
-
 // What we keep and where, in plain words. Linked from onboarding and the profile.
 function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const c = copy[lang];
+  const [showCredits, setShowCredits] = useState(false);
+  // The built-in photos come from Wikimedia Commons, whose licences ask for a credit.
+  const credited = examplePlaces.filter((place) => place.image && place.imageCredit);
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
@@ -6180,6 +6522,27 @@ function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
               <p className="mt-1 text-sm leading-6 text-slate-600">{point.body}</p>
             </li>
           ))}
+          <li className="rounded-2xl bg-sky-50/70 p-3">
+            <button className="flex w-full items-center justify-between text-left" onClick={() => setShowCredits((open) => !open)} aria-expanded={showCredits}>
+              <span className="text-sm font-bold text-slate-800">{c.photoCredit}</span>
+              <span className={`text-slate-400 transition-transform ${showCredits ? "rotate-180" : ""}`}>
+                <Icon name="expand_more" />
+              </span>
+            </button>
+            <p className="mt-1 text-sm leading-6 text-slate-600">{c.photoCreditsHint}</p>
+            {showCredits && (
+              <ul className="mt-2 max-h-64 divide-y divide-sky-100 overflow-y-auto">
+                {credited.map((place) => (
+                  <li key={place.id}>
+                    <a className="flex items-center justify-between gap-3 py-2 text-xs" href={place.imageCredit} target="_blank" rel="noreferrer">
+                      <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
+                      <span className="shrink-0 font-bold text-sky-600">Wikimedia</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
         </ul>
         <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
           {c.close}
@@ -6352,6 +6715,7 @@ const categoryArt: Record<string, { icon: string; gradient: string }> = {
   Nature: { icon: "forest", gradient: "from-emerald-300 to-teal-200" },
   "City Walk": { icon: "directions_walk", gradient: "from-sky-300 to-cyan-200" },
   Viewpoint: { icon: "landscape", gradient: "from-cyan-300 to-blue-200" },
+  Other: { icon: "place", gradient: "from-amber-300 to-orange-200" },
 };
 
 // Places without a photo get a colored tile based on their category.

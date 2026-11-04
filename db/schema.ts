@@ -12,6 +12,8 @@ export const spots = sqliteTable(
     // Optional Chinese name, shown under the original name in the Chinese UI.
     nameZh: text("name_zh").notNull().default(""),
     category: text("category").notNull(),
+    // Free-text category when the student picked "Other".
+    categoryLabel: text("category_label").notNull().default(""),
     address: text("address").notNull().default(""),
     cost: text("cost").notNull().default(""),
     studentDeal: text("student_deal").notNull().default(""),
@@ -24,6 +26,10 @@ export const spots = sqliteTable(
     imageFile: text("image_file").notNull().default(""),
     author: text("author").notNull(),
     clientHash: text("client_hash").notNull(),
+    // SHA-256 of the secret edit key handed to the sharer's phone; only that phone can edit.
+    editKeyHash: text("edit_key_hash").notNull().default(""),
+    // Bumped whenever the sharer's avatar changes (0 = no avatar), so phones refetch it.
+    avatarVersion: integer("avatar_version").notNull().default(0),
     hidden: integer("hidden").notNull().default(0),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
@@ -88,4 +94,11 @@ export const spotPhotos = sqliteTable("spot_photos", {
   spotId: integer("spot_id").primaryKey(),
   dataUrl: text("data_url").notNull(),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+// The sharer's profile photo for a place (256px JPEG data URL), kept apart so the list of
+// places stays small. Served by /api/spot-avatar and updated when they change their avatar.
+export const spotAvatars = sqliteTable("spot_avatars", {
+  spotId: integer("spot_id").primaryKey(),
+  dataUrl: text("data_url").notNull(),
 });

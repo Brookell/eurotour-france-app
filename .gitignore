@@ -41,3 +41,9 @@ yarn-error.log*
 
 # Local photo review page (npm run photos:review)
 /photo-review.html
+
+# Local secrets for wrangler/vinext dev
+/.dev.vars
+
+# Private link to the live stats page (contains the key)
+/stats-link.txt
