@@ -43,14 +43,15 @@
 
 ### 📍 地点页
 - 介绍、地址（一键打开 Google 地图）、同学评分（以前的评论带星级）。
-- **评论**：直接在输入框里写，不限字数，可以带一张照片（会先裁剪）。可以选「不发动态」，这样只显示在这个地点下面。
+- **评论**：直接在输入框里写，不限字数，可以带一张照片。可以选「不发动态」，这样只显示在这个地点下面。
 - **回复**：每条评论都能回复。
 - 打卡 📍 和收藏 ❤️ 按钮在大图右上角。
 - 自己分享的地点可以**编辑**和**删除**，别人分享的不行。
 
 ### ✍️ 分享一个地点
-- 国家、城市、名字、分类（选「其他」可以自己写类别）、你的评价，再加一张照片。
-- 照片上传前可以拖动、缩放，比例可选原图、4:3、1:1 或 3:4。
+- 国家、城市、名字、分类（选「其他」可以自己写类别）、你的评价，再加一张照片（必填）。
+- 照片会放进一个正方形的框里，拖动照片选好要展示的部分；点已经选好的照片可以换一张。
+- 输入地点名称时，如果 EuroTour 里已经有名字很像的地点，会提示你直接去那里写评论。
 - 可以选**公开**（所有人可见）或**仅自己可见**（只存在你的手机里）。
 - 可以**加入合集**，没有合适的就新建一个。
 
@@ -259,8 +260,8 @@ Live at **[eurotour.brookell.workers.dev](https://eurotour.brookell.workers.dev)
 
 - **Home**: a greeting and search bar, picks from the countries you want to visit, browsing by country, fun collections (Weird & wonderful, Grown-ups only, Spooky Europe, plus ones students make), and a *What's new* button.
 - **Feed**: everyone's newest shares and reviews in one list, with refresh, a *For you* bell (someone reviewed your place or replied to you) and a share button. Unread notices put a red dot on the Feed tab.
-- **Place pages**: write a review of any length right on the page, add a cropped photo, choose whether it also goes to the Feed, and reply to other reviews. Your own shares can be edited or deleted.
-- **Share a place**: public or just for you, with a photo you can crop, a custom category, and a collection (or a new one).
+- **Place pages**: write a review of any length right on the page, add a photo, choose whether it also goes to the Feed, and reply to other reviews. Your own shares can be edited or deleted.
+- **Share a place**: public or just for you, with a required photo (drag it inside a square frame; tap it to swap), a custom category, and a collection (or a new one). If the name matches a place that's already there, the form suggests reviewing that one instead.
 - **Trips**: light up the countries you've been to on a map and keep a private trip journal.
 - **Saved**: *want to go* and *been there*, grouped by country, with Google Maps routes and spreadsheet export.
 - **Profile**: avatar (it updates on your past shares too), 16 medals, feedback, a privacy note, and a quiet *More* page with a claim tool for older shares.
