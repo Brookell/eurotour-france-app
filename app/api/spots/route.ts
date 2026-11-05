@@ -137,6 +137,8 @@ export async function POST(request: Request) {
     const read = readSpot(body);
     if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
     const { spot, photo } = read;
+    // Every public place needs a photo.
+    if (!photo) return Response.json({ error: "photo_required" }, { status: 400 });
 
     const hash = await clientHash(request);
     if (await isRateLimited(spots, hash, maxSpotsPerHour)) return Response.json({ error: "rate_limited" }, { status: 429 });
@@ -162,7 +164,7 @@ export async function POST(request: Request) {
 }
 
 // Edit your own share: same checks as publishing, plus the edit key. A new photo replaces
-// the old one; removePhoto drops it.
+// the old one; a share without a photo must get one when it's edited.
 export async function PATCH(request: Request) {
   try {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -174,6 +176,7 @@ export async function PATCH(request: Request) {
     const read = readSpot(body);
     if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
     const { spot, photo } = read;
+    if (!photo && !existing.image) return Response.json({ error: "photo_required" }, { status: 400 });
 
     const db = await getReadyDb();
     let image = existing.image;
@@ -182,9 +185,6 @@ export async function PATCH(request: Request) {
       await db.insert(spotPhotos).values({ spotId: existing.id, dataUrl: photo });
       // A changing query string makes phones fetch the new photo instead of a cached one.
       image = `/api/spot-photo?id=${existing.id}&v=${Date.now()}`;
-    } else if (body.removePhoto === true) {
-      await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
-      image = "";
     }
     const [row] = await db.update(spots).set({ ...spot, image }).where(eq(spots.id, existing.id)).returning();
     return Response.json({ spot: toSharedSpot(row) });

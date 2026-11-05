@@ -768,7 +768,13 @@ const copy = {
     visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
     visibilityPrivate: "Only me",
     visibilityPrivateHint: "Saved on this phone; nobody else can see it",
-    placePhoto: "Photo (optional)",
+    placePhoto: "Photo",
+    photoShort: "a photo",
+    photoRequired: "Add a photo of the place first.",
+    alreadyHere: "This place may already be on EuroTour. Add your review there instead:",
+    alreadyHereHint: "Not the same place? Just carry on.",
+    goReview: "Review ›",
+    changePhoto: "Change",
     addPhoto: "Add a photo",
     addPhotoHint: "One you took yourself works best",
     photoProcessing: "Getting the photo ready…",
@@ -1239,7 +1245,13 @@ const copy = {
     visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
     visibilityPrivate: "仅自己可见",
     visibilityPrivateHint: "只存在你的手机里，别人看不到",
-    placePhoto: "照片（选填）",
+    placePhoto: "照片",
+    photoShort: "照片",
+    photoRequired: "请先添加一张这个地点的照片。",
+    alreadyHere: "EuroTour 里可能已经有这个地点了，可以直接去那里写评论：",
+    alreadyHereHint: "不是同一个地方？照常填写就行。",
+    goReview: "去评论 ›",
+    changePhoto: "更换",
     addPhoto: "添加照片",
     addPhotoHint: "最好是你自己拍的",
     photoProcessing: "正在处理照片…",
@@ -2658,6 +2670,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               avatar={avatar}
               onBack={goBack}
               customCollections={customCollections}
+              existingPlaces={places}
+              onOpenPlace={openPlace}
             />
           )}
           {onboarded && page === "trips" && (
@@ -5467,7 +5481,49 @@ function publishErrorMessage(error: string, lang: Lang) {
   if (error === "rating") return c.ratingRequired;
   if (["missing", "country", "category", "placeId"].includes(error)) return c.errorMissing;
   if (error === "photo") return c.photoRejected;
+  if (error === "photo_required") return c.photoRequired;
   return c.errorGeneric;
+}
+
+// Loose form of a name for comparing: no accents, case, spaces or punctuation.
+function nameKey(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+// Words too common in place names to say two places are the same.
+const genericNameWords = new Set(
+  "museum musee museo museu castle chateau castello palace palais palazzo church eglise chiesa cathedral cathedrale square place piazza plaza garden gardens jardin bridge tower torre market marche mercado beach plage house maison street national parc park old town lake river".split(" "),
+);
+
+function nameWords(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 5 && !genericNameWords.has(word));
+}
+
+// Places that look like the one being added: same country, and the names match, one contains
+// the other ("Sagrada Familia" finds "Sagrada Família"), or they share a distinctive word
+// ("Tour Eiffel" finds "Eiffel Tower").
+function similarPlaces(places: Place[], country: string, name: string, nameZh: string) {
+  const typed = [nameKey(name), nameKey(nameZh)].filter((key) => key.length >= 3);
+  if (typed.length === 0) return [];
+  const typedWords = nameWords(name);
+  return places
+    .filter((place) => place.country === country && place.source !== "private")
+    .filter((place) => {
+      const known = [nameKey(place.name), nameKey(place.nameZh ?? "")].filter((key) => key.length >= 3);
+      if (typed.some((key) => known.some((other) => other === key || other.includes(key) || key.includes(other)))) return true;
+      const words = nameWords(place.name);
+      return typedWords.some((word) => words.includes(word));
+    })
+    .slice(0, 3);
 }
 
 function SharePage({
@@ -5483,6 +5539,8 @@ function SharePage({
   avatar,
   onBack,
   customCollections,
+  existingPlaces,
+  onOpenPlace,
 }: {
   lang: Lang;
   initialDraft: ShareDraft;
@@ -5499,6 +5557,9 @@ function SharePage({
   onBack: () => void;
   // Collections other students already made, to pick from.
   customCollections: string[];
+  // Every place the app knows, to spot a place that's already there.
+  existingPlaces: Place[];
+  onOpenPlace: (place: Place) => void;
 }) {
   const c = copy[lang];
   const [countryCode, setCountryCode] = useState<CountryCode>((editing?.country as CountryCode) ?? initialDraft.country);
@@ -5522,8 +5583,9 @@ function SharePage({
   const [tip, setTip] = useState(editing?.summary ?? "");
   // A newly picked photo; the place's current one shows until it is replaced or removed.
   const [photo, setPhoto] = useState("");
-  const [removedPhoto, setRemovedPhoto] = useState(false);
-  const shownPhoto = photo || (removedPhoto ? "" : (editing?.image ?? ""));
+  const sameAs = editing ? [] : similarPlaces(existingPlaces, countryCode, name, nameZh);
+  // A photo is required; editing keeps the current one until a new one is picked.
+  const shownPhoto = photo || (editing?.image ?? "");
   const [visibility, setVisibility] = useState<"public" | "private">(editing?.source === "private" ? "private" : "public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -5537,6 +5599,7 @@ function SharePage({
     categoryLabel: category === "Other" && categoryLabel.trim().length === 0,
     tip: tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
+    photo: !shownPhoto,
   };
   const missingLabels = [
     missing.city && c.city,
@@ -5545,6 +5608,7 @@ function SharePage({
     missing.categoryLabel && c.customCategory,
     missing.tip && c.tipTooShort.replace("{n}", String(limits.tipMin)),
     missing.nickname && c.nickname,
+    missing.photo && c.photoShort,
   ].filter(Boolean);
   const flag = (field: keyof typeof missing) => (showMissing && missing[field] ? "ring-2 ring-rose-300" : "");
   // Tapping the button with something missing explains what, instead of a silent grey button.
@@ -5593,7 +5657,7 @@ function SharePage({
     setError("");
     const result = await postJson<{ spot: SharedSpot }>(
       "/api/spots",
-      { id: editing.id, editKey, ...fields(), photo: photo || undefined, removePhoto: removedPhoto && !photo },
+      { id: editing.id, editKey, ...fields(), photo: photo || undefined },
       "PATCH",
     );
     setSubmitting(false);
@@ -5681,46 +5745,44 @@ function SharePage({
         ))}
       </div>
       )}
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <p className="text-xs font-bold text-slate-500">{c.placePhoto}</p>
-        {shownPhoto ? (
-          <div className="relative mt-2 overflow-hidden rounded-[1.5rem]">
-            <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
-            <button
-              className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur"
-              onClick={() => {
-                setPhoto("");
-                setRemovedPhoto(true);
-              }}
-              aria-label={c.removePhoto}
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-        ) : (
-          <label className="mt-2 flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600">
-            <Icon name="add_a_photo" />
-            <span className="text-sm font-bold">{c.addPhoto}</span>
-            <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
-            <input
-              className="sr-only"
-              type="file"
-              accept="image/*"
-              onChange={(event) => {
-                pickPhoto(event.target.files?.[0]);
-                // Lets the same photo be picked again after cancelling the crop.
-                event.target.value = "";
-              }}
-            />
-          </label>
-        )}
+      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft" data-missing={showMissing && missing.photo}>
+        <p className={`text-xs font-bold ${showMissing && missing.photo ? "text-rose-500" : "text-slate-500"}`}>{c.placePhoto} *</p>
+        {/* The whole photo is the picker: tap it to add one, or tap again to change it. */}
+        <label
+          className={`relative mt-2 block cursor-pointer overflow-hidden rounded-[1.5rem] ${shownPhoto ? "" : `flex h-32 flex-col items-center justify-center gap-1 border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600 ${flag("photo")}`}`}
+        >
+          {shownPhoto ? (
+            <>
+              <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
+              <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
+                {c.changePhoto}
+              </span>
+            </>
+          ) : (
+            <>
+              <Icon name="add_a_photo" />
+              <span className="text-sm font-bold">{c.addPhoto}</span>
+              <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
+            </>
+          )}
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              pickPhoto(event.target.files?.[0]);
+              // Lets the same photo be picked again after cancelling the crop.
+              event.target.value = "";
+            }}
+          />
+        </label>
         {cropFile && (
           <PhotoCropper
             lang={lang}
             file={cropFile}
             onDone={(dataUrl) => {
               setPhoto(dataUrl);
-              setRemovedPhoto(false);
               setCropFile(null);
             }}
             onCancel={() => setCropFile(null)}
@@ -5740,6 +5802,30 @@ function SharePage({
         <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
           {c.placeName} *
           <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+          {sameAs.length > 0 && (
+            <span className="mt-2 block rounded-2xl bg-amber-50 p-3 font-normal">
+              <span className="block text-xs font-bold text-amber-700">{c.alreadyHere}</span>
+              {sameAs.map((place) => {
+                const shown = localizePlace(place, lang);
+                return (
+                  <button
+                    key={place.id}
+                    type="button"
+                    className="mt-2 flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-soft transition active:scale-[0.98]"
+                    onClick={() => onOpenPlace(place)}
+                  >
+                    <PlaceImage place={shown} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                      <span className="block truncate text-[11px] text-slate-400">{placeSubtitle(shown, lang)}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-sky-600">{c.goReview}</span>
+                  </button>
+                );
+              })}
+              <span className="mt-2 block text-[11px] text-amber-700/80">{c.alreadyHereHint}</span>
+            </span>
+          )}
         </label>
         <label className="block text-xs font-bold text-slate-500">
           {c.placeNameZh}
