@@ -3112,6 +3112,7 @@ const minimumFeedPosts = 4;
 // What's new, newest first: a short title and a few words each. Add an entry at the top for
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
+  { id: "2026-11-05-arts-sports", icon: "menu_book", title: { zh: "文艺合集和体育合集", en: "Bookish and sports collections" }, body: { zh: "最美书店、老图书馆和传奇球场。", en: "Beautiful bookshops, old libraries and famous stadiums." } },
   { id: "2026-11-05-feed-option", icon: "visibility_off", title: { zh: "评论可以不进动态", en: "Keep reviews off the Feed" }, body: { zh: "写评论时可以关掉「发到动态」。", en: "Turn off \"Post to Feed\" when writing a review." } },
   { id: "2026-11-05", icon: "reply", title: { zh: "回复评论", en: "Reply to reviews" }, body: { zh: "在评论下面点「回复」。", en: "Tap Reply under any review." } },
   { id: "2026-11-05-collections", icon: "auto_awesome", title: { zh: "加入或新建合集", en: "Add to or start a collection" }, body: { zh: "分享地点时就能选。", en: "Right from the share form." } },
@@ -3365,7 +3366,7 @@ function DiscoveryPage({
   };
 
   return (
-    <div className="space-y-7 px-5 pt-5">
+    <div className="space-y-5 px-5 pt-4">
       <header className="flex items-start justify-between">
         <div className="relative">
           <button
@@ -4027,7 +4028,7 @@ function WishList({
       {wishPlaces.length === 0 ? (
         <p className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.wishEmpty}</p>
       ) : (
-        <div className="-mx-5 -mb-4 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
+        <div className="-mx-5 -mb-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
           {wishPlaces.slice(0, 10).map((place) => (
             <FeatureCard
               key={place.id}
@@ -4063,25 +4064,26 @@ function FeatureCard({
 }) {
   const displayPlace = localizePlace(place, lang);
   return (
-    <article className="relative h-[340px] w-[84%] max-w-[330px] shrink-0 snap-start overflow-hidden rounded-[2rem] bg-slate-200 shadow-soft">
+    <article className="relative h-[176px] w-[62%] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-[1.5rem] bg-slate-200 shadow-soft">
       <button className="absolute inset-0 text-left" onClick={onOpen} aria-label={displayPlace.name}>
         <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/15 to-transparent" />
-        <span className="absolute left-4 top-4 rounded-full bg-white/25 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+        <span className="absolute left-3 top-3 rounded-full bg-white/25 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
           {placeCategory(place, lang)}
         </span>
-        <span className="absolute inset-x-5 bottom-5 text-white">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+        <span className="absolute inset-x-3.5 bottom-3 text-white">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/85">
             <Flag code={place.country} className="h-3 w-3 ring-white/40" round />
-            {displayPlace.city} · {countryName(place.country, lang)}
+            <span className="truncate">{displayPlace.city} · {countryName(place.country, lang)}</span>
           </span>
-          <span className="mt-1.5 block text-2xl font-extrabold leading-tight">{displayPlace.name}</span>
-          {lang === "zh" && place.nameZh && <span className="mt-0.5 block text-sm font-semibold text-white/80">{place.nameZh}</span>}
-          <span className="mt-2 block text-xs font-semibold text-white/70">{reviewLabel}</span>
+          <span className="mt-0.5 block truncate text-lg font-extrabold leading-tight">{displayPlace.name}</span>
+          <span className="block truncate text-[11px] font-semibold text-white/75">
+            {[lang === "zh" ? place.nameZh : "", reviewLabel].filter(Boolean).join(" · ")}
+          </span>
         </span>
       </button>
       <button
-        className={`absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/90 ${saved ? "text-rose-500" : "text-slate-500"}`}
+        className={`absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${saved ? "text-rose-500" : "text-slate-500"}`}
         onClick={onSave}
         aria-label="Save"
       >
@@ -4348,9 +4350,9 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
       </h2>
       <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 no-scrollbar">
         {ordered.map((item) => (
-          <button key={item.code} className="flex w-14 shrink-0 flex-col items-center gap-1.5 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-soft">
-              <Flag code={item.code} className="h-11 w-11" round />
+          <button key={item.code} className="flex w-12 shrink-0 flex-col items-center gap-1 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-soft">
+              <Flag code={item.code} className="h-9 w-9" round />
             </span>
             <span className="w-full truncate text-center text-[11px] font-bold text-slate-600">{item[lang]}</span>
           </button>
@@ -4389,6 +4391,28 @@ const collections = [
     title: { zh: "阴森合集", en: "Spooky Europe" },
     hint: { zh: "骨头教堂、地下墓穴、闹鬼森林和吸血鬼城堡，胆小慎入。", en: "Bone chapels, catacombs, haunted woods and Dracula's castle. Not for the faint-hearted." },
     placeIds: ["fr-paris-catacombs", "cz-sedlec", "it-capuchin-crypt", "gb-mary-kings-close", "ro-hoia-baciu", "lt-hill-of-witches", "ro-bran-castle"],
+  },
+  {
+    id: "arts",
+    icon: "menu_book",
+    color: "#db2777",
+    title: { zh: "文艺合集", en: "Bookish Europe" },
+    hint: { zh: "最美书店和老图书馆，带上一本书慢慢逛。", en: "Beautiful bookshops and old libraries. Bring a book and take your time." },
+    placeIds: [
+      "fr-shakespeare-and-company", "it-libreria-acqua-alta", "nl-boekhandel-dominicanen", "pt-livraria-lello", "ro-carturesti-carusel",
+      "cz-strahov-library", "ie-book-of-kells", "pt-coimbra-university", "at-melk", "fi-oodi",
+    ],
+  },
+  {
+    id: "sports",
+    icon: "sports_soccer",
+    color: "#16a34a",
+    title: { zh: "体育合集", en: "Sports grounds" },
+    hint: { zh: "传奇球场和大赛场地，不看比赛也能去参观导览。", en: "Legendary stadiums and courts. Many offer tours on non-match days." },
+    placeIds: [
+      "es-camp-nou", "es-santiago-bernabeu", "gb-wembley-stadium", "gb-old-trafford", "gb-wimbledon",
+      "fr-roland-garros", "de-allianz-arena", "it-san-siro", "mc-grand-prix-circuit", "no-holmenkollen",
+    ],
   },
 ] as const;
 
@@ -4442,15 +4466,15 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
         {lists.map((item) => (
           <button
             key={item.id}
-            className="flex w-32 shrink-0 flex-col items-start gap-3 rounded-[1.5rem] border border-white/70 bg-white/90 p-3.5 text-left shadow-soft transition active:scale-95"
+            className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/90 py-2.5 pl-2.5 pr-4 text-left shadow-soft transition active:scale-95"
             onClick={() => setOpenId(item.id)}
           >
-            <span className="grid h-11 w-11 place-items-center rounded-2xl text-[26px]" style={{ background: `${item.color}1f`, color: item.color }}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${item.color}1f`, color: item.color }}>
               <Icon name={item.icon} filled />
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
-              <span className="mt-1 block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
+              <span className="block whitespace-nowrap text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
+              <span className="block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
             </span>
           </button>
         ))}
