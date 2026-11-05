@@ -49,7 +49,7 @@ export type CountryCode = (typeof countries)[number]["code"];
 // "Other" is for anything else; the student names it themselves (categoryLabel).
 // Built-in themed collections (names and icons live with the page). A share can also name
 // its own collection: any other short text is a collection a student made.
-export const collectionIds = ["ugly", "adult", "spooky"] as const;
+export const collectionIds = ["ugly", "adult", "spooky", "arts", "sports"] as const;
 export type CollectionId = (typeof collectionIds)[number];
 
 export const spotCategories = ["Nature", "Museum", "Landmark", "City Walk", "Viewpoint", "Other"] as const;

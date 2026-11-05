@@ -42,7 +42,7 @@ const keyStorage = "eurotour:stats-key";
 const palette = { blue: "#2a78d6", orange: "#eb6834", aqua: "#1baf7a" };
 const blues = ["#1d4ed8", "#3b82f6", "#93c5fd", "#bfdbfe", "#dbeafe"];
 
-const collectionNames: Record<string, string> = { ugly: "怪东西合集", adult: "成人合集", spooky: "阴森合集", photo: "出片合集（已下线）" };
+const collectionNames: Record<string, string> = { ugly: "怪东西合集", adult: "成人合集", spooky: "阴森合集", arts: "文艺合集", sports: "体育合集", photo: "出片合集（已下线）" };
 const targetNames: Record<string, string> = { spot: "地点", review: "评论", reply: "回复" };
 
 const sections = [
