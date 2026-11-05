@@ -651,7 +651,7 @@ const copy = {
     cityRoute: "Route this city",
     removedFromSaved: "Removed {name}",
     undo: "Undo",
-    emptyVisitedHint: "Tap “Check in” on a place after you've been there.",
+    emptyVisitedHint: "Been somewhere? Open the place and tap the check-in icon at the top right.",
     emptySaved: "No saved places yet",
     emptySavedHint: "Tap the heart on a place to keep it here.",
     emptyList: "This list is empty",
@@ -761,6 +761,7 @@ const copy = {
     quickWantTitle: "Want to go to any of these?",
     quickWantHint: "Tap to add them to your list.",
     quickHide: "Hide",
+    quickShow: "Show",
     quickVisitedCount: "{n} checked in",
     quickWantCount: "{n} on your list",
     visibilityPublic: "Public",
@@ -1127,7 +1128,7 @@ const copy = {
     cityRoute: "这座城市的路线",
     removedFromSaved: "已取消收藏 {name}",
     undo: "撤销",
-    emptyVisitedHint: "去过一个地方后，在详情页点「打卡」。",
+    emptyVisitedHint: "去过一个地方后，打开它的详情页，点右上角的打卡图标。",
     emptySaved: "还没有收藏地点",
     emptySavedHint: "点击地点卡片上的爱心，就会出现在这里。",
     emptyList: "这个清单还是空的",
@@ -1237,6 +1238,7 @@ const copy = {
     quickWantTitle: "这些地方想去吗？",
     quickWantHint: "点一下就加入想去清单",
     quickHide: "收起",
+    quickShow: "展开",
     quickVisitedCount: "已打卡 {n} 个",
     quickWantCount: "已加入 {n} 个",
     visibilityPublic: "公开",
@@ -1845,52 +1847,6 @@ function googleMapsSearchUrl(place: Place) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(place))}`;
 }
 
-// Google Maps directions links take a destination plus up to 9 stops; the start is the
-// user's current location.
-const maxRouteStops = 10;
-
-function googleMapsRouteUrl(places: Place[]) {
-  const stops = places.slice(0, maxRouteStops).map(mapsQuery);
-  const destination = stops[stops.length - 1];
-  const waypoints = stops.slice(0, -1);
-  const params = new URLSearchParams({ api: "1", destination });
-  if (waypoints.length > 0) params.set("waypoints", waypoints.join("|"));
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
-}
-
-// A CSV that Google My Maps can import: it places each row by the "Address" column and
-// titles it with "Name". The BOM keeps Chinese readable when opened in Excel. My Maps only
-// imports on a computer, so on phones the file goes to the share sheet to send it over.
-async function downloadMapsCsv(places: Place[], lang: Lang, fileName: string) {
-  const cell = (value: string) => `"${value.replace(/"/g, '""').replace(/\s+/g, " ").trim()}"`;
-  const rows = [
-    ["Name", "Address", "Country", "Category", "Notes"],
-    ...places.map((place) => {
-      const displayPlace = localizePlace(place, lang);
-      const notes = [lang === "zh" ? place.nameZh : "", displayPlace.summary].filter(Boolean).join(" · ");
-      return [place.name, mapsQuery(place), countryName(place.country, lang), placeCategory(place, lang), notes];
-    }),
-  ];
-  const csv = "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\n");
-  const file = new File([csv], fileName, { type: "text/csv" });
-  if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: fileName });
-      return true;
-    } catch (error) {
-      // Closing the share sheet means "never mind"; any other error falls back to a download.
-      if (error instanceof DOMException && error.name === "AbortError") return false;
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
-}
-
 const storageKey = "eurotour:v1";
 const mainBackground =
   "min-h-screen bg-[radial-gradient(circle_at_top_left,#d6ecff,transparent_32%),linear-gradient(180deg,#eef8ff_0%,#f8fbff_48%,#eaf4ff_100%)] text-slate-900";
@@ -2181,6 +2137,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [reviewStats, setReviewStats] = useState<Record<string, ReviewStats>>({});
   const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  // The collection sheet open on the home page, so "back" from a place returns to it.
+  const [openCollection, setOpenCollection] = useState<string | null>(null);
   const [reviewText, setReviewText] = useState("");
   const saved = useMemo(() => Array.from(new Set(Object.values(savedLists).flat())), [savedLists]);
   // "Want to go" = the heart. Older weekend / near-school lists count as want-to-go too.
@@ -2554,6 +2512,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               }}
               allPlaces={places}
               onOpenSearch={() => navigateTo("search")}
+              openCollection={openCollection}
+              setOpenCollection={setOpenCollection}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               onOpenPlace={openPlace}
@@ -2630,7 +2590,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               onToggleVisited={toggleQuickVisited}
               priorityCountries={[...wishCountries, ...visitedCountries]}
-              reviewStats={reviewStats}
             />
           )}
           {onboarded && page === "detail" && (
@@ -3311,6 +3270,8 @@ function DiscoveryPage({
   onBrowseCountry,
   allPlaces,
   onOpenSearch,
+  openCollection,
+  setOpenCollection,
   wishCountries,
   setWishCountries,
   onOpenPlace,
@@ -3326,6 +3287,8 @@ function DiscoveryPage({
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
   onOpenSearch: () => void;
+  openCollection: string | null;
+  setOpenCollection: (id: string | null) => void;
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   onOpenPlace: (place: Place) => void;
@@ -3429,7 +3392,7 @@ function DiscoveryPage({
 
       <CountryStrip lang={lang} places={allPlaces} onBrowseCountry={onBrowseCountry} />
 
-      <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} />
+      <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} openId={openCollection} setOpenId={setOpenCollection} />
 
     </div>
   );
@@ -4435,9 +4398,21 @@ function collectionValueFor(name: string) {
   return builtIn ? builtIn.id : typed;
 }
 
-function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[]; onOpenPlace: (place: Place) => void }) {
+// The open collection is kept by the App, so coming back from a place reopens it.
+function Collections({
+  lang,
+  places,
+  onOpenPlace,
+  openId,
+  setOpenId,
+}: {
+  lang: Lang;
+  places: Place[];
+  onOpenPlace: (place: Place) => void;
+  openId: string | null;
+  setOpenId: (id: string | null) => void;
+}) {
   const c = copy[lang];
-  const [openId, setOpenId] = useState<string | null>(null);
   const placeById = new Map(places.map((place) => [place.id, place]));
   const builtIn = collections.map((item) => ({
     ...item,
@@ -4462,18 +4437,18 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
       <h2 className="flex items-center gap-1.5 text-lg font-bold">
         {c.collectionsTitle} <span className="text-sky-500"><Icon name="auto_awesome" /></span>
       </h2>
-      <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 no-scrollbar">
+      <div className="grid grid-cols-2 gap-3">
         {lists.map((item) => (
           <button
             key={item.id}
-            className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/90 py-2.5 pl-2.5 pr-4 text-left shadow-soft transition active:scale-95"
+            className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/90 py-2.5 pl-2.5 pr-3 text-left shadow-soft transition active:scale-95"
             onClick={() => setOpenId(item.id)}
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${item.color}1f`, color: item.color }}>
               <Icon name={item.icon} filled />
             </span>
             <span className="min-w-0">
-              <span className="block whitespace-nowrap text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
+              <span className="block truncate text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
               <span className="block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
             </span>
           </button>
@@ -4499,10 +4474,7 @@ function Collections({ lang, places, onOpenPlace }: { lang: Lang; places: Place[
                   <li key={place.id}>
                     <button
                       className="flex w-full items-center gap-3 rounded-2xl bg-sky-50/60 p-2 text-left transition active:scale-[0.98]"
-                      onClick={() => {
-                        setOpenId(null);
-                        onOpenPlace(place);
-                      }}
+                      onClick={() => onOpenPlace(place)}
                     >
                       <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                       <span className="min-w-0 flex-1">
@@ -5103,28 +5075,34 @@ function QuickPicks({
     .filter((place): place is Place => Boolean(place))
     .sort((a, b) => Number(priorityCountries.includes(b.country)) - Number(priorityCountries.includes(a.country)));
   const addedHere = picks.filter((place) => selectedIds.includes(place.id)).length;
-  const hide = () => {
-    setHidden(true);
+  // Folding keeps the header, so the picks can be opened again.
+  const setFolded = (folded: boolean) => {
+    setHidden(folded);
     try {
-      window.localStorage.setItem(hiddenKey, "1");
+      window.localStorage.setItem(hiddenKey, folded ? "1" : "0");
     } catch {
       // Fine: it just shows again next time.
     }
   };
-  if (hidden) return null;
   const icon = mode === "visited" ? "where_to_vote" : "favorite";
   return (
     <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold">{mode === "visited" ? c.quickVisitedTitle : c.quickWantTitle}</h2>
-          <p className="mt-0.5 text-xs text-slate-500">{mode === "visited" ? c.quickVisitedHint : c.quickWantHint}</p>
+          {!hidden && <p className="mt-0.5 text-xs text-slate-500">{mode === "visited" ? c.quickVisitedHint : c.quickWantHint}</p>}
         </div>
-        <button className="shrink-0 text-xs font-bold text-slate-400" onClick={hide}>
-          {c.quickHide}
+        <button className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-slate-400" onClick={() => setFolded(!hidden)} aria-expanded={!hidden}>
+          {hidden ? c.quickShow : c.quickHide}
+          <span className={`transition-transform ${hidden ? "" : "rotate-180"}`}>
+            <Icon name="expand_more" />
+          </span>
         </button>
       </div>
-      <div className="-mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar">
+      {!hidden && (
+      <>
+      {/* Room above and below so the selected ring isn't cut off by the scroller. */}
+      <div className="-mx-4 mt-2 flex gap-2.5 overflow-x-auto px-4 py-1.5 no-scrollbar">
         {picks.map((place) => {
           const on = selectedIds.includes(place.id);
           const displayPlace = localizePlace(place, lang);
@@ -5151,6 +5129,8 @@ function QuickPicks({
       {addedHere > 0 && (
         <p className="mt-2 text-xs font-bold text-sky-600">{(mode === "visited" ? c.quickVisitedCount : c.quickWantCount).replace("{n}", String(addedHere))}</p>
       )}
+      </>
+      )}
     </section>
   );
 }
@@ -5164,7 +5144,6 @@ function SavedPage({
   onSave,
   onToggleVisited,
   priorityCountries,
-  reviewStats,
 }: {
   lang: Lang;
   wanted: string[];
@@ -5174,7 +5153,6 @@ function SavedPage({
   onSave: (id: string) => void;
   onToggleVisited: (place: Place) => void;
   priorityCountries: string[];
-  reviewStats: Record<string, ReviewStats>;
 }) {
   const c = copy[lang];
   const [activeList, setActiveList] = useState<"want" | "visited">("want");
@@ -5184,23 +5162,20 @@ function SavedPage({
   ];
   const activeIds = activeList === "want" ? wanted : visited;
   const savedPlaces = allPlaces.filter((place) => activeIds.includes(place.id));
-  const [view, setView] = useState<"cards" | "list">(loadSavedView);
-  const [exported, setExported] = useState<number | null>(null);
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
-  // One group per country, in the same order as the country lists elsewhere in the app.
-  // Inside a country, places in the same city sit together (biggest city first), so a
-  // route doesn't zigzag Paris → Marseille → Paris.
+  // Countries folded shut; tap a country's header to fold or unfold it.
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  // One group per country, in the same order as the country lists elsewhere in the app;
+  // inside a country, places in the same city sit together.
   const groups = countries
     .map((item) => {
       const inCountry = savedPlaces.filter((place) => place.country === item.code);
-      const cities = [...new Set(inCountry.map((place) => place.city))]
-        .map((city) => ({ city, places: inCountry.filter((place) => place.city === city) }))
-        .sort((a, b) => b.places.length - a.places.length);
-      return { code: item.code, cities, places: cities.flatMap((city) => city.places) };
+      const cities = [...new Set(inCountry.map((place) => place.city))].sort(
+        (a, b) => inCountry.filter((place) => place.city === b).length - inCountry.filter((place) => place.city === a).length,
+      );
+      return { code: item.code, places: cities.flatMap((city) => inCountry.filter((place) => place.city === city)) };
     })
     .filter((group) => group.places.length > 0);
-  // Routes only make sense for places you still want to go to.
-  const showRoutes = activeList === "want";
   useEffect(() => {
     if (!removed) return;
     const timer = setTimeout(() => setRemoved(null), 5000);
@@ -5209,99 +5184,6 @@ function SavedPage({
   const toggleSave = (place: Place) => {
     if (wanted.includes(place.id)) setRemoved({ id: place.id, name: localizePlace(place, lang).name });
     onSave(place.id);
-  };
-  const listName = activeList === "want" ? c.wantToGo : c.beenThere;
-  const changeView = (next: "cards" | "list") => {
-    setView(next);
-    try {
-      window.localStorage.setItem(savedViewKey, next);
-    } catch {
-      // Remembering the view is a nicety; ignore storage errors.
-    }
-  };
-  const renderPlaces = (places: Place[]) =>
-    view === "list" ? (
-      <ul className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white/95 shadow-soft">
-        {places.map((place) => {
-          const displayPlace = localizePlace(place, lang);
-          return (
-            <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
-              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
-                <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
-                  <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
-                </span>
-              </button>
-              <a
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-600"
-                href={googleMapsSearchUrl(place)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${c.openMap} · ${displayPlace.name}`}
-              >
-                <Icon name="pin_drop" />
-              </a>
-              <button
-                aria-label={c.navSaved}
-                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-                onClick={() => toggleSave(place)}
-              >
-                <Icon name="favorite" filled={wanted.includes(place.id)} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    ) : (
-      places.map((place) => {
-        const displayPlace = localizePlace(place, lang);
-        return (
-          <div
-            key={place.id}
-            className="flex cursor-pointer gap-3 rounded-[1.7rem] border border-white/70 bg-white/90 p-2 shadow-soft"
-            role="button"
-            tabIndex={0}
-            onClick={() => onOpenPlace(place)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
-            }}
-          >
-            <PlaceImage place={place} className="h-28 w-28 rounded-[1.35rem] object-cover" />
-            <div className="min-w-0 flex-1 py-1">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold">{displayPlace.name}</h3>
-                  <p className="mt-1 truncate text-sm text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
-                </div>
-                <button
-                  aria-label={c.navSaved}
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleSave(place);
-                  }}
-                >
-                  <Icon name="favorite" filled={wanted.includes(place.id)} />
-                </button>
-              </div>
-              <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600">{displayPlace.summary}</p>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-bold text-sky-600">{placeCategory(place, lang)}</span>
-                <span className="flex items-center gap-1 text-xs font-bold text-slate-400">
-                  <Icon name="rate_review" /> {reviewSummary(reviewStats[place.id], lang)}
-                </span>
-              </div>
-            </div>
-          </div>
-        );
-      })
-    );
-  const exportPlaces = (places: Place[], countryCode?: string) => {
-    const label = countryCode ? countryName(countryCode, lang) : c.allCountries;
-    downloadMapsCsv(places, lang, `EuroTour-${listName}-${label}.csv`).then((done) => {
-      if (done) setExported(places.length);
-    });
   };
   return (
     <div className="space-y-5 px-5 pt-5">
@@ -5350,82 +5232,50 @@ function SavedPage({
         />
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <button
-              className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-sky-700 shadow-soft transition active:scale-95"
-              onClick={() => exportPlaces(savedPlaces)}
-            >
-              <Icon name="map" /> {c.exportAll}
-            </button>
-            <div className="flex rounded-full bg-white/80 p-1 shadow-soft" role="group" aria-label={c.viewMode}>
-              {(["cards", "list"] as const).map((mode) => (
+          {groups.map((group) => {
+            const open = !collapsed.includes(group.code);
+            return (
+              <section key={group.code} className="space-y-2">
                 <button
-                  key={mode}
-                  className={`grid h-8 w-9 place-items-center rounded-full transition ${view === mode ? "bg-sky-500 text-white" : "text-slate-500"}`}
-                  onClick={() => changeView(mode)}
-                  aria-pressed={view === mode}
-                  aria-label={mode === "cards" ? c.viewCards : c.viewList}
+                  className="flex w-full items-center gap-2 px-1 text-left"
+                  onClick={() => setCollapsed((current) => (open ? [...current, group.code] : current.filter((code) => code !== group.code)))}
+                  aria-expanded={open}
                 >
-                  <Icon name={mode === "cards" ? "view_agenda" : "list"} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {groups.map((group) => (
-            <section key={group.code} className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold">
                   <Flag code={group.code} className="h-6 w-6" round />
-                  <span className="truncate">{countryName(group.code, lang)}</span>
+                  <span className="min-w-0 truncate text-lg font-bold">{countryName(group.code, lang)}</span>
                   <span className="shrink-0 text-sm font-bold text-slate-400">{group.places.length}</span>
-                </h2>
-                <div className="flex shrink-0 gap-1.5">
-                  {showRoutes && (
-                    <a
-                      className="flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-                      href={googleMapsRouteUrl(group.places)}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={group.places.length > maxRouteStops ? c.routeLimit.replace("{n}", String(maxRouteStops)) : undefined}
-                    >
-                      <Icon name="directions" /> {c.planRoute}
-                    </a>
-                  )}
-                  <button
-                    className="grid h-8 w-8 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-95"
-                    onClick={() => exportPlaces(group.places, group.code)}
-                    aria-label={`${c.exportCountry} · ${countryName(group.code, lang)}`}
-                    title={c.exportCountry}
-                  >
-                    <Icon name="download" />
-                  </button>
-                </div>
-              </div>
-              {showRoutes && group.places.length > maxRouteStops && (
-                <p className="-mt-1 text-xs font-semibold text-slate-400">{c.routeLimit.replace("{n}", String(maxRouteStops))}</p>
-              )}
-              {/* City headings only help when places bunch up in a city; one place per city reads fine flat. */}
-              {group.cities.every((city) => city.places.length === 1) || group.cities.length === 1
-                ? renderPlaces(group.places)
-                : group.cities.map(({ city, places }) => (
-                    <div key={city} className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 px-1">
-                        <p className="flex items-center gap-1 text-sm font-bold text-slate-500">
-                          <Icon name="location_city" /> {localizePlace(places[0], lang).city}
-                          <span className="text-slate-400">· {places.length}</span>
-                        </p>
-                        {showRoutes && places.length > 1 && (
-                          <a className="flex items-center gap-1 text-xs font-bold text-sky-600" href={googleMapsRouteUrl(places)} target="_blank" rel="noreferrer">
-                            <Icon name="directions" /> {c.cityRoute}
-                          </a>
-                        )}
-                      </div>
-                      {renderPlaces(places)}
-                    </div>
-                  ))}
-            </section>
-          ))}
+                  <span className={`ml-auto text-slate-400 transition-transform ${open ? "" : "-rotate-90"}`}>
+                    <Icon name="expand_more" />
+                  </span>
+                </button>
+                {open && (
+                  <ul className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white/95 shadow-soft">
+                    {group.places.map((place) => {
+                      const displayPlace = localizePlace(place, lang);
+                      return (
+                        <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
+                          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
+                            <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                              <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                            </span>
+                          </button>
+                          <button
+                            aria-label={c.navSaved}
+                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                            onClick={() => toggleSave(place)}
+                          >
+                            <Icon name="favorite" filled={wanted.includes(place.id)} />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
         </>
       )}
 
@@ -5446,55 +5296,8 @@ function SavedPage({
         </div>
       )}
 
-      {exported !== null && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
-          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setExported(null)} aria-label={c.close} />
-          <section className="picker-popover relative w-full max-w-md rounded-[2rem] bg-white p-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.exportTitle}>
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
-                <Icon name="download_done" />
-              </span>
-              <div>
-                <h2 className="text-lg font-extrabold">{c.exportTitle}</h2>
-                <p className="text-sm text-slate-500">{c.exportCount.replace("{n}", String(exported))}</p>
-              </div>
-            </div>
-            <ol className="mt-4 space-y-2.5">
-              {[c.exportStep1, c.exportStep2, c.exportStep3].map((step, index) => (
-                <li key={step} className="flex gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm leading-6 text-slate-700">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setExported(null)}>
-                {c.close}
-              </button>
-              <a
-                className="flex items-center justify-center gap-1 rounded-full bg-sky-500 py-3 text-sm font-bold text-white"
-                href="https://www.google.com/maps/d/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.openMyMaps} <Icon name="open_in_new" />
-              </a>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
-}
-
-const savedViewKey = "eurotour:saved-view";
-
-function loadSavedView(): "cards" | "list" {
-  try {
-    return window.localStorage.getItem(savedViewKey) === "list" ? "list" : "cards";
-  } catch {
-    return "cards";
-  }
 }
 
 function publishErrorMessage(error: string, lang: Lang) {
