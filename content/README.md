@@ -11,7 +11,7 @@ as CSV (UTF-8). The app reads it directly; no code changes needed.
 | `country` | Two-letter country code (for sorting only). |
 | `name` / `name_zh` | The place's name, for your reference (changing it here doesn't rename the place). |
 | `photo_url` | The photo the app shows. |
-| `credit_url` | Link shown as "图片来源 / Photo source" on the place page. Leave empty to hide it. |
+| `credit_url` | The photo's source page, listed under "图片来源 / Photo credits" in the app's privacy note. Leave empty for your own photos. |
 
 ### Replacing a photo
 
