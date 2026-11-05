@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { countryName } from "../sharing";
@@ -35,12 +36,27 @@ type Stats = {
 
 const keyStorage = "eurotour:stats-key";
 
-// Chart colors: a validated categorical set (blue, orange, aqua; colorblind-safe as
-// neighbours). Aqua is light on white, so every chart also has a legend with numbers.
+// Line and column charts use a validated categorical set (blue, orange, aqua; colorblind-safe
+// as neighbours). Part-of-a-whole cards use shades of the brand blue, always with a legend
+// that prints each value, so nothing depends on telling two blues apart.
 const palette = { blue: "#2a78d6", orange: "#eb6834", aqua: "#1baf7a" };
+const blues = ["#1d4ed8", "#3b82f6", "#93c5fd", "#bfdbfe", "#dbeafe"];
 
 const collectionNames: Record<string, string> = { ugly: "怪东西合集", adult: "成人合集", spooky: "阴森合集", photo: "出片合集（已下线）" };
 const targetNames: Record<string, string> = { spot: "地点", review: "评论", reply: "回复" };
+
+const sections = [
+  { id: "overview", label: "概览", icon: "dashboard" },
+  { id: "growth", label: "增长", icon: "trending_up" },
+  { id: "activity", label: "互动", icon: "forum" },
+  { id: "audience", label: "用户画像", icon: "groups" },
+  { id: "content", label: "内容", icon: "photo_library" },
+  { id: "latest", label: "最新动态", icon: "receipt_long" },
+] as const;
+const moreSections = [
+  { id: "reports", label: "举报与反馈", icon: "flag" },
+  { id: "daily", label: "每日明细", icon: "calendar_month" },
+] as const;
 
 function readKey() {
   if (typeof window === "undefined") return "";
@@ -62,6 +78,12 @@ function when(value: string) {
 const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 const sum = (days: Day[], field: keyof Omit<Day, "day">) => days.reduce((total, day) => total + day[field], 0);
 const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+const hueOf = (text: string) => [...text].reduce((total, char) => total + char.charCodeAt(0), 0) % 360;
+const initial = (text: string) => text.trim().slice(0, 1).toUpperCase() || "?";
+
+function Icon({ name, className = "" }: { name: string; className?: string }) {
+  return <span className={`material-symbols-outlined ${className}`}>{name}</span>;
+}
 
 const subscribeToNothing = () => () => {};
 
@@ -69,7 +91,7 @@ const subscribeToNothing = () => () => {};
 // see, so render an empty shell on the server and the real page once mounted.
 export default function StatsPage() {
   const isClient = useSyncExternalStore(subscribeToNothing, () => true, () => false);
-  if (!isClient) return <main className="min-h-screen bg-slate-50" />;
+  if (!isClient) return <main className="min-h-screen bg-[#8fb9ff]" />;
   return <StatsView />;
 }
 
@@ -80,6 +102,7 @@ function StatsView() {
   const [status, setStatus] = useState<"idle" | "loading" | "denied" | "error">(key ? "loading" : "idle");
   const [refresh, setRefresh] = useState(0);
   const [range, setRange] = useState<7 | 30>(7);
+  const [active, setActive] = useState("overview");
 
   useEffect(() => {
     if (!key) return;
@@ -108,13 +131,32 @@ function StatsView() {
     };
   }, [key, refresh]);
 
+  // Highlight the section being read as the page scrolls.
+  const loaded = Boolean(stats);
+  useEffect(() => {
+    if (!loaded) return;
+    const ids = [...sections, ...moreSections].map((item) => item.id);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: "-20% 0px -60% 0px" },
+    );
+    for (const id of ids) {
+      const node = document.getElementById(id);
+      if (node) observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [loaded]);
+
   if (!stats) {
     return (
-      <main className="min-h-screen bg-slate-50">
-        <div className="mx-auto max-w-md px-5 py-10">
-          <h1 className="text-2xl font-extrabold text-slate-900">EuroTour 数据</h1>
+      <main className="grid min-h-screen place-items-center bg-gradient-to-br from-[#a9c9ff] to-[#7aa7f5] p-4">
+        <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-nav">
+          <Brand dark={false} />
           {status === "loading" ? (
-            <p className="mt-4 text-sm text-slate-500">加载中…</p>
+            <p className="mt-6 text-sm text-slate-500">加载中…</p>
           ) : (
             <form
               className="mt-6 space-y-3"
@@ -126,7 +168,7 @@ function StatsView() {
             >
               <p className="text-sm text-slate-500">{status === "denied" ? "密钥不对，再试一次。" : status === "error" ? "暂时加载不出来，稍后再试。" : "输入数据页密钥。"}</p>
               <input className="profile-field" type="password" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="密钥" />
-              <button className="w-full rounded-full bg-sky-500 py-3 font-bold text-white" type="submit">
+              <button className="w-full rounded-xl bg-[#3b82f6] py-3 text-sm font-bold text-white" type="submit">
                 查看
               </button>
             </form>
@@ -143,270 +185,495 @@ function StatsView() {
   // The same number of days just before, for "vs the previous period".
   const before = stats.daily.slice(-range * 2, -range);
   const comparable = before.length === range;
-  const delta = (field: keyof Omit<Day, "day">) => (comparable ? sum(shown, field) - sum(before, field) : null);
-  const langTotal = stats.langs.reduce((total, row) => total + row.users, 0);
+  const change = (field: keyof Omit<Day, "day">) => {
+    if (!comparable) return null;
+    const now = sum(shown, field);
+    const then = sum(before, field);
+    return { now, then, diff: now - then };
+  };
   const shareName = new Map(stats.shares.map((row) => [`spot-${row.id}`, row.name]));
 
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-600">EuroTour</p>
-            <h1 className="text-2xl font-extrabold">使用情况</h1>
-            <p className="mt-0.5 text-xs text-slate-500">更新于 {new Date(stats.generatedAt).toLocaleString("zh-CN")} · 按天统计用 UTC 日期</p>
+  const goTo = (id: string) => {
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const totalCard = (
+    <Card>
+      <p className="text-xs text-slate-500">累计用户</p>
+      <p className="mt-1 text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">{totals.users}</p>
+      <p className="mt-1 text-xs text-slate-400">累计访问 {totals.visits} 次</p>
+      <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+        {[
+          { icon: "person_add", label: "今日新用户", value: today.users },
+          { icon: "visibility", label: "今日访客", value: today.visitors },
+          { icon: "add_location_alt", label: "分享", value: totals.shares },
+          { icon: "rate_review", label: "评论", value: totals.reviews },
+        ].map((item) => (
+          <div key={item.label}>
+            <span className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-slate-700">
+              <Icon name={item.icon} />
+            </span>
+            <p className="mt-1.5 text-sm font-bold tabular-nums text-slate-900">{item.value}</p>
+            <p className="text-[11px] text-slate-500">{item.label}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-full bg-white p-1 shadow-soft" role="group" aria-label="时间范围">
-              {([7, 30] as const).map((days) => (
+        ))}
+      </div>
+    </Card>
+  );
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-[#a9c9ff] to-[#7aa7f5] lg:p-8">
+      <div className="mx-auto flex min-h-screen max-w-[1400px] overflow-clip bg-[#f5f7fb] shadow-nav lg:min-h-[calc(100vh-4rem)] lg:rounded-[28px]">
+        {/* Sidebar on wide screens; a dark bar with scrolling chips on narrow ones. */}
+        <aside className="hidden w-60 shrink-0 bg-[#172036] text-white/70 lg:block">
+          {/* The navigation stays in view while the page scrolls. */}
+          <div className="sticky top-8 flex h-[calc(100vh-4rem)] flex-col px-5 py-7">
+            <Brand dark />
+            <NavGroup title="数据" items={sections} active={active} onGo={goTo} />
+            <NavGroup title="其他" items={moreSections} active={active} onGo={goTo} />
+            <button className="mt-auto flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5" onClick={() => setRefresh((n) => n + 1)}>
+              <Icon name="refresh" /> 刷新数据
+            </button>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          <div className="sticky top-0 z-20 bg-[#172036] px-4 pb-3 pt-4 text-white lg:hidden">
+            <div className="flex items-center justify-between">
+              <Brand dark />
+              <button className="grid h-9 w-9 place-items-center rounded-full bg-white/10" onClick={() => setRefresh((n) => n + 1)} aria-label="刷新数据">
+                <Icon name="refresh" />
+              </button>
+            </div>
+            <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 no-scrollbar">
+              {[...sections, ...moreSections].map((item) => (
                 <button
-                  key={days}
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${range === days ? "bg-slate-900 text-white" : "text-slate-500"}`}
-                  onClick={() => setRange(days)}
-                  aria-pressed={range === days}
+                  key={item.id}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${active === item.id ? "bg-[#3b82f6] text-white" : "bg-white/10 text-white/70"}`}
+                  onClick={() => goTo(item.id)}
                 >
-                  近 {days} 天
+                  {item.label}
                 </button>
               ))}
             </div>
-            <button className="rounded-full bg-white px-4 py-2 text-xs font-bold text-sky-600 shadow-soft" onClick={() => setRefresh((n) => n + 1)}>
-              刷新
-            </button>
           </div>
-        </header>
 
-        <Section title="概览" hint={`「近 ${range} 天」和再往前的 ${range} 天比较`}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="今日新用户" value={today.users} note={`昨天 ${yesterday?.users ?? 0}`} />
-            <Tile label={`近 ${range} 天新用户`} value={sum(shown, "users")} change={delta("users")} />
-            <Tile label={`近 ${range} 天访客`} value={sum(shown, "visitors")} change={delta("visitors")} hint="每个浏览器每天算一次" />
-            <Tile label="累计用户" value={totals.users} note={`累计访问 ${totals.visits}`} />
-            <Tile label="公开分享" value={totals.shares} change={delta("shares")} note={`${totals.photos} 张照片`} />
-            <Tile label="评论" value={totals.reviews} change={delta("reviews")} note={`${totals.reviewPhotos} 条带图`} />
-            <Tile label="回复" value={totals.replies} change={delta("replies")} />
-            <Tile label="举报 / 反馈" value={`${totals.reports} / ${totals.feedback}`} note={totals.hidden ? `${totals.hidden} 条已自动隐藏` : "没有被隐藏的内容"} />
-          </div>
-        </Section>
-
-        <div className="grid gap-8 lg:grid-cols-2">
-          <Section title="增长" hint="每天有多少人来、多少人完成设置">
-            <Card>
-              <LineChart
-                days={shown}
-                series={[
-                  { key: "visitors", label: "访客", color: palette.blue },
-                  { key: "users", label: "新用户", color: palette.orange },
+          <div className="space-y-5 p-4 sm:p-6 lg:p-7">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-extrabold text-slate-900">欢迎回来 👋</h1>
+                <p className="mt-0.5 text-xs text-slate-500">更新于 {new Date(stats.generatedAt).toLocaleString("zh-CN")} · 按天统计用 UTC 日期</p>
+              </div>
+              <Segmented
+                options={[
+                  { value: 7, label: "近 7 天" },
+                  { value: 30, label: "近 30 天" },
                 ]}
+                value={range}
+                onChange={(value) => setRange(value as 7 | 30)}
               />
-            </Card>
-          </Section>
+            </header>
 
-          <Section title="互动" hint="大家每天发了多少内容">
-            <Card>
-              <StackedColumns
-                days={shown}
-                series={[
-                  { key: "shares", label: "分享", color: palette.blue },
-                  { key: "reviews", label: "评论", color: palette.orange },
-                  { key: "replies", label: "回复", color: palette.aqua },
-                ]}
-              />
-            </Card>
-          </Section>
-        </div>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="min-w-0 space-y-5">
+                <div className="lg:hidden">{totalCard}</div>
 
-        <Section title="用户画像" hint="新用户从哪来、用什么语言">
-          <div className="grid gap-3 md:grid-cols-3">
-            <Card title="交换城市">
-              <BarList rows={stats.cities.map((row) => ({ label: row.city, value: row.users }))} color={palette.blue} empty="还没有" />
-            </Card>
-            <Card title="语言">
-              {langTotal === 0 ? (
-                <p className="text-sm text-slate-400">还没有</p>
-              ) : (
-                <SplitBar
-                  parts={stats.langs.map((row, index) => ({
-                    label: row.lang === "zh" ? "中文" : row.lang === "en" ? "English" : "未知",
-                    value: row.users,
-                    color: [palette.blue, palette.orange, palette.aqua][index] ?? "#94a3b8",
-                  }))}
-                />
-              )}
-            </Card>
-            <Card title="分享最多的国家">
-              <BarList rows={stats.shareCountries.map((row) => ({ label: countryName(row.country, "zh"), value: row.shares }))} color={palette.blue} empty="还没有" />
-            </Card>
-          </div>
-        </Section>
+                <Card id="overview" title="最新加入" action={<span className="text-xs text-slate-400">共 {totals.users} 人</span>}>
+                  {stats.joins.length === 0 ? (
+                    <p className="text-sm text-slate-400">还没有</p>
+                  ) : (
+                    <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 no-scrollbar">
+                      {stats.joins.slice(0, 14).map((row, index) => {
+                        const name = row.name || "未记录";
+                        return (
+                          <div key={index} className="w-14 shrink-0 text-center" title={`${name} · ${row.city} · ${when(row.created_at)}`}>
+                            <span
+                              className={`mx-auto grid h-12 w-12 place-items-center rounded-full text-base font-extrabold ${row.name ? "text-white" : "bg-slate-100 text-slate-400"}`}
+                              style={row.name ? { background: `hsl(${hueOf(name)} 65% 58%)` } : undefined}
+                            >
+                              {row.name ? initial(name) : "?"}
+                            </span>
+                            <p className="mt-1.5 truncate text-[11px] text-slate-600">{name}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Card>
 
-        <Section title="内容" hint="大家怎么用这些功能">
-          <div className="grid gap-3 md:grid-cols-3">
-            <Card title="分享带照片">
-              <Ratio part={totals.photos} whole={totals.shares} />
-            </Card>
-            <Card title="评论带照片">
-              <Ratio part={totals.reviewPhotos} whole={totals.reviews} />
-            </Card>
-            <Card title="评论发到动态">
-              <Ratio part={totals.reviews - totals.reviewsOffFeed} whole={totals.reviews} />
-            </Card>
-          </div>
-          <Card title="同学加进合集的地点" className="mt-3">
-            <BarList rows={stats.collections.map((row) => ({ label: collectionNames[row.collection] ?? row.collection, value: row.places }))} color={palette.aqua} empty="还没有人把地点加进合集" />
-          </Card>
-        </Section>
+                <Card title="概览" action={<span className="text-xs text-slate-400">和再往前的 {range} 天比</span>}>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <StatBox icon="person_add" label={`近 ${range} 天新用户`} value={sum(shown, "users")} change={change("users")} />
+                    <StatBox icon="visibility" label={`近 ${range} 天访客`} value={sum(shown, "visitors")} change={change("visitors")} />
+                    <StatBox icon="add_location_alt" label={`近 ${range} 天分享`} value={sum(shown, "shares")} change={change("shares")} />
+                    <StatBox icon="chat" label={`近 ${range} 天评论和回复`} value={sum(shown, "reviews") + sum(shown, "replies")} change={null} note={`今日新用户 ${today.users} · 昨天 ${yesterday?.users ?? 0}`} />
+                  </div>
+                </Card>
 
-        <Section title="最新动态" hint="点上面的标签切换">
-          <Card>
-            <Tabs
-              tabs={[
-                {
-                  label: `新用户 ${stats.joins.length}`,
-                  content: (
-                    <List
-                      empty="还没有"
-                      rows={stats.joins.map((row) => ({
-                        main: <span className={row.name ? "font-bold" : "text-slate-400"}>{row.name || "未记录名字"}</span>,
-                        sub: [row.city, row.lang === "zh" ? "中文" : row.lang === "en" ? "English" : ""].filter(Boolean).join(" · "),
-                        time: row.created_at,
-                      }))}
-                    />
-                  ),
-                },
-                {
-                  label: "分享",
-                  content: (
-                    <List
-                      empty="还没有"
-                      rows={stats.shares.map((row) => ({
-                        main: (
-                          <>
-                            <span className="font-bold">{row.name}</span> <span className="text-slate-400">· {row.city} · {countryName(row.country, "zh")}</span>
-                          </>
-                        ),
-                        sub: [row.author, row.photo ? "有照片" : "", row.hidden ? "已隐藏" : ""].filter(Boolean).join(" · "),
-                        time: row.created_at,
-                      }))}
-                    />
-                  ),
-                },
-                {
-                  label: "评论",
-                  content: (
-                    <List
-                      empty="还没有"
-                      rows={stats.reviews.map((row) => ({
-                        main: (
-                          <>
-                            <span className="font-bold">{row.author}</span> <span className="text-slate-400">· {shareName.get(row.place_id) ?? row.place_id}</span>
-                          </>
-                        ),
-                        sub: [row.text, row.has_photo ? "带图" : "", row.hidden ? "已隐藏" : ""].filter(Boolean).join(" · "),
-                        time: row.created_at,
-                      }))}
-                    />
-                  ),
-                },
-                {
-                  label: "回复",
-                  content: (
-                    <List
-                      empty="还没有"
-                      rows={stats.replies.map((row) => ({
-                        main: <span className="font-bold">{row.author}</span>,
-                        sub: [row.text, row.hidden ? "已隐藏" : ""].filter(Boolean).join(" · "),
-                        time: row.created_at,
-                      }))}
-                    />
-                  ),
-                },
-              ]}
-            />
-          </Card>
-        </Section>
+                <Card id="growth" title="增长" action={<span className="text-xs text-slate-400">每天的访客和新用户</span>}>
+                  <LineChart
+                    days={shown}
+                    series={[
+                      { key: "visitors", label: "访客", color: palette.blue },
+                      { key: "users", label: "新用户", color: palette.orange },
+                    ]}
+                  />
+                </Card>
 
-        <Section title="举报与反馈" hint="被 3 个不同的人举报的内容会自动隐藏">
-          <Card>
-            <List
-              empty="还没有，很好"
-              rows={stats.reports.map((row) => ({
-                main: <span className="font-bold">{row.target_type === "app" ? "意见反馈" : `举报${targetNames[row.target_type] ?? row.target_type} #${row.target_id}`}</span>,
-                sub: [row.target_type === "app" ? "" : row.reason, row.note || (row.target_type === "app" ? "" : "没有补充说明")].filter(Boolean).join(" · "),
-                time: row.created_at,
-              }))}
-            />
-          </Card>
-        </Section>
+                <Card id="activity" title="互动" action={<span className="text-xs text-slate-400">每天发了多少内容</span>}>
+                  <StackedColumns
+                    days={shown}
+                    series={[
+                      { key: "shares", label: "分享", color: palette.blue },
+                      { key: "reviews", label: "评论", color: palette.orange },
+                      { key: "replies", label: "回复", color: palette.aqua },
+                    ]}
+                  />
+                </Card>
 
-        <Section title="每日明细" hint={`近 ${range} 天，最新的在上面`}>
-          <Card>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-sm">
-                <thead className="text-xs text-slate-400">
-                  <tr>
-                    {["日期", "访客", "新用户", "分享", "评论", "回复"].map((head, index) => (
-                      <th key={head} className={`py-1.5 font-semibold ${index ? "text-right" : ""}`}>
-                        {head}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {[...shown].reverse().map((day) => (
-                    <tr key={day.day} className="border-t border-slate-100">
-                      <td className="py-1.5 text-slate-600">{shortDay(day.day)}</td>
-                      <td className="py-1.5 text-right">{day.visitors}</td>
-                      <td className="py-1.5 text-right font-bold">{day.users}</td>
-                      <td className="py-1.5 text-right">{day.shares}</td>
-                      <td className="py-1.5 text-right">{day.reviews}</td>
-                      <td className="py-1.5 text-right">{day.replies}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                <ActivityTable stats={stats} shareName={shareName} />
+              </div>
+
+              <div className="min-w-0 space-y-5">
+                <div className="hidden lg:block">{totalCard}</div>
+                <AudienceCard stats={stats} onShowDaily={() => goTo("daily")} />
+                <Card title="分享最多的国家">
+                  <BarList rows={stats.shareCountries.map((row) => ({ label: countryName(row.country, "zh"), value: row.shares }))} empty="还没有" />
+                </Card>
+                <Card id="content" title="内容">
+                  <div className="space-y-4">
+                    <Meter label="分享带照片" part={totals.photos} whole={totals.shares} />
+                    <Meter label="评论带照片" part={totals.reviewPhotos} whole={totals.reviews} />
+                    <Meter label="评论发到动态" part={totals.reviews - totals.reviewsOffFeed} whole={totals.reviews} />
+                  </div>
+                </Card>
+                <Card title="同学加进合集的地点">
+                  <BarList rows={stats.collections.map((row) => ({ label: collectionNames[row.collection] ?? row.collection, value: row.places }))} empty="还没有人把地点加进合集" />
+                </Card>
+                <Card id="reports" title="举报与反馈" action={<span className="text-xs text-slate-400">{totals.hidden ? `${totals.hidden} 条已自动隐藏` : "没有被隐藏的内容"}</span>}>
+                  {stats.reports.length === 0 ? (
+                    <p className="text-sm text-slate-400">还没有，很好</p>
+                  ) : (
+                    <ul className="max-h-80 space-y-3 overflow-y-auto">
+                      {stats.reports.map((row, index) => (
+                        <li key={index} className="flex gap-3">
+                          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${row.target_type === "app" ? "bg-sky-50 text-sky-600" : "bg-rose-50 text-rose-500"}`}>
+                            <Icon name={row.target_type === "app" ? "chat" : "flag"} />
+                          </span>
+                          <div className="min-w-0 text-sm">
+                            <p className="font-bold text-slate-800">{row.target_type === "app" ? "意见反馈" : `举报${targetNames[row.target_type] ?? row.target_type} #${row.target_id}`}</p>
+                            <p className="text-xs text-slate-500">
+                              {[row.target_type === "app" ? "" : row.reason, row.note].filter(Boolean).join(" · ") || "没有补充说明"} · {when(row.created_at)}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              </div>
             </div>
-          </Card>
-        </Section>
+
+            <Card id="daily" title="每日明细" action={<span className="text-xs text-slate-400">近 {range} 天，最新的在上面</span>}>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[460px] text-left text-sm">
+                  <thead className="text-xs text-slate-400">
+                    <tr className="border-b border-slate-100">
+                      {["日期", "访客", "新用户", "分享", "评论", "回复"].map((head, index) => (
+                        <th key={head} className={`pb-2.5 font-medium ${index ? "text-right" : ""}`}>
+                          {head}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="tabular-nums text-slate-700">
+                    {[...shown].reverse().map((day) => (
+                      <tr key={day.day} className="border-b border-slate-50 last:border-0">
+                        <td className="py-2.5 text-slate-500">{shortDay(day.day)}</td>
+                        <td className="py-2.5 text-right">{day.visitors}</td>
+                        <td className="py-2.5 text-right font-bold text-slate-900">{day.users}</td>
+                        <td className="py-2.5 text-right">{day.shares}</td>
+                        <td className="py-2.5 text-right">{day.reviews}</td>
+                        <td className="py-2.5 text-right">{day.replies}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        </div>
       </div>
     </main>
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Brand({ dark }: { dark: boolean }) {
   return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-baseline gap-2">
-        <h2 className="text-base font-extrabold">{title}</h2>
-        {hint && <p className="text-xs text-slate-400">{hint}</p>}
+    <div className="flex items-center gap-2.5">
+      <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 rounded-xl" />
+      <div>
+        <p className={`text-base font-extrabold leading-tight ${dark ? "text-white" : "text-slate-900"}`}>EuroTour</p>
+        <p className={`text-[11px] ${dark ? "text-white/50" : "text-slate-400"}`}>数据中心 · 仅你可见</p>
       </div>
+    </div>
+  );
+}
+
+function NavGroup({ title, items, active, onGo }: { title: string; items: readonly { id: string; label: string; icon: string }[]; active: string; onGo: (id: string) => void }) {
+  return (
+    <nav className="mt-9">
+      <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40">{title}</p>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${active === item.id ? "bg-[#3b82f6] font-bold text-white shadow-blue" : "hover:bg-white/5"}`}
+              onClick={() => onGo(item.id)}
+            >
+              <Icon name={item.icon} /> {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Card({ id, title, action, children }: { id?: string; title?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className="min-w-0 scroll-mt-28 rounded-2xl border border-slate-100 bg-white p-5 lg:scroll-mt-6">
+      {(title || action) && (
+        <div className="mb-4 flex items-center justify-between gap-3">
+          {title && <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>}
+          {action}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
-function Card({ title, className = "", children }: { title?: string; className?: string; children: ReactNode }) {
+function Segmented<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
   return (
-    <div className={`min-w-0 rounded-2xl bg-white p-4 shadow-soft ${className}`}>
-      {title && <h3 className="mb-3 text-sm font-bold text-slate-700">{title}</h3>}
-      {children}
+    <div className="flex rounded-full border border-slate-200 bg-white p-1" role="group">
+      {options.map((option) => (
+        <button
+          key={String(option.value)}
+          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${value === option.value ? "bg-[#3b82f6] text-white shadow-blue" : "text-slate-500"}`}
+          onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-function Tile({ label, value, note, change, hint }: { label: string; value: number | string; note?: string; change?: number | null; hint?: string }) {
+function StatBox({ icon, label, value, change, note }: { icon: string; label: string; value: number; change: { diff: number; then: number } | null; note?: string }) {
+  const pct = change && change.then > 0 ? Math.round((change.diff / change.then) * 100) : null;
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-soft" title={hint}>
-      <p className="text-xs font-bold text-slate-500">{label}</p>
-      <p className="mt-1 text-3xl font-extrabold tabular-nums">{value}</p>
-      {change !== undefined && change !== null ? (
-        <p className={`mt-0.5 text-xs font-semibold ${change > 0 ? "text-emerald-600" : change < 0 ? "text-rose-500" : "text-slate-400"}`}>
-          {change > 0 ? `↑ 比之前多 ${change}` : change < 0 ? `↓ 比之前少 ${-change}` : "和之前持平"}
-          {note && <span className="text-slate-400"> · {note}</span>}
-        </p>
-      ) : (
-        note && <p className="mt-0.5 text-xs text-slate-400">{note}</p>
+    <div className="flex items-center gap-3 rounded-2xl border border-slate-100 p-4">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-700">
+        <Icon name={icon} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs text-slate-500">{label}</p>
+        <p className="text-xl font-extrabold tabular-nums text-slate-900">{value}</p>
+        {note && <p className="truncate text-[11px] text-slate-400">{note}</p>}
+      </div>
+      {change && (
+        <span
+          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+            change.diff > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-600" : change.diff < 0 ? "border-rose-200 bg-rose-50 text-rose-500" : "border-slate-200 bg-slate-50 text-slate-500"
+          }`}
+          title={`之前 ${change.then}`}
+        >
+          {pct === null ? (change.diff > 0 ? `+${change.diff}` : change.diff === 0 ? "持平" : String(change.diff)) : `${pct > 0 ? "+" : ""}${pct}%`}
+        </span>
       )}
     </div>
+  );
+}
+
+// Who the new users are: language or exchange city, as a ring with the total in the middle.
+function AudienceCard({ stats, onShowDaily }: { stats: Stats; onShowDaily: () => void }) {
+  const [view, setView] = useState<"lang" | "city">("lang");
+  const top = stats.cities.slice(0, 4);
+  const rest = stats.cities.slice(4).reduce((total, row) => total + row.users, 0);
+  const parts =
+    view === "lang"
+      ? stats.langs.map((row) => ({ label: row.lang === "zh" ? "中文" : row.lang === "en" ? "English" : "未知", value: row.users }))
+      : [...top.map((row) => ({ label: row.city, value: row.users })), ...(rest ? [{ label: "其他城市", value: rest }] : [])];
+  const total = parts.reduce((all, part) => all + part.value, 0);
+  return (
+    <section id="audience" className="min-w-0 scroll-mt-28 rounded-2xl border border-slate-100 bg-white p-5 lg:scroll-mt-6">
+      <Segmented
+        options={[
+          { value: "lang", label: "语言" },
+          { value: "city", label: "交换城市" },
+        ]}
+        value={view}
+        onChange={(value) => setView(value as "lang" | "city")}
+      />
+      {total === 0 ? (
+        <p className="py-10 text-center text-sm text-slate-400">还没有</p>
+      ) : (
+        <>
+          <Donut parts={parts.map((part, index) => ({ ...part, color: blues[index] ?? blues[blues.length - 1] }))} total={total} caption={view === "lang" ? "新用户" : "有城市的新用户"} />
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-600">
+            {parts.map((part, index) => (
+              <li key={part.label} className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: blues[index] ?? blues[blues.length - 1] }} />
+                <span className="truncate">{part.label}</span>
+                <span className="ml-auto font-bold tabular-nums text-slate-900">{part.value}</span>
+                <span className="w-9 text-right tabular-nums text-slate-400">{percent(part.value, total)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button className="mt-5 w-full rounded-full border border-slate-200 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50" onClick={onShowDaily}>
+        查看每日明细
+      </button>
+    </section>
+  );
+}
+
+function Donut({ parts, total, caption }: { parts: { label: string; value: number; color: string }[]; total: number; caption: string }) {
+  const size = 200;
+  const stroke = 26;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  // A small gap between segments, the same width everywhere.
+  const gap = parts.length > 1 ? 6 : 0;
+  // Where each segment starts along the ring.
+  const starts = parts.map((_, index) => parts.slice(0, index).reduce((all, part) => all + (part.value / total) * circumference, 0));
+  return (
+    <div className="relative mx-auto mt-5 w-fit">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        {parts.map((part, index) => {
+          const length = (part.value / total) * circumference;
+          const visible = Math.max(0, length - gap);
+          const dash = `${visible} ${circumference - visible}`;
+          return (
+            <circle
+              key={part.label}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={part.color}
+              strokeWidth={stroke}
+              strokeDasharray={dash}
+              strokeDashoffset={-starts[index]}
+            >
+              <title>{`${part.label}: ${part.value}`}</title>
+            </circle>
+          );
+        })}
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        <div>
+          <p className="text-2xl font-extrabold tabular-nums text-slate-900">{total}</p>
+          <p className="text-xs text-slate-500">{caption}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type Activity = { kind: "join" | "share" | "review" | "reply"; title: string; detail: string; time: string; hidden: boolean };
+
+const activityKinds = {
+  join: { label: "新用户", icon: "person_add" },
+  share: { label: "分享", icon: "add_location_alt" },
+  review: { label: "评论", icon: "rate_review" },
+  reply: { label: "回复", icon: "reply" },
+} as const;
+
+// Everything that happened lately in one table, newest first, filterable by kind.
+function ActivityTable({ stats, shareName }: { stats: Stats; shareName: Map<string, string> }) {
+  const [filter, setFilter] = useState<"all" | Activity["kind"]>("all");
+  const rows: Activity[] = [
+    ...stats.joins.map((row) => ({ kind: "join" as const, title: row.name || "未记录名字", detail: [row.city, row.lang === "zh" ? "中文" : row.lang === "en" ? "English" : ""].filter(Boolean).join(" · "), time: row.created_at, hidden: false })),
+    ...stats.shares.map((row) => ({ kind: "share" as const, title: row.name, detail: `${row.author} · ${row.city} · ${countryName(row.country, "zh")}${row.photo ? " · 有照片" : ""}`, time: row.created_at, hidden: Boolean(row.hidden) })),
+    ...stats.reviews.map((row) => ({ kind: "review" as const, title: `${row.author} → ${shareName.get(row.place_id) ?? row.place_id}`, detail: row.text + (row.has_photo ? " · 带图" : ""), time: row.created_at, hidden: Boolean(row.hidden) })),
+    ...stats.replies.map((row) => ({ kind: "reply" as const, title: row.author, detail: row.text, time: row.created_at, hidden: Boolean(row.hidden) })),
+  ]
+    .filter((row) => filter === "all" || row.kind === filter)
+    .sort((a, b) => b.time.localeCompare(a.time))
+    .slice(0, 20);
+  return (
+    <Card
+      id="latest"
+      title="最新动态"
+      action={
+        <label className="relative">
+          <select
+            className="appearance-none rounded-full border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-bold text-slate-600 outline-none"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as typeof filter)}
+            aria-label="筛选"
+          >
+            <option value="all">全部</option>
+            {Object.entries(activityKinds).map(([value, kind]) => (
+              <option key={value} value={value}>
+                {kind.label}
+              </option>
+            ))}
+          </select>
+          <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" />
+        </label>
+      }
+    >
+      {rows.length === 0 ? (
+        <p className="text-sm text-slate-400">还没有</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] table-fixed text-left text-sm">
+            <thead className="text-xs text-slate-400">
+              <tr className="border-b border-slate-100">
+                <th className="pb-2.5 font-medium">内容</th>
+                <th className="w-28 pb-2.5 font-medium">时间</th>
+                <th className="w-20 pb-2.5 text-center font-medium">状态</th>
+                <th className="w-16 pb-2.5 text-right font-medium">类型</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={index} className="border-b border-slate-50 last:border-0">
+                  <td className="py-3 pr-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-600">
+                        <Icon name={activityKinds[row.kind].icon} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-slate-800">{row.title}</p>
+                        {row.detail && <p className="truncate text-xs text-slate-500">{row.detail}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap py-3 pr-3 text-xs text-slate-500">{when(row.time)}</td>
+                  <td className="py-3 text-center">
+                    <span
+                      className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                        row.hidden ? "border-rose-200 bg-rose-50 text-rose-500" : "border-emerald-200 bg-emerald-50 text-emerald-600"
+                      }`}
+                    >
+                      {row.hidden ? "已隐藏" : row.kind === "join" ? "已加入" : "公开"}
+                    </span>
+                  </td>
+                  <td className="py-3 text-right text-xs font-bold text-slate-600">{activityKinds[row.kind].label}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -437,7 +704,7 @@ function niceMax(value: number) {
   return 10 * step;
 }
 
-const chartHeight = 190;
+const chartHeight = 200;
 const pad = { top: 12, right: 12, bottom: 24, left: 28 };
 
 function Axes({ width, max, days, x }: { width: number; max: number; days: Day[]; x: (index: number) => number }) {
@@ -449,9 +716,9 @@ function Axes({ width, max, days, x }: { width: number; max: number; days: Day[]
         const y = pad.top + (chartHeight - pad.top - pad.bottom) * (1 - tick / max);
         return (
           <g key={tick}>
-            <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#e2e8f0" strokeWidth={1} />
+            <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#eef2f7" strokeWidth={1} />
             <text x={pad.left - 6} y={y + 4} textAnchor="end" fontSize={11} fill="#94a3b8">
-              {Number.isInteger(tick) ? tick : tick.toFixed(1)}
+              {tick}
             </text>
           </g>
         );
@@ -469,10 +736,10 @@ function Axes({ width, max, days, x }: { width: number; max: number; days: Day[]
 
 function Legend({ series, days }: { series: Series[]; days: Day[] }) {
   return (
-    <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
       {series.map((item) => (
         <span key={item.key} className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
+          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: item.color }} />
           {item.label} <span className="font-bold tabular-nums text-slate-900">{sum(days, item.key)}</span>
         </span>
       ))}
@@ -483,7 +750,7 @@ function Legend({ series, days }: { series: Series[]; days: Day[] }) {
 function Tooltip({ day, series, left, width }: { day: Day; series: Series[]; left: number; width: number }) {
   return (
     <div
-      className="pointer-events-none absolute top-0 z-10 rounded-xl bg-slate-900 px-3 py-2 text-xs text-white shadow-nav"
+      className="pointer-events-none absolute top-0 z-10 rounded-xl bg-[#172036] px-3 py-2 text-xs text-white shadow-nav"
       style={{ left: Math.min(Math.max(left - 60, 0), width - 130), width: 130 }}
     >
       <p className="font-bold">{shortDay(day.day)}</p>
@@ -527,6 +794,11 @@ function LineChart({ days, series }: { days: Day[]; series: Series[] }) {
             {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={chartHeight - pad.bottom} stroke="#cbd5e1" strokeWidth={1} />}
             {series.map((item) => (
               <g key={item.key}>
+                <path
+                  d={`${days.map((day, index) => `${index ? "L" : "M"}${x(index)},${y(day[item.key])}`).join(" ")} L${x(days.length - 1)},${y(0)} L${x(0)},${y(0)} Z`}
+                  fill={item.color}
+                  opacity={0.08}
+                />
                 <path
                   d={days.map((day, index) => `${index ? "L" : "M"}${x(index)},${y(day[item.key])}`).join(" ")}
                   fill="none"
@@ -578,7 +850,7 @@ function StackedColumns({ days, series }: { days: Day[]; series: Series[] }) {
               return (
                 <g key={day.day} onPointerEnter={() => setHover(index)}>
                   {/* A full-height hit area, bigger than the bars themselves. */}
-                  <rect x={x(index) - slot / 2} y={pad.top} width={slot} height={plotHeight} fill={hover === index ? "#f1f5f9" : "transparent"} />
+                  <rect x={x(index) - slot / 2} y={pad.top} width={slot} height={plotHeight} rx={6} fill={hover === index ? "#f1f5f9" : "transparent"} />
                   {segments.map((segment, segmentIndex) => {
                     const last = segmentIndex === segments.length - 1;
                     // 2px surface gap between stacked segments; only the top end is rounded.
@@ -605,20 +877,20 @@ function StackedColumns({ days, series }: { days: Day[]; series: Series[] }) {
   );
 }
 
-// Ranked bars with the value at the tip.
-function BarList({ rows, color, empty }: { rows: { label: string; value: number }[]; color: string; empty: string }) {
+// Ranked bars with the value at the tip, in the brand blue.
+function BarList({ rows, empty }: { rows: { label: string; value: number }[]; empty: string }) {
   if (rows.length === 0) return <p className="text-sm text-slate-400">{empty}</p>;
   const max = Math.max(...rows.map((row) => row.value));
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2.5">
       {rows.map((row) => (
         <li key={row.label} className="text-sm" title={`${row.label}: ${row.value}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-slate-700">{row.label}</span>
-            <span className="shrink-0 font-bold tabular-nums">{row.value}</span>
+            <span className="truncate text-slate-600">{row.label}</span>
+            <span className="shrink-0 font-bold tabular-nums text-slate-900">{row.value}</span>
           </div>
           <div className="mt-1 h-2 rounded-full bg-slate-100">
-            <div className="h-2 rounded-full" style={{ width: `${(row.value / max) * 100}%`, background: color }} />
+            <div className="h-2 rounded-full bg-[#3b82f6]" style={{ width: `${(row.value / max) * 100}%` }} />
           </div>
         </li>
       ))}
@@ -626,83 +898,22 @@ function BarList({ rows, color, empty }: { rows: { label: string; value: number 
   );
 }
 
-// Parts of a whole as one bar, labelled with counts and shares underneath.
-function SplitBar({ parts }: { parts: { label: string; value: number; color: string }[] }) {
-  const total = parts.reduce((all, part) => all + part.value, 0);
+// One ratio against its whole, as a labelled meter.
+function Meter({ label, part, whole }: { label: string; part: number; whole: number }) {
   return (
     <div>
-      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full">
-        {parts.map((part) => (
-          <div key={part.label} style={{ width: `${(part.value / total) * 100}%`, background: part.color }} title={`${part.label}: ${part.value}`} />
-        ))}
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-slate-600">{label}</span>
+        <span>
+          <span className="font-extrabold tabular-nums text-slate-900">{percent(part, whole)}</span>
+          <span className="ml-1.5 text-xs tabular-nums text-slate-400">
+            {part}/{whole}
+          </span>
+        </span>
       </div>
-      <ul className="mt-3 space-y-1.5 text-sm">
-        {parts.map((part) => (
-          <li key={part.label} className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-slate-700">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: part.color }} />
-              {part.label}
-            </span>
-            <span className="tabular-nums">
-              <span className="font-bold">{part.value}</span> <span className="text-slate-400">{percent(part.value, total)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-// One share as a big number, with the counts behind it.
-function Ratio({ part, whole }: { part: number; whole: number }) {
-  return (
-    <div>
-      <p className="text-3xl font-extrabold tabular-nums">{percent(part, whole)}</p>
-      <p className="mt-0.5 text-xs text-slate-400">
-        {part} / {whole}
-      </p>
-      <div className="mt-2 h-2 rounded-full bg-slate-100">
-        <div className="h-2 rounded-full" style={{ width: whole ? `${(part / whole) * 100}%` : 0, background: palette.blue }} />
+      <div className="mt-1.5 h-2 rounded-full bg-slate-100">
+        <div className="h-2 rounded-full bg-[#3b82f6]" style={{ width: whole ? `${(part / whole) * 100}%` : 0 }} />
       </div>
     </div>
-  );
-}
-
-function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }) {
-  const [active, setActive] = useState(0);
-  return (
-    <div>
-      <div className="mb-3 flex gap-1 overflow-x-auto" role="tablist">
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.label}
-            role="tab"
-            aria-selected={active === index}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${active === index ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}
-            onClick={() => setActive(index)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">{tabs[active].content}</div>
-    </div>
-  );
-}
-
-function List({ rows, empty }: { rows: { main: ReactNode; sub?: string; time: string }[]; empty: string }) {
-  if (rows.length === 0) return <p className="text-sm text-slate-400">{empty}</p>;
-  return (
-    <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto text-sm">
-      {rows.map((row, index) => (
-        <li key={index} className="flex items-start justify-between gap-3 py-2">
-          <div className="min-w-0">
-            <p className="truncate">{row.main}</p>
-            {row.sub && <p className="truncate text-xs text-slate-500">{row.sub}</p>}
-          </div>
-          <span className="shrink-0 text-xs text-slate-400">{when(row.time)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
