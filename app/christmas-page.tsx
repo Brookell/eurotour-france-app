@@ -49,7 +49,7 @@ const copy = {
     flipHint: "点卡片看时间、地点",
     flipBack: "点一下翻回去",
     everywhere: "全法国",
-    types: { market: "市集", lights: "灯饰", show: "演出", free: "免费活动", practical: "交通与营业提醒" } as Record<ChristmasType, string>,
+    types: { market: "市集", lights: "灯饰", show: "演出", free: "免费活动" } as Record<ChristmasType, string>,
   },
   en: {
     title: "Christmas special",
@@ -81,7 +81,7 @@ const copy = {
     flipHint: "Tap for dates and place",
     flipBack: "Tap to flip back",
     everywhere: "All of France",
-    types: { market: "Markets", lights: "Lights", show: "Shows", free: "Free", practical: "Getting around & hours" } as Record<ChristmasType, string>,
+    types: { market: "Markets", lights: "Lights", show: "Shows", free: "Free" } as Record<ChristmasType, string>,
   },
 };
 
@@ -90,7 +90,6 @@ const typeIcons: Record<ChristmasType, string> = {
   lights: "emoji_objects",
   show: "theater_comedy",
   free: "redeem",
-  practical: "schedule",
 };
 
 // The season the data is for: 24 Dec in the year the special ends in December.
