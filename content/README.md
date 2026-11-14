@@ -35,7 +35,7 @@ The names, descriptions and tips for built-in places are in `app/examples.ts`
 
 One row per entry; open it in a spreadsheet. To add a city, add rows with the new `city` / `city_zh`; it appears in the city filter on its own.
 
-- `type`: `market` (市集), `lights` (灯饰), `show` (演出), `free` (免费活动)
+- `type`: `market` (市集), `show` (演出), `free` (免费活动)
 - `startDate`, `endDate`: `yyyy-mm-dd`, or leave empty when unknown. Don't guess.
 - `closedDates`: days inside the range when it is shut, e.g. `2026-12-25` (separate several with `;`)
 - `openingHours`, `priceNote`, `address`, `mapUrl`, `noteEn`: leave empty when unknown

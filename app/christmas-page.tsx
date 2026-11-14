@@ -21,7 +21,7 @@ export const showChristmas = () => christmasVisible(christmasSpecial, todayIso()
 const copy = {
   zh: {
     title: "圣诞特辑",
-    bannerHint: "巴黎、艾克斯、马赛的市集和灯饰",
+    bannerHint: "巴黎、艾克斯、马赛的圣诞市集和活动",
     back: "返回",
     allCities: "全部城市",
     allDays: "全部日期",
@@ -49,11 +49,11 @@ const copy = {
     flipHint: "点卡片看时间、地点",
     flipBack: "点一下翻回去",
     everywhere: "全法国",
-    types: { market: "市集", lights: "灯饰", show: "演出", free: "免费活动" } as Record<ChristmasType, string>,
+    types: { market: "市集", show: "演出", free: "免费活动" } as Record<ChristmasType, string>,
   },
   en: {
     title: "Christmas special",
-    bannerHint: "Paris, Aix and Marseille: markets and lights",
+    bannerHint: "Paris, Aix and Marseille: markets and events",
     back: "Back",
     allCities: "All cities",
     allDays: "All dates",
@@ -81,13 +81,12 @@ const copy = {
     flipHint: "Tap for dates and place",
     flipBack: "Tap to flip back",
     everywhere: "All of France",
-    types: { market: "Markets", lights: "Lights", show: "Shows", free: "Free" } as Record<ChristmasType, string>,
+    types: { market: "Markets", show: "Shows", free: "Free" } as Record<ChristmasType, string>,
   },
 };
 
 const typeIcons: Record<ChristmasType, string> = {
   market: "storefront",
-  lights: "emoji_objects",
   show: "theater_comedy",
   free: "redeem",
 };

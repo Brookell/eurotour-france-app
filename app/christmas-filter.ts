@@ -1,7 +1,7 @@
 // Christmas special: the data type and the pure filtering logic (no imports, so it can be
 // tested on its own). The data itself lives in content/christmas.csv, read by app/christmas.ts.
 
-export type ChristmasType = "market" | "lights" | "show" | "free";
+export type ChristmasType = "market" | "show" | "free";
 export type ChristmasPrice = "free" | "paid" | "unknown";
 
 export type ChristmasItem = {
@@ -28,7 +28,7 @@ export type ChristmasItem = {
   noteEn: string | null;
 };
 
-export const christmasTypes: ChristmasType[] = ["market", "lights", "show", "free"];
+export const christmasTypes: ChristmasType[] = ["market", "show", "free"];
 export const everywhere = "France";
 
 // Today as yyyy-mm-dd in the phone's own time zone.
