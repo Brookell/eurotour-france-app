@@ -24,16 +24,16 @@ import { placeImages } from "./place-images";
 import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
-import { ChristmasBanner, ChristmasPage, ChristmasTipsPage, showChristmas } from "./christmas-page";
+import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 
-type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas" | "christmasTips";
+type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, christmas: 1, christmasTips: 2 };
+const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, christmas: 1 };
 
 type Place = {
   id: string;
@@ -2531,9 +2531,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
             />
           )}
           {onboarded && page === "christmas" && showChristmas() && (
-            <ChristmasPage lang={lang} onBack={goBack} onOpenTips={() => navigateTo("christmasTips")} />
+            <ChristmasPage lang={lang} onBack={goBack} />
           )}
-          {onboarded && page === "christmasTips" && showChristmas() && <ChristmasTipsPage lang={lang} onBack={goBack} />}
           {onboarded && page === "myReviews" && (
             <MyReviewsPage lang={lang} reviewIds={myReviewIds} places={places} onBack={goBack} onOpenPlace={openPlace} />
           )}

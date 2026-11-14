@@ -1,16 +1,13 @@
 "use client";
-// Christmas special pages: the home banner, the list (filter by city and day) and the
-// "holiday pitfalls" page. Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
+// Christmas special pages: the home banner and the list (filter by city, day and type). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
 import { useState } from "react";
 import { christmasItems, christmasSpecial } from "./christmas";
 import {
   christmasTypes,
   christmasVisible,
-  closedOn,
   everywhere,
   filterChristmas,
   hasEnded,
-  runsOn,
   todayIso,
   type ChristmasItem,
   type ChristmasType,
@@ -23,7 +20,7 @@ export const showChristmas = () => christmasVisible(christmasSpecial, todayIso()
 const copy = {
   zh: {
     title: "圣诞特辑",
-    bannerHint: "艾克斯、马赛的市集、灯饰和假期提醒",
+    bannerHint: "艾克斯、马赛的市集、灯饰和演出",
     back: "返回",
     allCities: "全部城市",
     allDays: "全部日期",
@@ -48,23 +45,11 @@ const copy = {
     source: "来源",
     checkedOn: "最后核对于 {date}",
     everywhere: "全法国",
-    tipsButton: "圣诞假期避坑",
-    tipsTitle: "圣诞假期避坑",
-    tipsIntro: "12 月 24 日到 1 月 1 日，很多地方关门、提前收摊或减班。出门前先看这里。",
-    checklist: "出门前",
-    checklistItems: [
-      "25 号和 1 号是法定假日，前一天把吃的和日用品买好。",
-      "节日交通常常减班，出门前查好去程和末班车。",
-      "博物馆、景点去之前看官网的节日开放时间。",
-      "标着「待核实」的信息别全信，点来源自己确认。",
-    ],
-    nothingThatDay: "这一天暂时没有记录到的提醒。",
-    days: { "12-24": "12 月 24 日 · 平安夜", "12-25": "12 月 25 日 · 圣诞节", "12-31": "12 月 31 日 · 跨年夜", "01-01": "1 月 1 日 · 元旦" },
     types: { market: "市集", lights: "灯饰", show: "演出", free: "免费活动", practical: "交通与营业提醒" } as Record<ChristmasType, string>,
   },
   en: {
     title: "Christmas special",
-    bannerHint: "Markets, lights and holiday tips",
+    bannerHint: "Markets, lights and shows",
     back: "Back",
     allCities: "All cities",
     allDays: "All dates",
@@ -89,18 +74,6 @@ const copy = {
     source: "Source",
     checkedOn: "Last checked {date}",
     everywhere: "All of France",
-    tipsButton: "Holiday pitfalls",
-    tipsTitle: "Holiday pitfalls",
-    tipsIntro: "From 24 Dec to 1 Jan many places close, shut early or run fewer services. Check here first.",
-    checklist: "Before you go",
-    checklistItems: [
-      "25 Dec and 1 Jan are public holidays; buy food the day before.",
-      "Transport often runs less on holidays; check your way there and the last service back.",
-      "Check museums' holiday hours on their official site.",
-      "Entries marked “Not verified” may be wrong; open the source.",
-    ],
-    nothingThatDay: "Nothing recorded for this day yet.",
-    days: { "12-24": "24 Dec · Christmas Eve", "12-25": "25 Dec · Christmas Day", "12-31": "31 Dec · New Year's Eve", "01-01": "1 Jan · New Year's Day" },
     types: { market: "Markets", lights: "Lights", show: "Shows", free: "Free", practical: "Getting around & hours" } as Record<ChristmasType, string>,
   },
 };
@@ -265,7 +238,7 @@ function ChristmasCard({ lang, item, today }: { lang: Lang; item: ChristmasItem;
   );
 }
 
-export function ChristmasPage({ lang, onBack, onOpenTips }: { lang: Lang; onBack: () => void; onOpenTips: () => void }) {
+export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   const c = copy[lang];
   const today = todayIso();
   const [city, setCity] = useState("all");
@@ -279,12 +252,7 @@ export function ChristmasPage({ lang, onBack, onOpenTips }: { lang: Lang; onBack
 
   return (
     <div className="space-y-4 px-5 pt-5 pb-8">
-      <Header lang={lang} title={c.title} onBack={onBack}>
-        <button className="flex shrink-0 items-center gap-1 rounded-full bg-rose-500 px-3.5 py-2 text-sm font-bold text-white shadow-soft active:scale-95" onClick={onOpenTips}>
-          <Icon name="warning" />
-          {c.tipsButton}
-        </button>
-      </Header>
+      <Header lang={lang} title={c.title} onBack={onBack} />
 
       <CityChips lang={lang} city={city} setCity={setCity} />
 
@@ -343,54 +311,6 @@ export function ChristmasPage({ lang, onBack, onOpenTips }: { lang: Lang; onBack
           )}
         </p>
       )}
-    </div>
-  );
-}
-
-// An entry belongs to a key day when it is a practical reminder running that day, or when it
-// is shut that day (closedDates) or its hours mention that day (e.g. closing early on 24/12).
-function relevantOn(item: ChristmasItem, key: (typeof keyDays)[number]) {
-  const day = keyDayIso(key);
-  const [month, date] = key.split("-").map(Number);
-  if (closedOn(item, day)) return true;
-  if (!runsOn(item, day)) return false;
-  return item.type === "practical" || (item.openingHours?.includes(`${month}/${date}`) ?? false);
-}
-
-export function ChristmasTipsPage({ lang, onBack }: { lang: Lang; onBack: () => void }) {
-  const c = copy[lang];
-  const today = todayIso();
-  const [city, setCity] = useState("all");
-  const inCity = filterChristmas(christmasItems, { city, day: null, showEnded: true }, today);
-  return (
-    <div className="space-y-4 px-5 pt-5 pb-8">
-      <Header lang={lang} title={c.tipsTitle} onBack={onBack} />
-      <p className="px-1 text-sm leading-6 text-slate-600">{c.tipsIntro}</p>
-
-      <section className="rounded-[1.75rem] bg-slate-900 p-4 text-white shadow-soft">
-        <h2 className="flex items-center gap-1.5 text-sm font-extrabold"><Icon name="checklist" />{c.checklist}</h2>
-        <ul className="mt-2 space-y-1.5 text-sm leading-6 text-white/85">
-          {c.checklistItems.map((line) => <li key={line}>· {line}</li>)}
-        </ul>
-      </section>
-
-      <CityChips lang={lang} city={city} setCity={setCity} />
-
-      {keyDays.map((key) => {
-        const items = inCity.filter((item) => relevantOn(item, key));
-        return (
-          <section key={key} className="space-y-2.5">
-            <h2 className="px-1 text-base font-extrabold">{c.days[key]}</h2>
-            {items.length === 0 ? (
-              <p className="rounded-2xl bg-white/80 px-4 py-3 text-sm text-slate-400 shadow-soft">{c.nothingThatDay}</p>
-            ) : (
-              <ul className="space-y-3">
-                {items.map((item) => <ChristmasCard key={item.id} lang={lang} item={item} today={today} />)}
-              </ul>
-            )}
-          </section>
-        );
-      })}
     </div>
   );
 }

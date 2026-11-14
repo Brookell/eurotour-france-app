@@ -40,11 +40,6 @@ export function hasEnded(item: ChristmasItem, today: string) {
   return item.endDate !== null && item.endDate < today;
 }
 
-// Shut on a day it would otherwise run (listed in closedDates).
-export function closedOn(item: ChristmasItem, day: string) {
-  return item.closedDates.includes(day);
-}
-
 // Does the item run on this day? Unknown start = no lower bound; unknown end = still running.
 // Items with no dates at all only show when no day is picked.
 export function runsOn(item: ChristmasItem, day: string) {
