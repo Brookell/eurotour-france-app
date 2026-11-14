@@ -1,10 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-// Christmas special pages: the home banner and the list (filter by city, day and type). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
+// Christmas special pages: the home banner and the list (filter by city). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
 import { useState } from "react";
 import { christmasItems, christmasSpecial } from "./christmas";
 import {
-  christmasTypes,
   christmasVisible,
   everywhere,
   filterChristmas,
@@ -24,9 +23,6 @@ const copy = {
     bannerHint: "法国和欧洲的圣诞市集和活动",
     back: "返回",
     allCities: "全部城市",
-    allDays: "全部日期",
-    pickDay: "选日期",
-    allTypes: "全部类型",
     count: "共 {n} 条",
     empty: "这个筛选下没有内容",
     emptyHint: "换一个城市或日期试试。",
@@ -56,9 +52,6 @@ const copy = {
     bannerHint: "Christmas markets and events in France and Europe",
     back: "Back",
     allCities: "All cities",
-    allDays: "All dates",
-    pickDay: "Pick a day",
-    allTypes: "All types",
     count: "{n} entries",
     empty: "Nothing matches",
     emptyHint: "Try another city or day.",
@@ -90,11 +83,6 @@ const typeIcons: Record<ChristmasType, string> = {
   show: "theater_comedy",
   free: "redeem",
 };
-
-// The season the data is for: 24 Dec in the year the special ends in December.
-const seasonYear = Number((christmasSpecial.hideAfter ?? todayIso()).slice(0, 4)) - 1;
-const keyDays = ["12-24", "12-25", "12-31", "01-01"] as const;
-const keyDayIso = (key: (typeof keyDays)[number]) => `${key === "01-01" ? seasonYear + 1 : seasonYear}-${key}`;
 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
@@ -315,48 +303,16 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
   const c = copy[lang];
   const today = todayIso();
   const [city, setCity] = useState("all");
-  const [day, setDay] = useState<string | null>(null);
-  const [type, setType] = useState<ChristmasType | null>(null);
   const [showEnded, setShowEnded] = useState(false);
-  const shown = filterChristmas(christmasItems, { city, day, type, showEnded }, today);
-  const withEnded = filterChristmas(christmasItems, { city, day, type, showEnded: true }, today);
-  const endedCount = withEnded.length - filterChristmas(christmasItems, { city, day, type, showEnded: false }, today).length;
-  const customDay = day && !keyDays.some((key) => keyDayIso(key) === day);
+  const shown = filterChristmas(christmasItems, { city, day: null, showEnded }, today);
+  const withEnded = filterChristmas(christmasItems, { city, day: null, showEnded: true }, today);
+  const endedCount = withEnded.length - filterChristmas(christmasItems, { city, day: null, showEnded: false }, today).length;
 
   return (
     <div className="space-y-4 px-5 pt-5 pb-8">
       <Header lang={lang} title={c.title} onBack={onBack} />
 
       <CityChips lang={lang} city={city} setCity={setCity} />
-
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
-        <Chip active={!day} onClick={() => setDay(null)}>{c.allDays}</Chip>
-        {keyDays.map((key) => (
-          <Chip key={key} active={day === keyDayIso(key)} onClick={() => setDay(keyDayIso(key))}>
-            {shortDate(keyDayIso(key), lang)}
-          </Chip>
-        ))}
-        <label className={`relative flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 py-2 text-sm font-bold shadow-soft ${customDay ? "bg-slate-900 text-white" : "bg-white/90 text-slate-600"}`}>
-          <Icon name="event" />
-          {customDay ? shortDate(day, lang) : c.pickDay}
-          <input
-            type="date"
-            className="absolute inset-0 cursor-pointer opacity-0"
-            value={day ?? ""}
-            onChange={(event) => setDay(event.target.value || null)}
-            aria-label={c.pickDay}
-          />
-        </label>
-      </div>
-
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
-        <Chip active={!type} onClick={() => setType(null)}>{c.allTypes}</Chip>
-        {christmasTypes.map((key) => (
-          <Chip key={key} active={type === key} onClick={() => setType(type === key ? null : key)}>
-            {c.types[key]}
-          </Chip>
-        ))}
-      </div>
 
       <p className="px-1 text-xs font-bold text-slate-400">{c.count.replace("{n}", String(shown.length))}</p>
 
