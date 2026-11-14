@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { chineseNames, europeExamples } from "../examples";
 import { countryName } from "../sharing";
 
@@ -72,14 +72,96 @@ function readView() {
   }
 }
 
+// The key can come from the link (#key=… or ?key=…, since some in-app browsers drop the
+// #part) or from this browser, where it's kept in both local and session storage.
 function readKey() {
   if (typeof window === "undefined") return "";
-  const fromHash = new URLSearchParams(window.location.hash.slice(1)).get("key");
-  if (fromHash) return fromHash;
-  try {
-    return window.localStorage.getItem(keyStorage) ?? "";
-  } catch {
-    return "";
+  const fromLink = new URLSearchParams(window.location.hash.slice(1)).get("key") || new URLSearchParams(window.location.search).get("key");
+  if (fromLink) return fromLink.trim();
+  for (const store of [() => window.localStorage, () => window.sessionStorage]) {
+    try {
+      const saved = store().getItem(keyStorage);
+      if (saved) return saved;
+    } catch {
+      // Storage can be blocked (private mode, some in-app browsers); try the next one.
+    }
+  }
+  return "";
+}
+
+function rememberKey(key: string) {
+  for (const store of [() => window.localStorage, () => window.sessionStorage]) {
+    try {
+      store().setItem(keyStorage, key);
+    } catch {
+      // Then the key is asked for again next time.
+    }
+  }
+}
+
+// Drops a saved key once the server says it's wrong (a wrong key in a link leaves a good
+// saved one alone).
+function forgetKey(wrongKey: string) {
+  for (const store of [() => window.localStorage, () => window.sessionStorage]) {
+    try {
+      if (store().getItem(keyStorage) === wrongKey) store().removeItem(keyStorage);
+    } catch {
+      // Nothing saved anyway.
+    }
+  }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Loads the numbers, giving each try 15 seconds and trying three times before giving up,
+// so a slow moment or a network blip doesn't leave the page empty.
+async function loadStats(key: string): Promise<{ ok: true; stats: Stats } | { ok: false; reason: "denied" | "error" }> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await wait(attempt * 1500);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch("/api/stats", { headers: { "x-stats-key": key }, cache: "no-store", signal: controller.signal });
+      if (response.status === 401 || response.status === 404) return { ok: false, reason: "denied" };
+      if (response.ok) return { ok: true, stats: (await response.json()) as Stats };
+    } catch {
+      // Timed out or offline: try again.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, reason: "error" };
+}
+
+// If drawing the dashboard ever fails, show a way out instead of a blank page.
+class StatsErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="grid min-h-screen place-items-center bg-gradient-to-br from-[#a9c9ff] to-[#7aa7f5] p-4">
+        <div className="w-full max-w-sm rounded-3xl bg-white p-7 text-center shadow-nav">
+          <p className="text-lg font-extrabold text-slate-900">数据页出了点问题</p>
+          <p className="mt-2 text-sm text-slate-500">重新加载一般就好了。</p>
+          <button
+            className="mt-5 w-full rounded-xl bg-[#3b82f6] py-3 text-sm font-bold text-white"
+            onClick={() => {
+              try {
+                window.localStorage.removeItem("eurotour:stats-view");
+              } catch {
+                // Fine.
+              }
+              window.location.reload();
+            }}
+          >
+            重新加载
+          </button>
+        </div>
+      </main>
+    );
   }
 }
 
@@ -106,7 +188,11 @@ const subscribeToNothing = () => () => {};
 export default function StatsPage() {
   const isClient = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   if (!isClient) return <main className="min-h-screen bg-[#8fb9ff]" />;
-  return <StatsView />;
+  return (
+    <StatsErrorBoundary>
+      <StatsView />
+    </StatsErrorBoundary>
+  );
 }
 
 function StatsView() {
@@ -121,29 +207,39 @@ function StatsView() {
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
-    fetch("/api/stats", { headers: { "x-stats-key": key } })
-      .then(async (response) => {
-        if (cancelled) return;
-        if (response.status === 401 || response.status === 404) {
-          setStatus("denied");
-          return;
-        }
-        if (!response.ok) throw new Error(String(response.status));
-        setStats((await response.json()) as Stats);
+    loadStats(key).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        setStats(result.stats);
         setStatus("idle");
-        try {
-          window.localStorage.setItem(keyStorage, key);
-        } catch {
-          // Then the key is just asked for again next time.
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
+        rememberKey(key);
+      } else {
+        if (result.reason === "denied") forgetKey(key);
+        setStatus(result.reason);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, [key, refresh]);
+
+  // Pasting a new #key=… link into an open tab doesn't reload the page, so watch for it.
+  useEffect(() => {
+    const onHash = () => {
+      const fromHash = new URLSearchParams(window.location.hash.slice(1)).get("key");
+      if (fromHash && fromHash !== key) {
+        setStatus("loading");
+        setKey(fromHash.trim());
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [key]);
+
+  const retry = () => {
+    setStatus("loading");
+    setRefresh((n) => n + 1);
+  };
 
   if (!stats) {
     return (
@@ -151,8 +247,18 @@ function StatsView() {
         <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-nav">
           <Brand dark={false} />
           {status === "loading" ? (
-            <p className="mt-6 text-sm text-slate-500">加载中…</p>
+            <p className="mt-6 text-sm text-slate-500">加载中…（网络慢的时候会自动重试）</p>
           ) : (
+            <>
+            {status === "error" && key && (
+              <div className="mt-6 rounded-2xl bg-amber-50 p-4">
+                <p className="text-sm font-bold text-amber-800">暂时连不上数据，已经自动重试了 3 次。</p>
+                <p className="mt-1 text-xs text-amber-700">检查一下网络，再点重试。</p>
+                <button className="mt-3 w-full rounded-xl bg-[#3b82f6] py-2.5 text-sm font-bold text-white" onClick={retry}>
+                  重试
+                </button>
+              </div>
+            )}
             <form
               className="mt-6 space-y-3"
               onSubmit={(event) => {
@@ -161,12 +267,15 @@ function StatsView() {
                 setKey(draft.trim());
               }}
             >
-              <p className="text-sm text-slate-500">{status === "denied" ? "密钥不对，再试一次。" : status === "error" ? "暂时加载不出来，稍后再试。" : "输入数据页密钥。"}</p>
+              <p className="text-sm text-slate-500">
+                {status === "denied" ? "密钥不对，再试一次。" : status === "error" && key ? "或者换一个密钥：" : "输入数据页密钥（在 stats-link.txt 里）。"}
+              </p>
               <input className="profile-field" type="password" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="密钥" />
-              <button className="w-full rounded-xl bg-[#3b82f6] py-3 text-sm font-bold text-white" type="submit">
+              <button className="w-full rounded-xl bg-[#3b82f6] py-3 text-sm font-bold text-white disabled:opacity-50" type="submit" disabled={!draft.trim()}>
                 查看
               </button>
             </form>
+            </>
           )}
         </div>
       </main>
@@ -454,7 +563,7 @@ function StatsView() {
           <Brand dark />
           <NavGroup title="数据" items={sections} active={current.id} onGo={show} />
           <NavGroup title="其他" items={moreSections} active={current.id} onGo={show} />
-          <button className="mt-auto flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5" onClick={() => setRefresh((n) => n + 1)}>
+          <button className="mt-auto flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5" onClick={retry}>
             <Icon name="refresh" /> 刷新数据
           </button>
         </aside>
@@ -463,7 +572,7 @@ function StatsView() {
           <div className="sticky top-0 z-20 bg-[#172036] px-4 pb-3 pt-4 text-white lg:hidden">
             <div className="flex items-center justify-between">
               <Brand dark />
-              <button className="grid h-9 w-9 place-items-center rounded-full bg-white/10" onClick={() => setRefresh((n) => n + 1)} aria-label="刷新数据">
+              <button className="grid h-9 w-9 place-items-center rounded-full bg-white/10" onClick={retry} aria-label="刷新数据">
                 <Icon name="refresh" />
               </button>
             </div>
@@ -481,6 +590,15 @@ function StatsView() {
           </div>
 
           <div className="space-y-5 p-4 sm:p-6 lg:p-7">
+            {status === "error" && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <span>刷新失败，下面是上一次的数据。</span>
+                <button className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-amber-700" onClick={retry}>
+                  重试
+                </button>
+              </div>
+            )}
+            {status === "loading" && <p className="text-xs text-slate-400">正在刷新…</p>}
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-extrabold text-slate-900">{current.label}</h1>
