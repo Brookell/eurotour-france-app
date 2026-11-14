@@ -783,6 +783,8 @@ const copy = {
     cropDone: "Done",
     cropHint: "Drag a corner to crop, or inside the frame to move it.",
     cropReset: "Whole photo",
+    cropHintSquare: "Drag the square to move it, or a corner to resize it.",
+    cropResetSquare: "Reset",
     photoFailed: "That photo couldn't be read. Try another one, or a screenshot of it.",
     photoHeic: "This photo is in HEIC/HEIF format, which this browser can't open. Pick a JPEG photo, send a screenshot of it, or switch your camera to JPEG (\"Most compatible\").",
     photoRejected: "The photo couldn't be uploaded. Try a different photo, or publish without one and add it later.",
@@ -1261,6 +1263,8 @@ const copy = {
     cropDone: "完成",
     cropHint: "拖动四个角裁剪任意比例，拖动框内移动位置",
     cropReset: "用整张",
+    cropHintSquare: "拖动方框移动位置，拖动四个角调整大小",
+    cropResetSquare: "还原",
     photoFailed: "这张照片读不出来，换一张试试，或者用它的截图。",
     photoHeic: "这张照片是 HEIC/HEIF 格式，这个浏览器打不开。可以换一张 JPG 照片、用这张照片的截图，或者在相机设置里把照片格式改成「兼容性最佳 / JPEG」。",
     photoRejected: "照片没能上传。换一张照片试试，或者先不放照片发布，之后再编辑加上。",
@@ -4828,10 +4832,6 @@ function DetailPage({
     };
   }, [place.id, reviewsKey]);
   const [checkInToast, setCheckInToast] = useState(false);
-  // A student's photo is shown in its own shape (within limits); built-in photos keep the
-  // usual tall banner.
-  const [photoRatio, setPhotoRatio] = useState<number | null>(null);
-  const ownShape = place.source !== "example" && Boolean(place.image) && photoRatio !== null;
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   useEffect(() => {
     if (!checkInToast) return;
@@ -4855,11 +4855,8 @@ function DetailPage({
           </span>
         </div>
       )}
-      <section
-        className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]"
-        style={ownShape ? { height: `clamp(260px, calc(min(100vw, 28rem) / ${photoRatio}), 75vh)` } : undefined}
-      >
-        <PlaceImage place={displayPlace} className="h-full w-full object-cover" onRatio={setPhotoRatio} />
+      <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
+        <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-transparent to-slate-950/75" />
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
           <button className="glass-icon" onClick={onBack} aria-label="Back">
@@ -5587,7 +5584,7 @@ function SharePage({
         >
           {shownPhoto ? (
             <>
-              <img src={shownPhoto} alt="" className="max-h-[28rem] w-full bg-slate-100 object-contain" />
+              <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
               <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
                 <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
                 {c.changePhoto}
@@ -5614,6 +5611,7 @@ function SharePage({
         {cropFile && (
           <PhotoCropper
             lang={lang}
+            shape="square"
             file={cropFile}
             onDone={(dataUrl) => {
               setPhoto(dataUrl);
@@ -7163,8 +7161,9 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   );
 }
 
-// Full-screen cropper. The frame starts around the whole photo (its own shape); drag a
-// corner to crop to any shape, or drag inside the frame to move it. It hands back exactly
+// Full-screen cropper. "free" (reviews): the frame starts around the whole photo and a corner
+// drag crops to any shape. "square" (shared places, shown in square-ish spots): the frame is
+// a square that can be moved and resized but stays square. Either way it hands back exactly
 // what's in the frame, shrunk for upload.
 type CropRect = { x: number; y: number; width: number; height: number };
 type CropDrag = { id: number; mode: "move" | "nw" | "ne" | "sw" | "se"; x: number; y: number; rect: CropRect };
@@ -7172,12 +7171,14 @@ type CropDrag = { id: number; mode: "move" | "nw" | "ne" | "sw" | "se"; x: numbe
 function PhotoCropper({
   lang,
   file,
+  shape = "free",
   onDone,
   onCancel,
   onError,
 }: {
   lang: Lang;
   file: File;
+  shape?: "free" | "square";
   onDone: (dataUrl: string) => void;
   onCancel: () => void;
   onError: (message: string) => void;
@@ -7186,6 +7187,12 @@ function PhotoCropper({
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   // The crop in the photo's own pixels.
   const [rect, setRect] = useState<CropRect | null>(null);
+  // The starting frame: the whole photo, or the biggest centred square.
+  const fullRect = (img: HTMLImageElement): CropRect => {
+    if (shape === "free") return { x: 0, y: 0, width: img.width, height: img.height };
+    const side = Math.min(img.width, img.height);
+    return { x: (img.width - side) / 2, y: (img.height - side) / 2, width: side, height: side };
+  };
   const [box, setBox] = useState({ width: 0, height: 0 });
   const areaRef = useRef<HTMLDivElement>(null);
   const drag = useRef<CropDrag | null>(null);
@@ -7200,7 +7207,7 @@ function PhotoCropper({
       .then((loaded) => {
         if (cancelled) return;
         setImage(loaded);
-        setRect({ x: 0, y: 0, width: loaded.width, height: loaded.height });
+        setRect(fullRect(loaded));
       })
       .catch((reason) => {
         if (!cancelled) onError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
@@ -7256,6 +7263,16 @@ function PhotoCropper({
     let top = r.y;
     let right = r.x + r.width;
     let bottom = r.y + r.height;
+    if (shape === "square") {
+      // Resize from the dragged corner, keeping the opposite corner still and the frame square.
+      const growsRight = start.mode.includes("e");
+      const growsDown = start.mode.includes("s");
+      const wanted = r.width + Math.max(growsRight ? dx : -dx, growsDown ? dy : -dy);
+      const room = Math.min(growsRight ? image.width - left : right, growsDown ? image.height - top : bottom);
+      const side = Math.max(minSide, Math.min(room, wanted));
+      setRect({ x: growsRight ? left : right - side, y: growsDown ? top : bottom - side, width: side, height: side });
+      return;
+    }
     if (start.mode.includes("w")) left = Math.min(right - minSide, Math.max(0, left + dx));
     if (start.mode.includes("e")) right = Math.max(left + minSide, Math.min(image.width, right + dx));
     if (start.mode.includes("n")) top = Math.min(bottom - minSide, Math.max(0, top + dy));
@@ -7330,13 +7347,13 @@ function PhotoCropper({
         )}
       </div>
       <div className="flex items-center justify-between gap-3 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <p className="text-xs font-semibold text-white/60">{c.cropHint}</p>
+        <p className="text-xs font-semibold text-white/60">{shape === "square" ? c.cropHintSquare : c.cropHint}</p>
         <button
           className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80 disabled:opacity-40"
-          onClick={() => image && setRect({ x: 0, y: 0, width: image.width, height: image.height })}
+          onClick={() => image && setRect(fullRect(image))}
           disabled={!image}
         >
-          {c.cropReset}
+          {shape === "square" ? c.cropResetSquare : c.cropReset}
         </button>
       </div>
     </div>
@@ -7783,17 +7800,8 @@ const categoryArt: Record<string, { icon: string; gradient: string }> = {
 };
 
 // Places without a photo get a colored tile based on their category.
-function PlaceImage({ place, className, onRatio }: { place: Place; className: string; onRatio?: (ratio: number) => void }) {
-  if (place.image) {
-    return (
-      <img
-        alt=""
-        className={className}
-        src={place.image}
-        onLoad={onRatio ? (event) => onRatio(event.currentTarget.naturalWidth / Math.max(1, event.currentTarget.naturalHeight)) : undefined}
-      />
-    );
-  }
+function PlaceImage({ place, className }: { place: Place; className: string }) {
+  if (place.image) return <img alt="" className={className} src={place.image} />;
   const art = categoryArt[place.category] ?? categoryArt["City Walk"];
   return (
     <div className={`${className} grid place-items-center bg-gradient-to-br ${art.gradient} text-white`} aria-hidden="true">
