@@ -47,6 +47,8 @@ function loadChristmas() {
       address: orNull(at(row, "address")),
       mapUrl: orNull(at(row, "mapUrl")),
       officialUrl,
+      photo: /^\/christmas\/[\w-]+\.(jpe?g|png|webp)$/.test(at(row, "photo")) ? at(row, "photo") : null,
+      photoCredit: orNull(at(row, "photoCredit")),
       lastVerified,
       verified: at(row, "verified").toLowerCase() === "true",
       noteZh: at(row, "noteZh"),

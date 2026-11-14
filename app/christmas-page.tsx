@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 // Christmas special pages: the home banner and the list (filter by city, day and type). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
 import { useState } from "react";
 import { christmasItems, christmasSpecial } from "./christmas";
@@ -44,6 +45,9 @@ const copy = {
     map: "地图",
     source: "来源",
     checkedOn: "最后核对于 {date}",
+    photoFrom: "图片",
+    flipHint: "点卡片看时间、地点",
+    flipBack: "点一下翻回去",
     everywhere: "全法国",
     types: { market: "市集", lights: "灯饰", show: "演出", free: "免费活动", practical: "交通与营业提醒" } as Record<ChristmasType, string>,
   },
@@ -73,6 +77,9 @@ const copy = {
     map: "Map",
     source: "Source",
     checkedOn: "Last checked {date}",
+    photoFrom: "Photo",
+    flipHint: "Tap for dates and place",
+    flipBack: "Tap to flip back",
     everywhere: "All of France",
     types: { market: "Markets", lights: "Lights", show: "Shows", free: "Free", practical: "Getting around & hours" } as Record<ChristmasType, string>,
   },
@@ -182,58 +189,126 @@ export function ChristmasBanner({ lang, onOpen }: { lang: Lang; onOpen: () => vo
   );
 }
 
+// A flip card: the front shows only the photo, name and short note; tapping it turns it
+// over to the details (dates, hours, price, address, source). Both faces share one grid
+// cell, so the card is as tall as the taller face.
 function ChristmasCard({ lang, item, today }: { lang: Lang; item: ChristmasItem; today: string }) {
   const c = copy[lang];
+  const [flipped, setFlipped] = useState(false);
   const title = lang === "zh" ? (item.nameZh ?? item.name) : item.name;
   const note = lang === "zh" ? item.noteZh : (item.noteEn ?? item.noteZh);
   const mapUrl = item.mapUrl ?? (item.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}` : null);
   const price = item.price === "free" ? c.free : item.price === "paid" ? c.paid : c.priceUnknown;
   const ended = hasEnded(item, today);
-  return (
-    <li className={`rounded-[1.75rem] border bg-white/95 p-4 shadow-soft ${item.verified ? "border-white/70" : "border-amber-200"} ${ended ? "opacity-60" : ""}`}>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-        <span className="flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-sky-600">
-          <span className="text-[15px] leading-none"><Icon name={typeIcons[item.type]} /></span>
-          {c.types[item.type]}
+  const face = "rounded-[1.75rem] border bg-white/95 shadow-soft [backface-visibility:hidden] [grid-area:1/1] " + (item.verified ? "border-white/70" : "border-amber-200");
+  const stop = (event: React.MouseEvent) => event.stopPropagation();
+  const badges = (
+    <>
+      {ended && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-500">{c.ended}</span>}
+      {!item.verified && (
+        <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-amber-700">
+          <span className="text-[15px] leading-none"><Icon name="warning" /></span>
+          {c.unverified}
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-500">{cityLabel(item, lang)}</span>
-        {ended && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-500">{c.ended}</span>}
-        {!item.verified && (
-          <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-amber-700">
-            <span className="text-[15px] leading-none"><Icon name="warning" /></span>
-            {c.unverified}
-          </span>
-        )}
-      </div>
-      <h2 className="mt-2.5 text-lg font-extrabold leading-snug">{title}</h2>
-      {lang === "zh" && item.nameZh && <p className="text-xs font-semibold text-slate-400">{item.name}</p>}
-      {note && <p className="mt-2 text-sm leading-6 text-slate-700">{note}</p>}
-      {!item.verified && <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-semibold leading-5 text-amber-800">{c.unverifiedHint}</p>}
-      <dl className="mt-3 space-y-1.5 text-sm text-slate-600">
-        <div className="flex gap-2"><dt className="text-slate-400"><Icon name="calendar_month" /></dt><dd>{dateRange(item, lang)}</dd></div>
-        <div className="flex gap-2"><dt className="text-slate-400"><Icon name="schedule" /></dt><dd>{item.openingHours ?? c.hoursUnknown}</dd></div>
-        <div className="flex gap-2">
-          <dt className="text-slate-400"><Icon name="euro" /></dt>
-          <dd>{price}{item.priceNote ? ` · ${item.priceNote}` : ""}</dd>
-        </div>
-        {item.address && (
-          <div className="flex gap-2">
-            <dt className="text-slate-400"><Icon name="location_on" /></dt>
-            <dd className="min-w-0">
-              {item.address}
-              {mapUrl && (
-                <a className="ml-1.5 font-bold text-sky-600" href={mapUrl} target="_blank" rel="noreferrer">{c.map}</a>
-              )}
-            </dd>
+      )}
+    </>
+  );
+  return (
+    <li className={`[perspective:1200px] ${ended ? "opacity-60" : ""}`}>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={flipped}
+        aria-label={`${title}，${flipped ? c.flipBack : c.flipHint}`}
+        className={`grid cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
+        onClick={() => setFlipped((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setFlipped((value) => !value);
+          }
+        }}
+      >
+        <article className={`${face} overflow-hidden ${flipped ? "pointer-events-none" : ""}`} aria-hidden={flipped}>
+          <div className="relative h-48 bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100">
+            {item.photo ? (
+              <img src={item.photo} alt={title} className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <span className="grid h-full place-items-center text-[56px] text-rose-400"><Icon name={typeIcons[item.type]} /></span>
+            )}
+            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5 text-xs font-bold">
+              <span className="flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-sky-600 backdrop-blur">
+                <span className="text-[15px] leading-none"><Icon name={typeIcons[item.type]} /></span>
+                {c.types[item.type]}
+              </span>
+              <span className="rounded-full bg-white/90 px-2.5 py-1 text-slate-600 backdrop-blur">{cityLabel(item, lang)}</span>
+              {badges}
+            </div>
+            {item.photoCredit && (
+              <span className="absolute bottom-1.5 right-2 max-w-[85%] truncate rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/90">{item.photoCredit}</span>
+            )}
           </div>
-        )}
-      </dl>
-      <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-400">
-        {c.source}：
-        <a className="text-sky-600 underline-offset-2 hover:underline" href={item.officialUrl} target="_blank" rel="noreferrer">{hostOf(item.officialUrl)}</a>
-        {" · "}
-        {c.checkedOn.replace("{date}", item.lastVerified)}
-      </p>
+          <div className="p-4">
+            <h2 className="text-lg font-extrabold leading-snug">{title}</h2>
+            {lang === "zh" && item.nameZh && <p className="text-xs font-semibold text-slate-400">{item.name}</p>}
+            {note && <p className="mt-2 text-sm leading-6 text-slate-700">{note}</p>}
+            <p className="mt-3 flex items-center gap-1 text-xs font-bold text-sky-600">
+              <span className="text-[16px] leading-none"><Icon name="flip" /></span>
+              {c.flipHint}
+            </p>
+          </div>
+        </article>
+
+        <article className={`${face} flex flex-col p-4 [transform:rotateY(180deg)] ${flipped ? "" : "pointer-events-none"}`} aria-hidden={!flipped}>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+            <span className="flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-sky-600">
+              <span className="text-[15px] leading-none"><Icon name={typeIcons[item.type]} /></span>
+              {c.types[item.type]}
+            </span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-500">{cityLabel(item, lang)}</span>
+            {badges}
+          </div>
+          <h2 className="mt-2.5 text-base font-extrabold leading-snug">{title}</h2>
+          {!item.verified && <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-semibold leading-5 text-amber-800">{c.unverifiedHint}</p>}
+          <dl className="mt-3 space-y-1.5 text-sm text-slate-600">
+            <div className="flex gap-2"><dt className="text-slate-400"><Icon name="calendar_month" /></dt><dd>{dateRange(item, lang)}</dd></div>
+            <div className="flex gap-2"><dt className="text-slate-400"><Icon name="schedule" /></dt><dd>{item.openingHours ?? c.hoursUnknown}</dd></div>
+            <div className="flex gap-2">
+              <dt className="text-slate-400"><Icon name="euro" /></dt>
+              <dd>{price}{item.priceNote ? ` · ${item.priceNote}` : ""}</dd>
+            </div>
+            {item.address && (
+              <div className="flex gap-2">
+                <dt className="text-slate-400"><Icon name="location_on" /></dt>
+                <dd className="min-w-0">
+                  {item.address}
+                  {mapUrl && (
+                    <a className="ml-1.5 font-bold text-sky-600" href={mapUrl} target="_blank" rel="noreferrer" onClick={stop}>{c.map}</a>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <div className="mt-auto pt-3">
+            <p className="border-t border-slate-100 pt-2.5 text-xs font-semibold leading-5 text-slate-400">
+              {c.source}：
+              <a className="text-sky-600 underline-offset-2 hover:underline" href={item.officialUrl} target="_blank" rel="noreferrer" onClick={stop}>{hostOf(item.officialUrl)}</a>
+              {" · "}
+              {c.checkedOn.replace("{date}", item.lastVerified)}
+              {item.photoCredit && (
+                <>
+                  <br />
+                  {c.photoFrom}：{item.photoCredit}
+                </>
+              )}
+            </p>
+            <p className="mt-2 flex items-center gap-1 text-xs font-bold text-sky-600">
+              <span className="text-[16px] leading-none"><Icon name="flip" /></span>
+              {c.flipBack}
+            </p>
+          </div>
+        </article>
+      </div>
     </li>
   );
 }

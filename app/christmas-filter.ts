@@ -20,6 +20,8 @@ export type ChristmasItem = {
   address: string | null;
   mapUrl: string | null;
   officialUrl: string; // required
+  photo: string | null; // image from the official source page, served from public/christmas
+  photoCredit: string | null;
   lastVerified: string; // required, yyyy-mm-dd
   verified: boolean; // true only when checked against the official page
   noteZh: string;

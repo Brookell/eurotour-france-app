@@ -42,6 +42,7 @@ One row per entry; open it in a spreadsheet. To add a city, add rows with the ne
 - `price`: `free`, `paid` or `unknown`
 - `officialUrl` (https) and `lastVerified` (`yyyy-mm-dd`) are required; rows without them are skipped
 - `verified`: `true` only after checking against the official page; otherwise `false`, and the app shows 待核实
+- `photo`: an image from the official source page, saved in `public/christmas/` (e.g. `/christmas/aix-marche-noel.jpg`); `photoCredit`: the © line shown on the card
 - `city` = `France` means the entry applies to every city (e.g. public holidays)
 
 The on/off switch is `christmasSpecial` in `app/christmas.ts` (`enabled`, and `hideAfter`, after which it hides itself).
