@@ -21,7 +21,7 @@ export const showChristmas = () => christmasVisible(christmasSpecial, todayIso()
 const copy = {
   zh: {
     title: "圣诞特辑",
-    bannerHint: "巴黎、艾克斯、马赛的圣诞市集和活动",
+    bannerHint: "法国和欧洲的圣诞市集和活动",
     back: "返回",
     allCities: "全部城市",
     allDays: "全部日期",
@@ -53,7 +53,7 @@ const copy = {
   },
   en: {
     title: "Christmas special",
-    bannerHint: "Paris, Aix and Marseille: markets and events",
+    bannerHint: "Christmas markets and events in France and Europe",
     back: "Back",
     allCities: "All cities",
     allDays: "All dates",
