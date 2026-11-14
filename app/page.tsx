@@ -24,15 +24,16 @@ import { placeImages } from "./place-images";
 import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
+import { ChristmasBanner, ChristmasPage, ChristmasTipsPage, showChristmas } from "./christmas-page";
 
-type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews";
+type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas" | "christmasTips";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1 };
+const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, christmas: 1, christmasTips: 2 };
 
 type Place = {
   id: string;
@@ -2369,7 +2370,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
     if (from === 0 && to > 0) setReturnTo(page);
-    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search") setHubPage(nextPage);
+    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search" || nextPage === "christmas") setHubPage(nextPage);
     else if (to === 0) setHubPage(null);
     pendingScroll.current = to <= from ? (scrollMemory.current[nextPage] ?? 0) : 0;
     setTransition(to > from ? (nextPage === "detail" ? "expand" : "slide") : to < from ? "back" : "fade");
@@ -2526,8 +2527,13 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               saved={wanted}
               reviewStats={reviewStats}
+              onOpenChristmas={() => navigateTo("christmas")}
             />
           )}
+          {onboarded && page === "christmas" && showChristmas() && (
+            <ChristmasPage lang={lang} onBack={goBack} onOpenTips={() => navigateTo("christmasTips")} />
+          )}
+          {onboarded && page === "christmasTips" && showChristmas() && <ChristmasTipsPage lang={lang} onBack={goBack} />}
           {onboarded && page === "myReviews" && (
             <MyReviewsPage lang={lang} reviewIds={myReviewIds} places={places} onBack={goBack} onOpenPlace={openPlace} />
           )}
@@ -3284,6 +3290,7 @@ function DiscoveryPage({
   onSave,
   saved,
   reviewStats,
+  onOpenChristmas,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -3301,6 +3308,7 @@ function DiscoveryPage({
   onSave: (id: string) => void;
   saved: string[];
   reviewStats: Record<string, ReviewStats>;
+  onOpenChristmas: () => void;
 }) {
   const c = copy[lang];
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -3384,6 +3392,8 @@ function DiscoveryPage({
         <span className="text-sky-500"><Icon name="search" /></span>
         {c.searchPlaceholder}
       </button>
+
+      {showChristmas() && <ChristmasBanner lang={lang} onOpen={onOpenChristmas} />}
 
       <WishList
         lang={lang}
