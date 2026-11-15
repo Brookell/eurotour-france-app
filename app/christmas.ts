@@ -1,10 +1,13 @@
 /// <reference types="vite/client" />
 // Christmas special. Edit content/christmas.csv in a spreadsheet to add or fix entries
-// (one row per entry). To add a city, just add rows with the new city; it shows up in the
-// city filter by itself.
+// (one row per entry). To add a place, add rows with its city and country code; a new
+// country shows up in the country filter by itself.
 import christmasCsv from "../content/christmas.csv?raw";
 import { christmasTypes, type ChristmasItem, type ChristmasPrice, type ChristmasType } from "./christmas-filter";
 import { parseCsv } from "./place-images";
+import { countries } from "./sharing";
+
+const countryCodes = new Set<string>(countries.map((item) => item.code));
 
 // The on/off switch. Set enabled to false and redeploy to take the special down at once.
 // It also hides itself after hideAfter (yyyy-mm-dd), so it won't linger after the season.
@@ -28,7 +31,7 @@ function loadChristmas() {
     const officialUrl = at(row, "officialUrl");
     const lastVerified = at(row, "lastVerified");
     // Every entry needs a source link and a check date; skip rows without them.
-    if (!id || !at(row, "name") || !at(row, "city") || !christmasTypes.includes(type)) continue;
+    if (!id || !at(row, "name") || !at(row, "city") || !countryCodes.has(at(row, "country")) || !christmasTypes.includes(type)) continue;
     if (!/^https:\/\//.test(officialUrl) || !isoDate.test(lastVerified)) continue;
     const price = at(row, "price");
     items.push({
@@ -36,6 +39,7 @@ function loadChristmas() {
       type,
       city: at(row, "city"),
       cityZh: at(row, "city_zh") || at(row, "city"),
+      country: at(row, "country"),
       name: at(row, "name"),
       nameZh: orNull(at(row, "name_zh")),
       startDate: dateOrNull(at(row, "startDate")),

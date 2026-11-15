@@ -1,11 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-// Christmas special pages: the home banner and the list (filter by city). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
+// Christmas special pages: the home banner and the list (filter by country). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
 import { useState } from "react";
 import { christmasItems, christmasSpecial } from "./christmas";
+import { countries } from "./sharing";
 import {
   christmasVisible,
-  everywhere,
   filterChristmas,
   hasEnded,
   todayIso,
@@ -22,10 +22,10 @@ const copy = {
     title: "圣诞特辑",
     bannerHint: "法国和欧洲的圣诞市集和活动",
     back: "返回",
-    allCities: "全部城市",
+    allCountries: "全部国家",
     count: "共 {n} 条",
     empty: "这个筛选下没有内容",
-    emptyHint: "换一个城市或日期试试。",
+    emptyHint: "换一个国家试试。",
     endedHidden: "还有 {n} 条已经结束",
     showEnded: "显示",
     hideEnded: "隐藏已结束",
@@ -44,17 +44,16 @@ const copy = {
     photoFrom: "图片",
     flipHint: "点卡片看时间、地点",
     flipBack: "点一下翻回去",
-    everywhere: "全法国",
     types: { market: "市集", show: "演出", free: "免费活动" } as Record<ChristmasType, string>,
   },
   en: {
     title: "Christmas special",
     bannerHint: "Christmas markets and events in France and Europe",
     back: "Back",
-    allCities: "All cities",
+    allCountries: "All countries",
     count: "{n} entries",
     empty: "Nothing matches",
-    emptyHint: "Try another city or day.",
+    emptyHint: "Try another country.",
     endedHidden: "{n} more already ended",
     showEnded: "Show",
     hideEnded: "Hide ended",
@@ -73,7 +72,6 @@ const copy = {
     photoFrom: "Photo",
     flipHint: "Tap for dates and place",
     flipBack: "Tap to flip back",
-    everywhere: "All of France",
     types: { market: "Markets", show: "Shows", free: "Free" } as Record<ChristmasType, string>,
   },
 };
@@ -114,10 +112,12 @@ function hostOf(url: string) {
   }
 }
 
-const cityLabel = (item: Pick<ChristmasItem, "city" | "cityZh">, lang: Lang) =>
-  item.city === everywhere ? copy[lang].everywhere : lang === "zh" ? item.cityZh : item.city;
+const cityLabel = (item: Pick<ChristmasItem, "city" | "cityZh">, lang: Lang) => (lang === "zh" ? item.cityZh : item.city);
 
-const cities = Array.from(new Map(christmasItems.filter((item) => item.city !== everywhere).map((item) => [item.city, item])).values());
+// Countries in the order they first appear in the data (France first).
+const usedCountries = Array.from(new Set(christmasItems.map((item) => item.country)))
+  .map((code) => countries.find((item) => item.code === code))
+  .filter((item) => item !== undefined);
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -143,13 +143,13 @@ function Header({ lang, title, onBack, children }: { lang: Lang; title: string; 
   );
 }
 
-function CityChips({ lang, city, setCity }: { lang: Lang; city: string; setCity: (city: string) => void }) {
+function CountryChips({ lang, country, setCountry }: { lang: Lang; country: string; setCountry: (country: string) => void }) {
   return (
     <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
-      <Chip active={city === "all"} onClick={() => setCity("all")}>{copy[lang].allCities}</Chip>
-      {cities.map((item) => (
-        <Chip key={item.city} active={city === item.city} onClick={() => setCity(item.city)}>
-          {cityLabel(item, lang)}
+      <Chip active={country === "all"} onClick={() => setCountry("all")}>{copy[lang].allCountries}</Chip>
+      {usedCountries.map((item) => (
+        <Chip key={item.code} active={country === item.code} onClick={() => setCountry(item.code)}>
+          {item[lang]}
         </Chip>
       ))}
     </div>
@@ -302,17 +302,17 @@ function ChristmasCard({ lang, item, today }: { lang: Lang; item: ChristmasItem;
 export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   const c = copy[lang];
   const today = todayIso();
-  const [city, setCity] = useState("all");
+  const [country, setCountry] = useState("all");
   const [showEnded, setShowEnded] = useState(false);
-  const shown = filterChristmas(christmasItems, { city, day: null, showEnded }, today);
-  const withEnded = filterChristmas(christmasItems, { city, day: null, showEnded: true }, today);
-  const endedCount = withEnded.length - filterChristmas(christmasItems, { city, day: null, showEnded: false }, today).length;
+  const shown = filterChristmas(christmasItems, { country, day: null, showEnded }, today);
+  const withEnded = filterChristmas(christmasItems, { country, day: null, showEnded: true }, today);
+  const endedCount = withEnded.length - filterChristmas(christmasItems, { country, day: null, showEnded: false }, today).length;
 
   return (
     <div className="space-y-4 px-5 pt-5 pb-8">
       <Header lang={lang} title={c.title} onBack={onBack} />
 
-      <CityChips lang={lang} city={city} setCity={setCity} />
+      <CountryChips lang={lang} country={country} setCountry={setCountry} />
 
       <p className="px-1 text-xs font-bold text-slate-400">{c.count.replace("{n}", String(shown.length))}</p>
 

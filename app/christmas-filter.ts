@@ -7,8 +7,9 @@ export type ChristmasPrice = "free" | "paid" | "unknown";
 export type ChristmasItem = {
   id: string;
   type: ChristmasType;
-  city: string; // English city name; "France" means it applies everywhere
+  city: string; // English city name
   cityZh: string;
+  country: string; // ISO code, e.g. FR; the list is filtered by country
   name: string;
   nameZh: string | null;
   startDate: string | null; // ISO yyyy-mm-dd, null when unknown
@@ -29,7 +30,6 @@ export type ChristmasItem = {
 };
 
 export const christmasTypes: ChristmasType[] = ["market", "show", "free"];
-export const everywhere = "France";
 
 // Today as yyyy-mm-dd in the phone's own time zone.
 export function todayIso(now = new Date()) {
@@ -51,11 +51,11 @@ export function runsOn(item: ChristmasItem, day: string) {
   return !item.closedDates.includes(day);
 }
 
-export type ChristmasFilter = { city: string; day: string | null; showEnded: boolean; type?: ChristmasType | null };
+export type ChristmasFilter = { country: string; day: string | null; showEnded: boolean; type?: ChristmasType | null };
 
 export function filterChristmas(items: ChristmasItem[], filter: ChristmasFilter, today: string) {
   return items
-    .filter((item) => filter.city === "all" || item.city === filter.city || item.city === everywhere)
+    .filter((item) => filter.country === "all" || item.country === filter.country)
     .filter((item) => !filter.type || item.type === filter.type)
     .filter((item) => filter.showEnded || !hasEnded(item, today))
     .filter((item) => !filter.day || runsOn(item, filter.day))
