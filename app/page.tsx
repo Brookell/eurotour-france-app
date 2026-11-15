@@ -24,15 +24,16 @@ import { placeImages } from "./place-images";
 import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
+import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 
-type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews";
+type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
 type SavedListId = "want" | "weekend" | "nearSchool" | "visited";
 type LoadStatus = "loading" | "ready" | "error";
 type PageTransition = "fade" | "expand" | "slide" | "back";
 
 // 0 = bottom-nav tabs, deeper pages stack on top of them.
-const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1 };
+const pageDepth: Record<Page, number> = { home: 0, feed: 0, search: 1, trips: 0, saved: 0, profile: 0, country: 1, myReviews: 1, detail: 2, share: 2, tripEdit: 1, christmas: 1 };
 
 type Place = {
   id: string;
@@ -781,7 +782,10 @@ const copy = {
     removePhoto: "Remove photo",
     cropTitle: "Crop photo",
     cropDone: "Done",
-    cropHint: "Drag the photo. What's inside the frame is what everyone sees.",
+    cropHint: "Drag a corner to crop, or inside the frame to move it.",
+    cropReset: "Whole photo",
+    cropHintSquare: "Drag the square to move it, or a corner to resize it.",
+    cropResetSquare: "Reset",
     photoFailed: "That photo couldn't be read. Try another one, or a screenshot of it.",
     photoHeic: "This photo is in HEIC/HEIF format, which this browser can't open. Pick a JPEG photo, send a screenshot of it, or switch your camera to JPEG (\"Most compatible\").",
     photoRejected: "The photo couldn't be uploaded. Try a different photo, or publish without one and add it later.",
@@ -1258,7 +1262,10 @@ const copy = {
     removePhoto: "删除照片",
     cropTitle: "裁剪照片",
     cropDone: "完成",
-    cropHint: "拖动照片，框里的部分就是大家看到的样子",
+    cropHint: "拖动四个角裁剪任意比例，拖动框内移动位置",
+    cropReset: "用整张",
+    cropHintSquare: "拖动方框移动位置，拖动四个角调整大小",
+    cropResetSquare: "还原",
     photoFailed: "这张照片读不出来，换一张试试，或者用它的截图。",
     photoHeic: "这张照片是 HEIC/HEIF 格式，这个浏览器打不开。可以换一张 JPG 照片、用这张照片的截图，或者在相机设置里把照片格式改成「兼容性最佳 / JPEG」。",
     photoRejected: "照片没能上传。换一张照片试试，或者先不放照片发布，之后再编辑加上。",
@@ -2363,7 +2370,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
     if (from === 0 && to > 0) setReturnTo(page);
-    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search") setHubPage(nextPage);
+    if (nextPage === "country" || nextPage === "myReviews" || nextPage === "search" || nextPage === "christmas") setHubPage(nextPage);
     else if (to === 0) setHubPage(null);
     pendingScroll.current = to <= from ? (scrollMemory.current[nextPage] ?? 0) : 0;
     setTransition(to > from ? (nextPage === "detail" ? "expand" : "slide") : to < from ? "back" : "fade");
@@ -2520,7 +2527,11 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               saved={wanted}
               reviewStats={reviewStats}
+              onOpenChristmas={() => navigateTo("christmas")}
             />
+          )}
+          {onboarded && page === "christmas" && showChristmas() && (
+            <ChristmasPage lang={lang} onBack={goBack} />
           )}
           {onboarded && page === "myReviews" && (
             <MyReviewsPage lang={lang} reviewIds={myReviewIds} places={places} onBack={goBack} onOpenPlace={openPlace} />
@@ -3278,6 +3289,7 @@ function DiscoveryPage({
   onSave,
   saved,
   reviewStats,
+  onOpenChristmas,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -3295,6 +3307,7 @@ function DiscoveryPage({
   onSave: (id: string) => void;
   saved: string[];
   reviewStats: Record<string, ReviewStats>;
+  onOpenChristmas: () => void;
 }) {
   const c = copy[lang];
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -3378,6 +3391,8 @@ function DiscoveryPage({
         <span className="text-sky-500"><Icon name="search" /></span>
         {c.searchPlaceholder}
       </button>
+
+      {showChristmas() && <ChristmasBanner lang={lang} onOpen={onOpenChristmas} />}
 
       <WishList
         lang={lang}
@@ -5605,6 +5620,7 @@ function SharePage({
         {cropFile && (
           <PhotoCropper
             lang={lang}
+            shape="square"
             file={cropFile}
             onDone={(dataUrl) => {
               setPhoto(dataUrl);
@@ -7154,28 +7170,41 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   );
 }
 
-// Full-screen cropper: one square frame, the same shape the photo is shown in across the app.
-// Drag the photo to choose what's inside; it hands back that square, shrunk for upload.
+// Full-screen cropper. "free" (reviews): the frame starts around the whole photo and a corner
+// drag crops to any shape. "square" (shared places, shown in square-ish spots): the frame is
+// a square that can be moved and resized but stays square. Either way it hands back exactly
+// what's in the frame, shrunk for upload.
+type CropRect = { x: number; y: number; width: number; height: number };
+type CropDrag = { id: number; mode: "move" | "nw" | "ne" | "sw" | "se"; x: number; y: number; rect: CropRect };
+
 function PhotoCropper({
   lang,
   file,
+  shape = "free",
   onDone,
   onCancel,
   onError,
 }: {
   lang: Lang;
   file: File;
+  shape?: "free" | "square";
   onDone: (dataUrl: string) => void;
   onCancel: () => void;
   onError: (message: string) => void;
 }) {
   const c = copy[lang];
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  // Where the frame sits inside the overflowing photo: 0 = left/top edge, 1 = right/bottom.
-  const [pan, setPan] = useState({ x: 0.5, y: 0.5 });
-  const [frame, setFrame] = useState(0);
+  // The crop in the photo's own pixels.
+  const [rect, setRect] = useState<CropRect | null>(null);
+  // The starting frame: the whole photo, or the biggest centred square.
+  const fullRect = (img: HTMLImageElement): CropRect => {
+    if (shape === "free") return { x: 0, y: 0, width: img.width, height: img.height };
+    const side = Math.min(img.width, img.height);
+    return { x: (img.width - side) / 2, y: (img.height - side) / 2, width: side, height: side };
+  };
+  const [box, setBox] = useState({ width: 0, height: 0 });
   const areaRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x: number; y: number; pan: { x: number; y: number } } | null>(null);
+  const drag = useRef<CropDrag | null>(null);
   // Our own link to the photo for showing it. Safari can't show an image whose link was
   // already released, so this one stays alive until the cropper closes.
   const [previewUrl] = useState(() => URL.createObjectURL(file));
@@ -7185,7 +7214,9 @@ function PhotoCropper({
     let cancelled = false;
     loadPhoto(file)
       .then((loaded) => {
-        if (!cancelled) setImage(loaded);
+        if (cancelled) return;
+        setImage(loaded);
+        setRect(fullRect(loaded));
       })
       .catch((reason) => {
         if (!cancelled) onError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
@@ -7200,27 +7231,82 @@ function PhotoCropper({
   useLayoutEffect(() => {
     const area = areaRef.current;
     if (!area) return;
-    const observer = new ResizeObserver(([entry]) => setFrame(Math.min(entry.contentRect.width, entry.contentRect.height)));
+    const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
     observer.observe(area);
     return () => observer.disconnect();
   }, []);
 
-  // The photo covers the square frame; the longer side overflows and can be dragged.
-  const scale = image ? Math.max(frame / image.width, frame / image.height) : 1;
+  // The whole photo fits in the area; everything outside the frame is dimmed.
+  const scale = image ? Math.min(box.width / image.width, box.height / image.height) : 1;
   const shownWidth = image ? image.width * scale : 0;
   const shownHeight = image ? image.height * scale : 0;
-  const left = (frame - shownWidth) * pan.x;
-  const top = (frame - shownHeight) * pan.y;
-  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+  // Smallest crop: about 60 screen pixels a side, so the corners stay grabbable.
+  const minSide = image ? Math.min(image.width, image.height, 60 / scale) : 0;
+
+  const startDrag = (mode: CropDrag["mode"], event: React.PointerEvent) => {
+    if (!rect) return;
+    event.stopPropagation();
+    try {
+      // Keeps the drag going even if the finger slides off the frame.
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Some browsers refuse capture; the drag still works while over the photo.
+    }
+    drag.current = { id: event.pointerId, mode, x: event.clientX, y: event.clientY, rect };
+  };
+  const moveDrag = (event: React.PointerEvent) => {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId || !image) return;
+    const dx = (event.clientX - start.x) / scale;
+    const dy = (event.clientY - start.y) / scale;
+    const r = start.rect;
+    if (start.mode === "move") {
+      setRect({
+        ...r,
+        x: Math.min(image.width - r.width, Math.max(0, r.x + dx)),
+        y: Math.min(image.height - r.height, Math.max(0, r.y + dy)),
+      });
+      return;
+    }
+    let left = r.x;
+    let top = r.y;
+    let right = r.x + r.width;
+    let bottom = r.y + r.height;
+    if (shape === "square") {
+      // Resize from the dragged corner, keeping the opposite corner still and the frame square.
+      const growsRight = start.mode.includes("e");
+      const growsDown = start.mode.includes("s");
+      const wanted = r.width + Math.max(growsRight ? dx : -dx, growsDown ? dy : -dy);
+      const room = Math.min(growsRight ? image.width - left : right, growsDown ? image.height - top : bottom);
+      const side = Math.max(minSide, Math.min(room, wanted));
+      setRect({ x: growsRight ? left : right - side, y: growsDown ? top : bottom - side, width: side, height: side });
+      return;
+    }
+    if (start.mode.includes("w")) left = Math.min(right - minSide, Math.max(0, left + dx));
+    if (start.mode.includes("e")) right = Math.max(left + minSide, Math.min(image.width, right + dx));
+    if (start.mode.includes("n")) top = Math.min(bottom - minSide, Math.max(0, top + dy));
+    if (start.mode.includes("s")) bottom = Math.max(top + minSide, Math.min(image.height, bottom + dy));
+    setRect({ x: left, y: top, width: right - left, height: bottom - top });
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
 
   const finish = () => {
-    if (!image || !frame) return;
+    if (!image || !rect) return;
     try {
-      onDone(encodePhoto(image, { x: -left / scale, y: -top / scale, width: frame / scale, height: frame / scale }));
+      onDone(encodePhoto(image, rect));
     } catch {
       onError(c.photoFailed);
     }
   };
+
+  const corners: { mode: CropDrag["mode"]; className: string }[] = [
+    { mode: "nw", className: "-left-1 -top-1 border-l-4 border-t-4 rounded-tl-lg cursor-nwse-resize" },
+    { mode: "ne", className: "-right-1 -top-1 border-r-4 border-t-4 rounded-tr-lg cursor-nesw-resize" },
+    { mode: "sw", className: "-bottom-1 -left-1 border-b-4 border-l-4 rounded-bl-lg cursor-nesw-resize" },
+    { mode: "se", className: "-bottom-1 -right-1 border-b-4 border-r-4 rounded-br-lg cursor-nwse-resize" },
+  ];
 
   return (
     <div className="fixed inset-0 z-[90] flex flex-col bg-slate-950 text-white" role="dialog" aria-modal="true" aria-label={c.cropTitle}>
@@ -7233,45 +7319,52 @@ function PhotoCropper({
           {c.cropDone}
         </button>
       </div>
-      <div ref={areaRef} className="mx-5 my-3 flex flex-1 items-center justify-center">
-        {image ? (
+      <div ref={areaRef} className="mx-6 my-4 flex flex-1 items-center justify-center">
+        {image && rect ? (
           <div
-            className="relative touch-none select-none overflow-hidden rounded-2xl outline outline-2 outline-white/80"
-            style={{ width: frame, height: frame }}
-            onPointerDown={(event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, pan };
-            }}
-            onPointerMove={(event) => {
-              const start = drag.current;
-              if (!start || start.id !== event.pointerId) return;
-              const overflowX = shownWidth - frame;
-              const overflowY = shownHeight - frame;
-              setPan({
-                x: overflowX > 0 ? clamp(start.pan.x - (event.clientX - start.x) / overflowX) : 0.5,
-                y: overflowY > 0 ? clamp(start.pan.y - (event.clientY - start.y) / overflowY) : 0.5,
-              });
-            }}
-            onPointerUp={() => {
-              drag.current = null;
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-            }}
+            className="relative touch-none select-none"
+            style={{ width: shownWidth, height: shownHeight }}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
           >
-            <img
-              src={previewUrl}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute max-w-none"
-              style={{ width: shownWidth, height: shownHeight, left, top }}
-            />
+            <img src={previewUrl} alt="" draggable={false} className="pointer-events-none h-full w-full" />
+            {/* The frame: a huge shadow dims everything around it. */}
+            <div
+              className="absolute cursor-move outline outline-2 outline-white"
+              style={{
+                left: rect.x * scale,
+                top: rect.y * scale,
+                width: rect.width * scale,
+                height: rect.height * scale,
+                boxShadow: "0 0 0 9999px rgba(2, 6, 23, 0.6)",
+              }}
+              onPointerDown={(event) => startDrag("move", event)}
+            >
+              {corners.map((corner) => (
+                <span
+                  key={corner.mode}
+                  className={`absolute h-7 w-7 border-white ${corner.className}`}
+                  onPointerDown={(event) => startDrag(corner.mode, event)}
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <p className="text-sm font-semibold text-white/70">{c.photoProcessing}</p>
         )}
       </div>
-      <p className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs font-semibold text-white/60">{c.cropHint}</p>
+      <div className="flex items-center justify-between gap-3 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <p className="text-xs font-semibold text-white/60">{shape === "square" ? c.cropHintSquare : c.cropHint}</p>
+        <button
+          className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80 disabled:opacity-40"
+          onClick={() => image && setRect(fullRect(image))}
+          disabled={!image}
+        >
+          {shape === "square" ? c.cropResetSquare : c.cropReset}
+        </button>
+      </div>
     </div>
   );
 }
@@ -7379,8 +7472,8 @@ function ReviewComposer({
         aria-label={c.writeReview}
       />
       {photo && (
-        <div className="relative mt-2 w-24 overflow-hidden rounded-xl">
-          <img src={photo} alt="" className="h-24 w-24 object-cover" />
+        <div className="relative mt-2 w-fit overflow-hidden rounded-xl">
+          <img src={photo} alt="" className="block h-24 w-auto max-w-[12rem]" />
           <button
             className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white"
             onClick={() => setPhoto("")}
@@ -7518,8 +7611,8 @@ function Comment({
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
       {photo && (
-        <button className="mt-3 block w-full max-w-[16rem] overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
-          <img src={photo} alt="" loading="lazy" className="aspect-square w-full max-w-[16rem] rounded-2xl object-cover" />
+        <button className="mt-3 block max-w-full overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
+          <img src={photo} alt="" loading="lazy" className="block max-h-80 w-auto max-w-full rounded-2xl" />
         </button>
       )}
       {photoOpen && (
