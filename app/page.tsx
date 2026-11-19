@@ -2871,9 +2871,7 @@ function WelcomeScreen({
     <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
       <header className="welcome-rise flex items-center justify-between">
         <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500 text-white">
-            <Icon name="flight" />
-          </span>
+          <img src="/apple-touch-icon.png" alt="" className="h-7 w-7 rounded-full" />
           EuroTour
         </span>
         <LanguageToggle lang={lang} setLang={setLang} />
@@ -3006,9 +3004,7 @@ function OnboardingPage({
   return (
     <div className="min-h-screen px-5 pb-8 pt-5">
       <header className="flex items-center justify-between">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-white/90 text-sky-500 shadow-soft">
-          <Icon name="travel_explore" />
-        </span>
+        <img src="/apple-touch-icon.png" alt="EuroTour" className="h-11 w-11 rounded-xl shadow-soft" />
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
       <section className="mt-8 rounded-[2.2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
