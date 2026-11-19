@@ -2880,9 +2880,9 @@ function WelcomeScreen({
       {/* Postcards from three trips, with a plane flying the route above them. */}
       <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
         <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
-          <path className="welcome-route" d={welcomeRoute} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
-          <circle cx="12" cy="100" r="5" fill="#0ea5e9" />
-          <circle cx="308" cy="22" r="5" fill="#0ea5e9" />
+          <path className="welcome-route" d={welcomeRoute} stroke="#5f74ff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
+          <circle cx="12" cy="100" r="5" fill="#2340ff" />
+          <circle cx="308" cy="22" r="5" fill="#2340ff" />
         </svg>
         <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
           <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
@@ -3338,50 +3338,61 @@ function DiscoveryPage({
   };
 
   return (
-    <div className="space-y-5 px-5 pt-4">
-      <header className="flex items-start justify-between">
-        <div className="relative">
-          <button
-            className="flex items-center gap-0.5 rounded-full bg-white/80 py-1 pl-2 pr-2.5 text-xs font-bold text-slate-500 shadow-soft"
-            onClick={() => setCityPickerOpen((open) => !open)}
-            aria-label={c.exchangeCity}
-            aria-expanded={cityPickerOpen}
-          >
-            <span className="text-sky-500"><Icon name="location_on" /></span>
-            {homeCityLabel(exchangeCity, lang)}
-            <Icon name="expand_more" />
-          </button>
-          <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight">
-            {profileName.trim() ? c.greeting.replace("{name}", profileName.trim()) : c.greetingNoName}
-          </h1>
-          <p className="mt-0.5 text-sm font-semibold text-slate-500">{c.heroQuestion}</p>
-          {cityPickerOpen && (
-            <div className="picker-popover absolute left-0 top-9 z-30 w-72 rounded-[1.75rem] border border-white/80 bg-white/95 p-3 shadow-nav backdrop-blur-2xl">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
-                  <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
+    <div
+      className="space-y-5 bg-no-repeat px-5 pt-4"
+      style={{ backgroundImage: "url(/style/home-band.webp)", backgroundSize: "100% auto", backgroundPosition: "center 3.5rem" }}
+    >
+      <header>
+        <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
+          <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <button
+                className="flex items-center gap-0.5 rounded-full border-[1.5px] border-slate-900 py-0.5 pl-1.5 pr-2 text-xs font-semibold text-slate-900"
+                onClick={() => setCityPickerOpen((open) => !open)}
+                aria-label={c.exchangeCity}
+                aria-expanded={cityPickerOpen}
+              >
+                <Icon name="location_on" />
+                {homeCityLabel(exchangeCity, lang)}
+                <Icon name="expand_more" />
+              </button>
+              {cityPickerOpen && (
+                <div className="picker-popover absolute right-0 top-9 z-30 w-72 origin-top-right rounded-[1.75rem] border border-white/80 bg-white/95 p-3 shadow-nav backdrop-blur-2xl">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
+                      <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
+                    </div>
+                    <button
+                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
+                      disabled={isLocating}
+                      onClick={useCurrentLocation}
+                    >
+                      <Icon name="my_location" />
+                      {isLocating ? c.locating : c.useLocation}
+                    </button>
+                    {locationError && <p className="col-span-2 px-2 text-center text-xs font-bold text-rose-500">{c.locationUnavailable}</p>}
+                  </div>
                 </div>
-                <button
-                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
-                  disabled={isLocating}
-                  onClick={useCurrentLocation}
-                >
-                  <Icon name="my_location" />
-                  {isLocating ? c.locating : c.useLocation}
-                </button>
-                {locationError && <p className="col-span-2 px-2 text-center text-xs font-bold text-rose-500">{c.locationUnavailable}</p>}
-              </div>
+              )}
             </div>
-          )}
+            <UpdatesButton lang={lang} />
+            <LanguageToggle lang={lang} setLang={setLang} />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <UpdatesButton lang={lang} />
-          <LanguageToggle lang={lang} setLang={setLang} />
-        </div>
+        <h1 className="mt-6 text-[4.25rem] font-black leading-[0.84] tracking-[-0.06em]">
+          Where
+          <br />
+          next.
+        </h1>
+        <p className="mt-3 text-[0.95rem] font-light leading-snug">
+          {profileName.trim() ? c.greeting.replace("{name}", profileName.trim()) : c.greetingNoName}{" "}
+          <b className="font-extrabold">{c.heroQuestion}</b>
+        </p>
       </header>
 
       <button
-        className="-mt-2 flex w-full items-center gap-2 rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm text-slate-400 shadow-soft transition active:scale-[0.99]"
+        className="flex w-full items-center gap-2 rounded-full border-[1.5px] border-slate-900 bg-white/80 px-4 py-2.5 text-left text-sm text-slate-500 backdrop-blur transition active:scale-[0.99]"
         onClick={onOpenSearch}
       >
         <span className="text-sky-500"><Icon name="search" /></span>
@@ -6963,7 +6974,7 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/75 bg-white/78 px-2 shadow-nav backdrop-blur-3xl">
+      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-sky-500 bg-sky-500 px-2 shadow-blue">
         <span
           className="nav-active-pill"
           style={{ width: `calc((100% - 1rem) / ${items.length})`, transform: `translateX(${activeIndex * 100}%)` }}
@@ -6974,13 +6985,13 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
           return (
             <button
               key={item.page}
-              className={`relative z-10 flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-colors duration-300 ${active ? "text-slate-900" : "text-slate-500 hover:text-sky-600"}`}
+              className={`relative z-10 flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-colors duration-300 ${active ? "text-sky-600" : "text-white/80 hover:text-white"}`}
               onClick={() => setPage(item.page)}
               aria-current={active ? "page" : undefined}
             >
               <span className={`relative ${active ? "text-[28px]" : "text-[25px]"} leading-none`}>
                 <Icon name={item.icon} filled={active} />
-                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
+                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sky-500 bg-rose-500" aria-hidden="true" />}
               </span>
               <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
                 {item.label}
@@ -7876,7 +7887,7 @@ type AchievementId =
   | "perfect";
 
 // Medals share the app's blue: filled coin when earned, blue ring while under way, grey when locked.
-const medalRing = "#0ea5e9";
+const medalRing = "#2340ff";
 
 type MedalProgress = {
   id: AchievementId;
