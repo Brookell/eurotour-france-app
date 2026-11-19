@@ -122,24 +122,12 @@ const usedCountries = Array.from(new Set(christmasItems.map((item) => item.count
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
-      className={`flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white shadow-soft" : "bg-white/90 text-slate-600 shadow-soft"}`}
+      className={`flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${active ? "border-[1.5px] border-sky-500 bg-sky-500 text-white" : "border-[1.5px] border-slate-900 bg-white/70 text-slate-900"}`}
       onClick={onClick}
       aria-pressed={active}
     >
       {children}
     </button>
-  );
-}
-
-function Header({ lang, title, onBack, children }: { lang: Lang; title: string; onBack: () => void; children?: React.ReactNode }) {
-  return (
-    <header className="flex items-center gap-3">
-      <button className="glass-icon shrink-0" onClick={onBack} aria-label={copy[lang].back}>
-        <Icon name="arrow_back_ios_new" />
-      </button>
-      <h1 className="min-w-0 flex-1 text-2xl font-extrabold">{title}</h1>
-      {children}
-    </header>
   );
 }
 
@@ -309,8 +297,24 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
   const endedCount = withEnded.length - filterChristmas(christmasItems, { country, day: null, showEnded: false }, today).length;
 
   return (
-    <div className="space-y-4 px-5 pt-5 pb-8">
-      <Header lang={lang} title={c.title} onBack={onBack} />
+    <div
+      className="space-y-4 px-5 pt-5 pb-8"
+      style={{ backgroundImage: "url(/style/xmas-head.webp)", backgroundSize: "100% auto", backgroundRepeat: "no-repeat", backgroundPosition: "center top" }}
+    >
+      <header className="text-white">
+        <div className="flex items-center justify-between border-b-[1.5px] border-white pb-2 text-[11px] font-semibold">
+          <button className="flex items-center gap-1" onClick={onBack} aria-label={c.back}>
+            <Icon name="arrow_back" />
+            {c.title}
+          </button>
+          <span>{c.count.replace("{n}", String(christmasItems.length))}</span>
+        </div>
+        <h1 className="mt-6 text-[4rem] font-black leading-[0.84] tracking-[-0.06em]">
+          christ
+          <br />
+          mas.
+        </h1>
+      </header>
 
       <CountryChips lang={lang} country={country} setCountry={setCountry} />
 

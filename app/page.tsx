@@ -2715,6 +2715,30 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   );
 }
 
+// Poster-style page header: a small label row over a rule, then a big English title.
+function PosterHeader({ label, meta, title, action, light = false }: { label: string; meta?: React.ReactNode; title: string; action?: React.ReactNode; light?: boolean }) {
+  return (
+    <header className={light ? "text-white" : "text-slate-900"}>
+      <div className={`flex items-center justify-between border-b-[1.5px] pb-2 text-[11px] font-semibold ${light ? "border-white" : "border-slate-900"}`}>
+        <span>{label}</span>
+        {meta !== undefined && <span>{meta}</span>}
+      </div>
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <h1 className="min-w-0 text-[3.6rem] font-black leading-[0.84] tracking-[-0.06em]">{title}</h1>
+        {action}
+      </div>
+    </header>
+  );
+}
+
+// Soft grain cloud behind a page, from public/style.
+const pageBackdrop = (image: "corner-tr" | "corner-tl" | "xmas-head") => ({
+  backgroundImage: `url(/style/${image}.webp)`,
+  backgroundSize: "100% auto",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "center top",
+});
+
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
     <span
@@ -3474,13 +3498,15 @@ function FeedPage({
     .filter((place): place is Place => Boolean(place))
     .slice(0, Math.max(0, minimumFeedPosts - feed.length));
   return (
-    <div className="space-y-4 px-5 pt-5">
-      <div className="flex items-center justify-between">
-        <h1 className="min-w-0 text-[1.6rem] font-extrabold leading-tight">{c.latestShared}</h1>
-        {/* Refresh, notifications, share: icons only. */}
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="space-y-4 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+      <PosterHeader
+        label={`${c.navFeed} · FEED`}
+        meta={c.latestShared}
+        title="Latest."
+        action={
+        <div className="flex shrink-0 items-center gap-2 pb-1">
           <button
-            className="grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90 disabled:opacity-60"
+            className="grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/70 text-slate-900 transition active:scale-90 disabled:opacity-60"
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={c.refresh}
@@ -3500,7 +3526,8 @@ function FeedPage({
             <Icon name="add" />
           </button>
         </div>
-      </div>
+        }
+      />
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
@@ -5208,20 +5235,11 @@ function SavedPage({
     onSave(place.id);
   };
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-sky-200/60 blur-2xl" />
-        <div className="relative flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-sky-600">{c.navSaved}</p>
-            <h1 className="mt-1 text-2xl font-bold">{c.savedList}</h1>
-            <p className="mt-1 text-sm text-slate-500">{c.savedListHint}</p>
-          </div>
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-500">
-            <Icon name="bookmark_heart" filled />
-          </span>
-        </div>
-      </section>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tl")}>
+      <div>
+        <PosterHeader label={`${c.navSaved} · SAVED`} meta={c.savedList} title="Saved." />
+        <p className="mt-3 text-sm font-light text-slate-600">{c.savedListHint}</p>
+      </div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
         {listTabs.map((tab) => (
           <button
@@ -6168,24 +6186,28 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <header className="flex items-center justify-between">
-        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
-          {c.myTrips}
-          {/* The journal never leaves the phone; the lock says so without a paragraph. */}
-          <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+      <PosterHeader
+        label={`${c.navTrips} · TRIPS`}
+        meta={
+          /* The journal never leaves the phone; the lock says so without a paragraph. */
+          <span className="flex items-center gap-1" title={c.privateNote} aria-label={c.privateNote}>
             <Icon name="lock" />
+            {c.myTrips}
           </span>
-        </h1>
-        <button
-          className="grid h-11 w-11 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
-          onClick={() => onAdd()}
-          aria-label={c.addTrip}
-          title={c.addTrip}
-        >
-          <Icon name="add" />
-        </button>
-      </header>
+        }
+        title="Trips."
+        action={
+          <button
+            className="mb-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            onClick={() => onAdd()}
+            aria-label={c.addTrip}
+            title={c.addTrip}
+          >
+            <Icon name="add" />
+          </button>
+        }
+      />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
       <YourTrips
         lang={lang}
@@ -6749,50 +6771,52 @@ function ProfilePage({
   }
 
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-sky-200/50 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-cyan-100/60 blur-3xl" />
-        <div className="relative">
-          <div className="flex items-center gap-4">
-            <button
-              className="relative grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-sky-400 to-cyan-300 text-2xl font-extrabold text-white shadow-blue transition duration-300 active:scale-95"
-              onClick={() => setEditing(true)}
-              aria-label={c.editProfile}
-            >
-              {avatar ? <img alt="" className="h-full w-full object-cover" src={avatar} /> : initials}
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold">{profileName.trim() || c.unnamedStudent}</h1>
-              <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-slate-500">
-                <span className="text-sky-500"><Icon name="location_on" /></span>
-                {homeCityLabel(profileCity, lang)}
-              </p>
-              {visitedCountries.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1" aria-label={c.countriesVisited.replace("{n}", String(visitedCountries.length))}>
-                  {visitedCountries.slice(0, 14).map((code) => (
-                    <span key={code} title={countryName(code, lang)}>
-                      <Flag code={code} className="h-3 w-[18px]" />
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+      <header>
+        <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2 text-[11px] font-semibold">
+          <span>{c.navProfile} · PROFILE</span>
+          <button className="flex items-center gap-1" onClick={() => setEditing(true)} aria-label={c.editProfile}>
+            <Icon name="settings" />
+          </button>
+        </div>
+        <div className="mt-5 flex items-center gap-3">
+          <button
+            className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-xl font-black text-white transition duration-300 active:scale-95"
+            onClick={() => setEditing(true)}
+            aria-label={c.editProfile}
+          >
+            {avatar ? <img alt="" className="h-full w-full object-cover" src={avatar} /> : initials}
+          </button>
+          <span className="flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
+            <Icon name="location_on" />
+            {homeCityLabel(profileCity, lang)}
+          </span>
+        </div>
+        <h1 className="mt-4 break-words text-[3.4rem] font-black leading-[0.86] tracking-[-0.06em]">
+          {(profileName.trim() || c.unnamedStudent) + "."}
+        </h1>
+        {visitedCountries.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1" aria-label={c.countriesVisited.replace("{n}", String(visitedCountries.length))}>
+            {visitedCountries.slice(0, 14).map((code) => (
+              <span key={code} title={countryName(code, lang)}>
+                <Flag code={code} className="h-3 w-[18px]" />
+              </span>
+            ))}
           </div>
-          <div className="mt-5 grid grid-cols-3 divide-x divide-slate-100 rounded-[1.25rem] bg-sky-50/70 py-3 text-center">
-            {[
+        )}
+        <div className="mt-4 grid grid-cols-3 border-t-[1.5px] border-slate-900">
+          {[
               { value: visitedCountries.length, label: c.statCountries, onOpen: onOpenCountries },
               { value: savedPlaces.length, label: c.saved, onOpen: onOpenSaved },
               { value: reviewCount, label: c.reviews, onOpen: onOpenReviews },
             ].map((stat) => (
-              <button key={stat.label} className="transition active:scale-95" onClick={stat.onOpen}>
-                <span className="block text-xl font-extrabold text-slate-800">{stat.value}</span>
-                <span className="block text-[11px] font-bold text-slate-400">{stat.label}</span>
+              <button key={stat.label} className="border-slate-900/15 py-2 pl-3 text-left transition first:pl-0 active:scale-95 [&:not(:last-child)]:border-r" onClick={stat.onOpen}>
+                <span className="block text-[2rem] font-black leading-none tracking-[-0.04em] text-slate-900">{stat.value}</span>
+                <span className="mt-1 block text-[11px] font-medium text-slate-500">{stat.label}</span>
               </button>
-            ))}
-          </div>
+          ))}
         </div>
-      </section>
+      </header>
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{c.badgeWall}</h2>
