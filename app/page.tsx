@@ -2715,6 +2715,14 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 }
 
 // Poster-style page header: a big English title with an optional action beside it.
+// Feed scrolls long, so after the top shape the home grain repeats down the page.
+const feedBackdrop: React.CSSProperties = {
+  backgroundImage: "url(/style/bg-feed.webp), url(/style/home-flow.webp), url(/style/bg-saved.webp)",
+  backgroundSize: "100% auto, 100% auto, 100% auto",
+  backgroundPosition: "center top, center 30rem, center 70rem",
+  backgroundRepeat: "no-repeat, repeat-y, repeat-y",
+};
+
 function PosterHeader({ title, action, light = false }: { title: string; action?: React.ReactNode; light?: boolean }) {
   return (
     <header className={`flex items-end justify-between gap-3 pt-2 ${light ? "text-white" : "text-slate-900"}`}>
@@ -3485,7 +3493,7 @@ function FeedPage({
     .filter((place): place is Place => Boolean(place))
     .slice(0, Math.max(0, minimumFeedPosts - feed.length));
   return (
-    <div className="space-y-4 px-5 pt-5" style={pageBackdrop("bg-feed")}>
+    <div className="-mb-32 min-h-screen space-y-4 px-5 pb-32 pt-5" style={feedBackdrop}>
       <PosterHeader
         title="Latest."
         action={
@@ -3580,7 +3588,7 @@ function YourTrips({
 
   if (picking || visitedCountries.length === 0) {
     return (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+      <section>
         <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
           {c.tripsPromptTitle}
         </h2>
@@ -3970,7 +3978,7 @@ function WishList({
 
   if (picking || wishCountries.length === 0) {
     return (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+      <section>
         <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
           {c.wishPromptTitle}
         </h2>
@@ -4135,6 +4143,31 @@ const localGreetings: Record<string, string> = {
   LV: "Sveiki", LT: "Labas", LU: "Moien", LI: "Hoi", MC: "Bonjour", SM: "Ciao", VA: "Salve", IE: "Dia duit", TR: "Merhaba",
 };
 
+// A soft glow in the country's header colour, so the page under the hello carries the same tint
+// instead of the default blue. The grain shape is reused from the home art as a mask.
+function CountryGlow({ code }: { code: string }) {
+  const { base } = flagColors[code] ?? defaultFlag;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[15.5rem] -z-[1] h-[1400px]" aria-hidden="true">
+      <div className="absolute inset-x-0 top-0 h-56" style={{ background: `linear-gradient(to bottom, ${base}40, transparent)` }} />
+      <div
+        className="absolute inset-0 opacity-60"
+        style={{
+          background: base,
+          WebkitMaskImage: "url(/style/home-flow.webp)",
+          maskImage: "url(/style/home-flow.webp)",
+          WebkitMaskSize: "100% auto",
+          maskSize: "100% auto",
+          WebkitMaskRepeat: "no-repeat",
+          maskRepeat: "no-repeat",
+          WebkitMaskPosition: "center -6rem",
+          maskPosition: "center -6rem",
+        }}
+      />
+    </div>
+  );
+}
+
 // The country hero: a hello in the local language, stacked in the flag's colours.
 // Shared by the country page (from Home) and the country sheet (from Trips).
 function GreetingHero({ lang, code, top, subtitle }: { lang: Lang; code: string; top: React.ReactNode; subtitle?: React.ReactNode }) {
@@ -4221,7 +4254,8 @@ function CountryPage({
   const name = countryName(code, lang);
   const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
-    <div className="pb-6">
+    <div className="relative isolate pb-6">
+      <CountryGlow code={code} />
       <GreetingHero
         lang={lang}
         code={code}
@@ -4413,6 +4447,8 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
 const collections = [
   {
     id: "ugly",
+    word: "Weird.",
+    cover: "cz-dancing-house",
     icon: "psychology_alt",
     color: "#f59e0b",
     title: { zh: "怪东西合集", en: "Weird & wonderful" },
@@ -4421,6 +4457,8 @@ const collections = [
   },
   {
     id: "adult",
+    word: "After dark.",
+    cover: "fr-moulin-rouge",
     icon: "local_bar",
     color: "#e11d48",
     title: { zh: "成人合集", en: "Grown-ups only" },
@@ -4432,6 +4470,8 @@ const collections = [
   },
   {
     id: "spooky",
+    word: "Spooky.",
+    cover: "fr-paris-catacombs",
     icon: "skull",
     color: "#7c3aed",
     title: { zh: "阴森合集", en: "Spooky Europe" },
@@ -4440,6 +4480,8 @@ const collections = [
   },
   {
     id: "arts",
+    word: "Bookish.",
+    cover: "it-libreria-acqua-alta",
     icon: "menu_book",
     color: "#db2777",
     title: { zh: "文艺合集", en: "Bookish Europe" },
@@ -4451,6 +4493,8 @@ const collections = [
   },
   {
     id: "sports",
+    word: "Sporty.",
+    cover: "es-camp-nou",
     icon: "sports_soccer",
     color: "#16a34a",
     title: { zh: "体育合集", en: "Sports grounds" },
@@ -4511,6 +4555,8 @@ function Collections({
     color: "#0d9488",
     title: { zh: name, en: name },
     hint: { zh: "同学自己建的合集", en: "A collection made by students" },
+    word: name,
+    cover: "",
     places: places.filter((place) => place.collection === name),
   }));
   const lists = [...builtIn, ...madeByStudents];
@@ -4520,22 +4566,22 @@ function Collections({
       <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
         {c.collectionsTitle}
       </h2>
-      <div className="grid grid-cols-2 gap-3">
-        {lists.map((item) => (
-          <button
-            key={item.id}
-            className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/90 py-2.5 pl-2.5 pr-3 text-left shadow-soft transition active:scale-95"
-            onClick={() => setOpenId(item.id)}
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${item.color}1f`, color: item.color }}>
-              <Icon name={item.icon} filled />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
-              <span className="block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
-            </span>
-          </button>
-        ))}
+      {/* Poster carousel: each collection's cover photo feathers into the page, a big word below. */}
+      <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 no-scrollbar">
+        {lists.map((item) => {
+          const cover = (item.cover && placeById.get(item.cover)) || item.places[0];
+          return (
+            <button key={item.id} className="w-[62%] max-w-[240px] shrink-0 snap-start text-left transition active:scale-[0.98]" onClick={() => setOpenId(item.id)}>
+              <span className="block h-[230px] bg-slate-300" style={softPhotoFeather}>
+                {cover && <PlaceImage place={localizePlace(cover, lang)} className="h-full w-full object-cover" />}
+              </span>
+              <span className="relative -mt-9 block truncate px-1 text-[2.3rem] font-black leading-none tracking-[-0.05em] text-slate-900">{item.word}</span>
+              <span className="mt-1 block truncate px-1 text-xs font-semibold text-slate-500">
+                {item.title[lang]} · {c.collectionCount.replace("{n}", String(item.places.length))}
+              </span>
+            </button>
+          );
+        })}
       </div>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
@@ -6018,7 +6064,8 @@ function CountrySheet({
   const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md pb-12" style={pageBackdrop("bg-trips")}>
+      <div className="sheet-up relative isolate mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
+        <CountryGlow code={code} />
         <GreetingHero
           lang={lang}
           code={code}
@@ -7775,7 +7822,7 @@ function CountryChips({
       <button
         key={item.code}
         title={item[lang]}
-        className={`truncate rounded-full px-2 py-2.5 text-center text-xs font-bold transition duration-300 active:scale-95 ${active ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
+        className={`truncate rounded-full px-2 py-2.5 text-center text-xs font-bold transition duration-300 active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
         onClick={() => onChange(single ? [item.code] : active ? selected.filter((code) => code !== item.code) : [...selected, item.code])}
         aria-pressed={active}
       >
@@ -7787,7 +7834,7 @@ function CountryChips({
     <div className="space-y-2">
       <div className="grid grid-cols-3 gap-2">{popular.map(chip)}</div>
       <button
-        className="flex w-full items-center justify-center gap-1 rounded-full border border-dashed border-sky-200 py-2 text-xs font-bold text-sky-600 transition active:scale-[0.98]"
+        className="flex w-full items-center justify-center gap-1 py-2 text-xs font-bold text-sky-600 transition active:scale-[0.98]"
         onClick={() => setShowAll((open) => !open)}
         aria-expanded={showAll}
       >
