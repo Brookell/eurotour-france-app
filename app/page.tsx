@@ -7691,12 +7691,14 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
   const c = copy[lang];
   const navPage = page;
   // Icons only (the names stay as accessible labels), from the rounded icon set.
-  const items: { page: Page; icon: string; label: string }[] = [
-    { page: "home", icon: "explore", label: c.navHome },
-    { page: "trips", icon: "luggage", label: c.navTrips },
-    { page: "feed", icon: "chat_bubble", label: c.navFeed },
-    { page: "saved", icon: "favorite", label: c.navSaved },
-    { page: "profile", icon: "person", label: c.navProfile },
+  // Some glyphs fill more of their box than others (the speech bubble is nearly a full square),
+  // so each gets its own size to look the same weight.
+  const items: { page: Page; icon: string; label: string; size: number }[] = [
+    { page: "home", icon: "explore", label: c.navHome, size: 26 },
+    { page: "trips", icon: "luggage", label: c.navTrips, size: 26 },
+    { page: "feed", icon: "chat_bubble", label: c.navFeed, size: 22 },
+    { page: "saved", icon: "favorite", label: c.navSaved, size: 25 },
+    { page: "profile", icon: "person", label: c.navProfile, size: 27 },
   ];
 
   const activeIndex = items.findIndex((item) => item.page === navPage);
@@ -7725,7 +7727,7 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
               <span className="relative leading-none">
                 <span
                   className="material-symbols-rounded transition-[font-variation-settings] duration-300"
-                  style={{ fontSize: 26, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' ${active ? 500 : 400}, 'opsz' 24` }}
+                  style={{ fontSize: item.size, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' ${active ? 500 : 400}, 'opsz' 24` }}
                   aria-hidden="true"
                 >
                   {item.icon}
