@@ -602,7 +602,6 @@ const copy = {
     noResultsHint: "Try another keyword, city, or category.",
     reviewOne: "review",
     reviewMany: "reviews",
-    noReviewsYet: "No reviews yet",
     publicNotice: "Everyone using the app can see what you post. Please don't include personal details.",
     beFirstReview: "Been here? Be the first to leave a tip.",
     loadingReviews: "Loading reviews...",
@@ -634,7 +633,6 @@ const copy = {
     avatarFailed: "Couldn't use that image. Try another one.",
     schoolOptional: "Exchange school (optional)",
     savedList: "Saved places",
-    savedListHint: "Places you want to go and places you've been",
     emptyVisited: "Nothing checked in yet",
     exportAll: "Export to Google Maps",
     exportCountry: "Export this country",
@@ -680,14 +678,11 @@ const copy = {
     reportPlace: "Report this place",
     reportTitle: "Report this",
     reportReasons: { wrong: "Wrong info", spam: "Spam or ads", offensive: "Offensive", other: "Something else" },
-    reportNotePlaceholder: "Anything else we should know? (optional)",
     reportSend: "Send",
     reportSending: "Sending…",
     reportThanks: "Got it, thank you. We'll take a look.",
     reportFailed: "Couldn't send that. Please try again in a bit.",
     feedbackTitle: "Send feedback",
-    feedbackHint: "Something confusing, a feature you want, a bug you found: tell us anything.",
-    feedbackPlaceholder: "Your thoughts…",
     feedbackThanks: "Thanks! Every message gets read.",
     privacyTitle: "Privacy",
     privacyIntro: "Your journal and saved places stay on your phone.",
@@ -777,7 +772,6 @@ const copy = {
     goReview: "Review ›",
     changePhoto: "Change",
     addPhoto: "Add a photo",
-    addPhotoHint: "One you took yourself works best",
     photoProcessing: "Getting the photo ready…",
     removePhoto: "Remove photo",
     cropTitle: "Crop photo",
@@ -809,7 +803,6 @@ const copy = {
     countryHighlights: "Don't miss",
     countryStudentSays: "What students say",
     countryBeFirst: "Be the first to share a spot in {country}",
-    countryBeFirstHint: "One place and one tip. Takes about thirty seconds.",
     countryMore: "More by type",
     countryPlacesCount: "{n} places",
     medalsEarned: "Earned",
@@ -911,7 +904,6 @@ const copy = {
     sheetTrips: "{n} trips",
     sheetCheckIns: "{n} check-ins",
     firstTripHere: "Log your first trip in {country}",
-    firstTripHereHint: "Cities, places and how it felt. Only you can see it.",
     seeAllPlaces: "All {n}",
     europeMap: "My Europe map",
     europeMapHint: "Tap a country to light it up once you've been there.",
@@ -932,7 +924,6 @@ const copy = {
     remove: "Remove",
     add: "Add",
     tripThoughts: "My review",
-    tripThoughtsPlaceholder: "How was it? What was worth it, what wasn't, and what would you tell a friend?",
     tripRating: "Rate this trip",
     tripRatingHint: "Optional · tap again to clear",
     saveTrip: "Save trip",
@@ -1000,7 +991,6 @@ const copy = {
     placeNameZhPlaceholder: "e.g. 莱特纳公园啤酒花园",
     category: "Category",
     yourTip: "Your review",
-    tipPlaceholder: "How was it? Is it worth going, and is there anything others should know before they go?",
     nickname: "Your nickname",
     publishSpot: "Publish place",
     publishing: "Publishing...",
@@ -1082,7 +1072,6 @@ const copy = {
     noResultsHint: "可以换一个关键词、城市或分类试试。",
     reviewOne: "条点评",
     reviewMany: "条点评",
-    noReviewsYet: "暂无点评",
     publicNotice: "你发布的内容所有用户都能看到，请不要填写个人信息。",
     beFirstReview: "去过这里？来写第一条点评吧。",
     loadingReviews: "正在加载点评...",
@@ -1114,7 +1103,6 @@ const copy = {
     avatarFailed: "这张图片用不了，换一张试试。",
     schoolOptional: "交换学校（选填）",
     savedList: "收藏清单",
-    savedListHint: "想去的地方，和已经去过的地方",
     emptyVisited: "还没有打卡记录",
     exportAll: "导出到 Google 地图",
     exportCountry: "导出这个国家",
@@ -1160,14 +1148,11 @@ const copy = {
     reportPlace: "举报这个地点",
     reportTitle: "举报这条内容",
     reportReasons: { wrong: "信息不对", spam: "广告或刷屏", offensive: "冒犯或不当", other: "其他" },
-    reportNotePlaceholder: "可以补充说明（选填）",
     reportSend: "提交",
     reportSending: "提交中…",
     reportThanks: "收到了，谢谢！我们会尽快处理。",
     reportFailed: "没发出去，稍后再试一下。",
     feedbackTitle: "意见反馈",
-    feedbackHint: "哪里不好用、想要什么功能、发现了 bug，都可以告诉我们。",
-    feedbackPlaceholder: "写下你的想法……",
     feedbackThanks: "谢谢！每条反馈我们都会看。",
     privacyTitle: "隐私说明",
     privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
@@ -1257,7 +1242,6 @@ const copy = {
     goReview: "去评论 ›",
     changePhoto: "更换",
     addPhoto: "添加照片",
-    addPhotoHint: "最好是你自己拍的",
     photoProcessing: "正在处理照片…",
     removePhoto: "删除照片",
     cropTitle: "裁剪照片",
@@ -1289,7 +1273,6 @@ const copy = {
     countryHighlights: "不能错过",
     countryStudentSays: "同学们怎么说",
     countryBeFirst: "第一个分享{country}的地点",
-    countryBeFirstHint: "一个地点加一句攻略，三十秒就好。",
     countryMore: "按类型看更多",
     countryPlacesCount: "{n} 个地点",
     medalsEarned: "已获得",
@@ -1391,7 +1374,6 @@ const copy = {
     sheetTrips: "{n} 段日记",
     sheetCheckIns: "{n} 次打卡",
     firstTripHere: "记录在{country}的第一段旅途",
-    firstTripHereHint: "去了哪些城市、哪些地方、感觉怎么样。只有你自己看得到。",
     seeAllPlaces: "全部 {n} 个",
     europeMap: "我的欧洲地图",
     europeMapHint: "点一下去过的国家，把它点亮。",
@@ -1412,7 +1394,6 @@ const copy = {
     remove: "移除",
     add: "添加",
     tripThoughts: "我的评价",
-    tripThoughtsPlaceholder: "玩得怎么样？哪些值得、哪些不值，会怎么推荐给朋友？",
     tripRating: "这趟旅程打几分",
     tripRatingHint: "选填 · 再点一次可取消",
     saveTrip: "保存旅途",
@@ -1480,7 +1461,6 @@ const copy = {
     placeNameZhPlaceholder: "例如：莱特纳公园啤酒花园",
     category: "分类",
     yourTip: "你的评价",
-    tipPlaceholder: "说说你的真实感受：值不值得去？有什么想提醒大家的？",
     nickname: "你的昵称",
     publishSpot: "发布地点",
     publishing: "发布中...",
@@ -1711,7 +1691,7 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
     setAdding(false);
   };
   return (
-    <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+    <div className="glass-card divide-y divide-white/60 overflow-hidden rounded-2xl">
       {groups.map((group) => {
         const open = openCountry === group.code;
         const picked = currentCountry === group.code;
@@ -1719,7 +1699,7 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
           <div key={group.code}>
             <button
               type="button"
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-sky-50/70" : ""}`}
+              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-white/40" : ""}`}
               onClick={() => {
                 setOpenCountry(open ? null : group.code);
                 setAdding(false);
@@ -1736,51 +1716,53 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
                 <Icon name="expand_more" />
               </span>
             </button>
-            {open && (
-              <div className="page-fade flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
-                {group.names.map((cityName) => (
-                  <button
-                    key={cityName}
-                    type="button"
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
-                    onClick={() => onChange(cityName)}
-                    aria-pressed={value === cityName}
-                  >
-                    {localizeCity(cityName, lang)}
-                  </button>
-                ))}
-                {adding ? (
-                  <form
-                    className="flex w-full items-center gap-1.5"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      addCity(group.code);
-                    }}
-                  >
-                    <input
-                      ref={focusOnMount}
-                      className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
-                      maxLength={40}
-                      placeholder={c.addCityPlaceholder}
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                    />
-                    <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
-                      {c.addCityConfirm}
+            <div className="expand" data-open={open}>
+              <div>
+                <div className="flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
+                  {group.names.map((cityName) => (
+                    <button
+                      key={cityName}
+                      type="button"
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                      onClick={() => onChange(cityName)}
+                      aria-pressed={value === cityName}
+                    >
+                      {localizeCity(cityName, lang)}
                     </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
-                    onClick={() => setAdding(true)}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
-                    {c.addCity}
-                  </button>
-                )}
+                  ))}
+                  {adding && open ? (
+                    <form
+                      className="flex w-full items-center gap-1.5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addCity(group.code);
+                      }}
+                    >
+                      <input
+                        ref={focusOnMount}
+                        className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
+                        maxLength={40}
+                        placeholder={c.addCityPlaceholder}
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                      />
+                      <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
+                        {c.addCityConfirm}
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
+                      onClick={() => setAdding(true)}
+                    >
+                      <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
+                      {c.addCity}
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         );
       })}
@@ -1812,7 +1794,8 @@ function timeAgo(value: string, lang: Lang) {
 
 function reviewSummary(stats: ReviewStats | undefined, lang: Lang) {
   const count = stats?.count ?? 0;
-  if (count === 0) return copy[lang].noReviewsYet;
+  // No reviews yet: say nothing rather than "no reviews".
+  if (count === 0) return "";
   const reviews = `${count} ${count === 1 ? copy[lang].reviewOne : copy[lang].reviewMany}`;
   return stats?.rating ? `★ ${stats.rating.toFixed(1)} · ${reviews}` : reviews;
 }
@@ -1856,7 +1839,7 @@ function googleMapsSearchUrl(place: Place) {
 
 const storageKey = "eurotour:v1";
 const mainBackground =
-  "min-h-screen bg-[radial-gradient(circle_at_top_left,#d6ecff,transparent_32%),linear-gradient(180deg,#eef8ff_0%,#f8fbff_48%,#eaf4ff_100%)] text-slate-900";
+  "min-h-screen bg-[#ecebe8] text-slate-900";
 
 const defaultState: StoredState = {
   onboarded: false,
@@ -2143,6 +2126,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [sharedPlaces, setSharedPlaces] = useState<Place[]>([]);
   const [reviewStats, setReviewStats] = useState<Record<string, ReviewStats>>({});
   const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
+  // Warm up the animation library so scroll reveals are ready before their lists paint.
+  useEffect(() => {
+    loadGsap();
+  }, []);
   const [reloadKey, setReloadKey] = useState(0);
   // The collection sheet open on the home page, so "back" from a place returns to it.
   const [openCollection, setOpenCollection] = useState<string | null>(null);
@@ -2512,7 +2499,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setLang={setLang}
               exchangeCity={exchangeCity}
               setExchangeCity={setExchangeCity}
-              profileName={profileName}
               onBrowseCountry={(code) => {
                 setCountryPage(code as CountryCode);
                 navigateTo("country");
@@ -2609,9 +2595,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               lang={lang}
               place={selected}
               saved={wanted.includes(selected.id)}
-              visited={visited.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
-              onToggleVisited={() => toggleVisited(selected.id)}
               isOwner={selected.source === "private" || Boolean(editKeys[selected.id])}
               onEdit={() => openEdit(selected)}
               onDelete={() => deleteOwnPlace(selected)}
@@ -2714,6 +2698,32 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     </main>
   );
 }
+
+// Poster-style page header: a big English title with an optional action beside it.
+// Feed scrolls long, so after the top shape the home grain repeats down the page.
+const feedBackdrop: React.CSSProperties = {
+  backgroundImage: "url(/style/bg-feed.webp), url(/style/home-flow.webp), url(/style/bg-saved.webp)",
+  backgroundSize: "100% auto, 100% auto, 100% auto",
+  backgroundPosition: "center top, center 30rem, center 70rem",
+  backgroundRepeat: "no-repeat, repeat-y, repeat-y",
+};
+
+function PosterHeader({ title, action, light = false }: { title: string; action?: React.ReactNode; light?: boolean }) {
+  return (
+    <header className={`flex items-end justify-between gap-3 pt-2 ${light ? "text-white" : "text-slate-900"}`}>
+      <h1 className="min-w-0 text-[3.6rem] font-black leading-[0.84] tracking-[-0.06em]">{title}</h1>
+      {action}
+    </header>
+  );
+}
+
+// Soft grain cloud behind a page, from public/style.
+const pageBackdrop = (image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile") => ({
+  backgroundImage: `url(/style/${image}.webp)`,
+  backgroundSize: "100% auto",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "center top",
+});
 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
@@ -2871,9 +2881,7 @@ function WelcomeScreen({
     <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
       <header className="welcome-rise flex items-center justify-between">
         <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500 text-white">
-            <Icon name="flight" />
-          </span>
+          <img src="/apple-touch-icon.png" alt="" className="h-7 w-7 rounded-full" />
           EuroTour
         </span>
         <LanguageToggle lang={lang} setLang={setLang} />
@@ -2882,9 +2890,9 @@ function WelcomeScreen({
       {/* Postcards from three trips, with a plane flying the route above them. */}
       <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
         <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
-          <path className="welcome-route" d={welcomeRoute} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
-          <circle cx="12" cy="100" r="5" fill="#0ea5e9" />
-          <circle cx="308" cy="22" r="5" fill="#0ea5e9" />
+          <path className="welcome-route" d={welcomeRoute} stroke="#5f74ff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
+          <circle cx="12" cy="100" r="5" fill="#2340ff" />
+          <circle cx="308" cy="22" r="5" fill="#2340ff" />
         </svg>
         <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
           <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
@@ -3006,9 +3014,7 @@ function OnboardingPage({
   return (
     <div className="min-h-screen px-5 pb-8 pt-5">
       <header className="flex items-center justify-between">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-white/90 text-sky-500 shadow-soft">
-          <Icon name="travel_explore" />
-        </span>
+        <img src="/apple-touch-icon.png" alt="EuroTour" className="h-11 w-11 rounded-xl shadow-soft" />
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
       <section className="mt-8 rounded-[2.2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
@@ -3150,12 +3156,15 @@ function UpdatesButton({ lang }: { lang: Lang }) {
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full bg-white/80 text-slate-600 shadow-soft transition active:scale-90"
+        className="glass-btn relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
         onClick={openSheet}
         aria-label={c.updatesTitle}
         title={c.updatesTitle}
       >
-        <Icon name="campaign" filled={hasNew} />
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" fill={hasNew ? "currentColor" : "none"} fillOpacity={hasNew ? 0.15 : 0} />
+          <path d="M10 20.5a2 2 0 0 0 4 0" />
+        </svg>
         {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
       </button>
       {open && (
@@ -3210,7 +3219,7 @@ function NoticesButton({
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90"
+        className="relative grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90"
         onClick={() => {
           setUnreadAtOpen(seenUpTo);
           setOpen(true);
@@ -3277,7 +3286,6 @@ function DiscoveryPage({
   setLang,
   exchangeCity,
   setExchangeCity,
-  profileName,
   onBrowseCountry,
   allPlaces,
   onOpenSearch,
@@ -3295,7 +3303,6 @@ function DiscoveryPage({
   setLang: (lang: Lang) => void;
   exchangeCity: string;
   setExchangeCity: (city: string) => void;
-  profileName: string;
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
   onOpenSearch: () => void;
@@ -3342,50 +3349,57 @@ function DiscoveryPage({
   };
 
   return (
-    <div className="space-y-5 px-5 pt-4">
-      <header className="flex items-start justify-between">
-        <div className="relative">
-          <button
-            className="flex items-center gap-0.5 rounded-full bg-white/80 py-1 pl-2 pr-2.5 text-xs font-bold text-slate-500 shadow-soft"
-            onClick={() => setCityPickerOpen((open) => !open)}
-            aria-label={c.exchangeCity}
-            aria-expanded={cityPickerOpen}
-          >
-            <span className="text-sky-500"><Icon name="location_on" /></span>
-            {homeCityLabel(exchangeCity, lang)}
-            <Icon name="expand_more" />
-          </button>
-          <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight">
-            {profileName.trim() ? c.greeting.replace("{name}", profileName.trim()) : c.greetingNoName}
-          </h1>
-          <p className="mt-0.5 text-sm font-semibold text-slate-500">{c.heroQuestion}</p>
-          {cityPickerOpen && (
-            <div className="picker-popover absolute left-0 top-9 z-30 w-72 rounded-[1.75rem] border border-white/80 bg-white/95 p-3 shadow-nav backdrop-blur-2xl">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
-                  <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
+    <div
+      className="space-y-5 bg-no-repeat px-5 pt-4"
+      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 3.5rem, center 36rem", backgroundRepeat: "no-repeat, no-repeat" }}
+    >
+      <header>
+        <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
+          <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <button
+                className="glass-btn flex h-9 items-center gap-0.5 rounded-full pl-2 pr-2.5 text-xs font-bold text-slate-900 transition active:scale-95"
+                onClick={() => setCityPickerOpen((open) => !open)}
+                aria-label={c.exchangeCity}
+                aria-expanded={cityPickerOpen}
+              >
+                <Icon name="location_on" />
+                {homeCityLabel(exchangeCity, lang)}
+                <Icon name="expand_more" />
+              </button>
+              {cityPickerOpen && (
+                <div className="picker-popover absolute right-0 top-9 z-30 w-72 origin-top-right glass-card rounded-[1.75rem] !bg-white/75 p-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
+                      <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
+                    </div>
+                    <button
+                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
+                      disabled={isLocating}
+                      onClick={useCurrentLocation}
+                    >
+                      <Icon name="my_location" />
+                      {isLocating ? c.locating : c.useLocation}
+                    </button>
+                    {locationError && <p className="col-span-2 px-2 text-center text-xs font-bold text-rose-500">{c.locationUnavailable}</p>}
+                  </div>
                 </div>
-                <button
-                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
-                  disabled={isLocating}
-                  onClick={useCurrentLocation}
-                >
-                  <Icon name="my_location" />
-                  {isLocating ? c.locating : c.useLocation}
-                </button>
-                {locationError && <p className="col-span-2 px-2 text-center text-xs font-bold text-rose-500">{c.locationUnavailable}</p>}
-              </div>
+              )}
             </div>
-          )}
+            <UpdatesButton lang={lang} />
+            <LanguageToggle lang={lang} setLang={setLang} />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <UpdatesButton lang={lang} />
-          <LanguageToggle lang={lang} setLang={setLang} />
-        </div>
+        <h1 className="mt-6 text-[4.25rem] font-black leading-[0.84] tracking-[-0.06em]">
+          Where
+          <br />
+          next.
+        </h1>
       </header>
 
       <button
-        className="-mt-2 flex w-full items-center gap-2 rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm text-slate-400 shadow-soft transition active:scale-[0.99]"
+        className="glass-btn flex w-full items-center gap-2 rounded-full px-4 py-2.5 text-left text-sm text-slate-500 transition active:scale-[0.99]"
         onClick={onOpenSearch}
       >
         <span className="text-sky-500"><Icon name="search" /></span>
@@ -3466,14 +3480,17 @@ function FeedPage({
     .map((id) => allPlaces.find((place) => place.id === id))
     .filter((place): place is Place => Boolean(place))
     .slice(0, Math.max(0, minimumFeedPosts - feed.length));
+  // Posts fade in and rise in staggered batches as they scroll into view.
+  const feedListRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
-    <div className="space-y-4 px-5 pt-5">
-      <div className="flex items-center justify-between">
-        <h1 className="min-w-0 text-[1.6rem] font-extrabold leading-tight">{c.latestShared}</h1>
-        {/* Refresh, notifications, share: icons only. */}
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="-mb-32 min-h-screen space-y-4 px-5 pb-32 pt-5" style={feedBackdrop}>
+      <PosterHeader
+        title="Latest."
+        action={
+        <div className="flex shrink-0 items-center gap-2 pb-1">
           <button
-            className="grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90 disabled:opacity-60"
+            className="grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90 disabled:opacity-60"
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={c.refresh}
@@ -3485,7 +3502,7 @@ function FeedPage({
           </button>
           <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
           <button
-            className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
             onClick={() => onShare()}
             aria-label={c.shareShort}
             title={c.shareShort}
@@ -3493,7 +3510,8 @@ function FeedPage({
             <Icon name="add" />
           </button>
         </div>
-      </div>
+        }
+      />
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
@@ -3504,7 +3522,7 @@ function FeedPage({
           </button>
         </section>
       ) : (
-        <div className="space-y-3">
+        <div ref={feedListRef} className="space-y-3">
           {feed.map((item) =>
             item.kind === "review" ? (
               <ReviewPost key={item.key} lang={lang} review={item.review} place={item.place} onOpen={() => onOpenPlace(item.place)} />
@@ -3561,9 +3579,9 @@ function YourTrips({
 
   if (picking || visitedCountries.length === 0) {
     return (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.tripsPromptTitle} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+      <section>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.tripsPromptTitle}
         </h2>
         <p className="mt-1 text-sm leading-6 text-slate-500">{c.tripsPromptHint}</p>
         {picking ? (
@@ -3587,8 +3605,8 @@ function YourTrips({
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.yourTrips} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.yourTrips}
         </h2>
         <button className="flex items-center gap-1 text-sm font-semibold text-sky-600" onClick={() => setPicking(true)}>
           <Icon name="edit" /> {c.editCountries}
@@ -3951,9 +3969,9 @@ function WishList({
 
   if (picking || wishCountries.length === 0) {
     return (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.wishPromptTitle} <span className="text-sky-500"><Icon name="explore" /></span>
+      <section>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.wishPromptTitle}
         </h2>
         <p className="mt-1 text-sm leading-6 text-slate-500">{c.wishPromptHint}</p>
         {picking ? (
@@ -3976,16 +3994,14 @@ function WishList({
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.wishTitle} <span className="text-sky-500"><Icon name="explore" /></span>
-      </h2>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.wishTitle}</h2>
       <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 no-scrollbar">
         {["all", ...countries.filter((item) => wishCountries.includes(item.code)).map((item) => item.code)].map((code) => {
           const active = tabCountry === code;
           return (
             <button
               key={code}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white" : "bg-white/80 text-slate-600 shadow-soft"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
               onClick={() => setActiveCountry(code)}
               aria-pressed={active}
             >
@@ -3995,7 +4011,7 @@ function WishList({
           );
         })}
         <button
-          className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-white/80 text-sky-600 shadow-soft transition active:scale-95"
+          className="glass-btn grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-95"
           onClick={() => setPicking(true)}
           aria-label={c.editCountries}
           title={c.editCountries}
@@ -4009,6 +4025,7 @@ function WishList({
         <div className="-mx-5 -mb-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
           {wishPlaces.slice(0, 10).map((place) => (
             <FeatureCard
+              soft
               key={place.id}
               lang={lang}
               place={place}
@@ -4024,6 +4041,13 @@ function WishList({
   );
 }
 
+const softPhotoFeather: React.CSSProperties = {
+  WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 98%)",
+  maskImage: "linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 98%)",
+  WebkitMaskComposite: "source-in",
+  maskComposite: "intersect",
+};
+
 // Magazine-style card: the photo fills the card and the text sits on a dark gradient.
 function FeatureCard({
   lang,
@@ -4032,6 +4056,7 @@ function FeatureCard({
   reviewLabel,
   onOpen,
   onSave,
+  soft = false,
 }: {
   lang: Lang;
   place: Place;
@@ -4039,8 +4064,37 @@ function FeatureCard({
   reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
+  soft?: boolean;
 }) {
   const displayPlace = localizePlace(place, lang);
+  if (soft) {
+    // Home picks: the photo feathers into the page and the text sits on the background, no card box.
+    return (
+      <article className="relative w-[62%] max-w-[250px] shrink-0 snap-start">
+        <button className="block w-full text-left" onClick={onOpen} aria-label={displayPlace.name}>
+          <span className="block h-[170px]" style={softPhotoFeather}>
+            <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
+          </span>
+          <span className="relative -mt-7 block px-1 text-slate-900">
+            <span className="block truncate text-[1.35rem] font-black leading-tight tracking-[-0.03em]">{displayPlace.name}</span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <Flag code={place.country} className="h-3 w-3" round />
+              <span className="truncate">
+                {[`${displayPlace.city} · ${countryName(place.country, lang)}`, placeCategory(place, lang), reviewLabel].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </span>
+        </button>
+        <button
+          className={`glass-btn absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full ${saved ? "text-rose-500" : "text-slate-700"}`}
+          onClick={onSave}
+          aria-label="Save"
+        >
+          <Icon name="favorite" filled={saved} />
+        </button>
+      </article>
+    );
+  }
   return (
     <article className="relative h-[176px] w-[62%] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-[1.5rem] bg-slate-200 shadow-soft">
       <button className="absolute inset-0 text-left" onClick={onOpen} aria-label={displayPlace.name}>
@@ -4080,6 +4134,76 @@ const localGreetings: Record<string, string> = {
   LV: "Sveiki", LT: "Labas", LU: "Moien", LI: "Hoi", MC: "Bonjour", SM: "Ciao", VA: "Salve", IE: "Dia duit", TR: "Merhaba",
 };
 
+// A soft glow in the country's header colour, so the page under the hello carries the same tint
+// instead of the default blue. The grain shape is reused from the home art as a mask.
+function CountryGlow({ code }: { code: string }) {
+  const { base } = flagColors[code] ?? defaultFlag;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[15.5rem] -z-[1] h-[1400px]" aria-hidden="true">
+      <div className="absolute inset-x-0 top-0 h-56" style={{ background: `linear-gradient(to bottom, ${base}40, transparent)` }} />
+      <div
+        className="absolute inset-0 opacity-60"
+        style={{
+          background: base,
+          WebkitMaskImage: "url(/style/home-flow.webp)",
+          maskImage: "url(/style/home-flow.webp)",
+          WebkitMaskSize: "100% auto",
+          maskSize: "100% auto",
+          WebkitMaskRepeat: "no-repeat",
+          maskRepeat: "no-repeat",
+          WebkitMaskPosition: "center -6rem",
+          maskPosition: "center -6rem",
+        }}
+      />
+    </div>
+  );
+}
+
+// The country hero: a hello in the local language, stacked in the flag's colours.
+// Shared by the country page (from Home) and the country sheet (from Trips).
+function GreetingHero({ lang, code, top, subtitle }: { lang: Lang; code: string; top: React.ReactNode; subtitle?: React.ReactNode }) {
+  const greeting = localGreetings[code] ?? "Hello";
+  // The greeting is drawn in the flag's other colours, stacked like retro poster lettering.
+  const base = (flagColors[code] ?? defaultFlag).base.toLowerCase();
+  const accents = [...new Set(flagPalette(code).map((part) => part.color.toLowerCase()))].filter((color) => color !== base && color !== "#ffffff");
+  const stack = (accents.length > 0 ? accents : ["rgba(15,23,42,0.35)"]).slice(0, 2);
+  const greetingShadow = stack.map((color, index) => `${(index + 1) * 4}px ${(index + 1) * 4}px 0 ${color}`).join(", ");
+  const greetingLines = greeting.split(" · ");
+  const longest = Math.max(...greetingLines.map((line) => line.length));
+  const greetingSize = longest <= 5 ? "3.75rem" : longest <= 8 ? "3.1rem" : "2.6rem";
+  return (
+    <header className="relative h-[15.5rem] overflow-hidden text-white" style={flagHeader(code)}>
+      {/* Faint outlined rows of the greeting, as a poster-like texture. */}
+      <div className="pointer-events-none absolute -inset-x-10 -top-6 -rotate-6 select-none space-y-1 opacity-90" aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((row) => (
+          <p key={row} className="greeting-outline whitespace-nowrap text-4xl" style={{ marginLeft: `${(row % 2) * -3}rem` }}>
+            {Array.from({ length: 4 }, () => greetingLines[0]).join("  ")}
+          </p>
+        ))}
+      </div>
+      <div className="absolute inset-x-5 top-5 flex items-center justify-between">{top}</div>
+      <p className="greeting-art absolute inset-x-5 top-[4.25rem] -rotate-3" style={{ fontSize: greetingSize, textShadow: greetingShadow }}>
+        {greetingLines.map((line, index) => (
+          <span key={line} className="block">
+            {line}
+            {index === greetingLines.length - 1 ? "!" : ""}
+          </span>
+        ))}
+      </p>
+      <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
+        <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold leading-none">{countryName(code, lang)}</h1>
+          {subtitle && <p className="mt-1 truncate text-xs font-semibold text-white/75">{subtitle}</p>}
+        </div>
+      </div>
+      <span className="absolute inset-x-0 bottom-0">
+        <FlagBand code={code} />
+      </span>
+    </header>
+  );
+}
+
 function CountryPage({
   lang,
   code,
@@ -4109,15 +4233,6 @@ function CountryPage({
   const [city, setCity] = useState("all");
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const inCountry = places.filter((place) => place.country === code);
-  const greeting = localGreetings[code] ?? "Hello";
-  // The greeting is drawn in the flag's other colours, stacked like retro poster lettering.
-  const base = (flagColors[code] ?? defaultFlag).base.toLowerCase();
-  const accents = [...new Set(flagPalette(code).map((part) => part.color.toLowerCase()))].filter((color) => color !== base && color !== "#ffffff");
-  const stack = (accents.length > 0 ? accents : ["rgba(15,23,42,0.35)"]).slice(0, 2);
-  const greetingShadow = stack.map((color, index) => `${(index + 1) * 4}px ${(index + 1) * 4}px 0 ${color}`).join(", ");
-  const greetingLines = greeting.split(" · ");
-  const longest = Math.max(...greetingLines.map((line) => line.length));
-  const greetingSize = longest <= 5 ? "3.75rem" : longest <= 8 ? "3.1rem" : "2.6rem";
   // Cities with the most places first; each chip filters the whole page.
   const cities = [...new Set(inCountry.map((place) => place.city))]
     .map((name) => ({ name, count: inCountry.filter((place) => place.city === name).length }))
@@ -4130,18 +4245,14 @@ function CountryPage({
   const name = countryName(code, lang);
   const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
-    <div className="pb-6">
-      <header className="relative h-[15.5rem] overflow-hidden text-white" style={flagHeader(code)}>
-        {/* Faint outlined rows of the greeting, as a poster-like texture. */}
-        <div className="pointer-events-none absolute -inset-x-10 -top-6 -rotate-6 select-none space-y-1 opacity-90" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <p key={row} className="greeting-outline whitespace-nowrap text-4xl" style={{ marginLeft: `${(row % 2) * -3}rem` }}>
-              {Array.from({ length: 4 }, () => greetingLines[0]).join("  ")}
-            </p>
-          ))}
-        </div>
-        <div className="absolute inset-x-5 top-5 flex items-center justify-between">
-          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onBack} aria-label={c.close}>
+    <div className="relative isolate pb-6">
+      <CountryGlow code={code} />
+      <GreetingHero
+        lang={lang}
+        code={code}
+        top={
+          <>
+          <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onBack} aria-label={c.close}>
             <Icon name="arrow_back_ios_new" />
           </button>
           <button
@@ -4151,28 +4262,10 @@ function CountryPage({
           >
             <Icon name="favorite" filled={wished} /> {wished ? c.countryWished : c.countryWish}
           </button>
-        </div>
-        <p className="greeting-art absolute inset-x-5 top-[4.25rem] -rotate-3" style={{ fontSize: greetingSize, textShadow: greetingShadow }}>
-          {greetingLines.map((line, index) => (
-            <span key={line} className="block">
-              {line}
-              {index === greetingLines.length - 1 ? "!" : ""}
-            </span>
-          ))}
-        </p>
-        <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
-          <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold leading-none">{name}</h1>
-            <p className="mt-1 truncate text-xs font-semibold text-white/75">
-              {otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}
-            </p>
-          </div>
-        </div>
-        <span className="absolute inset-x-0 bottom-0">
-          <FlagBand code={code} />
-        </span>
-      </header>
+          </>
+        }
+        subtitle={<>{otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}</>}
+      />
 
       {cities.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto px-5 pt-5 no-scrollbar">
@@ -4196,8 +4289,8 @@ function CountryPage({
       <div className="space-y-7 px-5 pt-5">
         {highlights.length > 0 && (
           <section>
-            <h2 className="flex items-center gap-1.5 text-lg font-bold">
-              {c.countryHighlights} <span className="text-amber-400"><Icon name="star" filled /></span>
+            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+              {c.countryHighlights}
             </h2>
             <div className="-mx-5 -mb-4 mt-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
               {highlights.map((place) => (
@@ -4216,8 +4309,8 @@ function CountryPage({
         )}
 
         <section>
-          <h2 className="flex items-center gap-1.5 text-lg font-bold">
-            {c.countryStudentSays} <span className="text-sky-500"><Icon name="forum" /></span>
+          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+            {c.countryStudentSays}
           </h2>
           {studentShares.length > 0 ? (
             <div className="mt-3 space-y-3">
@@ -4243,7 +4336,6 @@ function CountryPage({
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-bold text-slate-800">{c.countryBeFirst.replace("{country}", name)}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.countryBeFirstHint}</span>
               </span>
             </button>
           )}
@@ -4323,14 +4415,14 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   ].filter((item) => places.some((place) => place.country === item.code));
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.exploreByCountry} <span className="text-sky-500"><Icon name="public" /></span>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+        {c.exploreByCountry}
       </h2>
       <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 no-scrollbar">
         {ordered.map((item) => (
           <button key={item.code} className="flex w-12 shrink-0 flex-col items-center gap-1 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-soft">
-              <Flag code={item.code} className="h-9 w-9" round />
+            <span className="grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_22px_-12px_rgba(15,26,102,0.55)]">
+              <Flag code={item.code} className="h-12 w-12 opacity-95 !ring-0" round />
             </span>
             <span className="w-full truncate text-center text-[11px] font-bold text-slate-600">{item[lang]}</span>
           </button>
@@ -4340,11 +4432,54 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   );
 }
 
+// GSAP is loaded once, early (see the app's first effect), so a reveal can hide its items
+// before the first paint instead of flashing them.
+let gsapModules: Promise<[typeof import("gsap"), typeof import("gsap/ScrollTrigger")]> | null = null;
+const loadGsap = () => (gsapModules ??= Promise.all([import("gsap"), import("gsap/ScrollTrigger")]));
+
+// Children of `ref` fade in and rise when they reach 85% of the viewport (or of `scroller`),
+// in batches: items that enter together are staggered automatically (ScrollTrigger.batch).
+function useBatchReveal(ref: React.RefObject<HTMLElement | null>, key: unknown, scroller?: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || key === undefined) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cleanup = () => {};
+    let cancelled = false;
+    loadGsap().then(([{ gsap }, { ScrollTrigger }]) => {
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const items = Array.from(root.children) as HTMLElement[];
+      gsap.set(items, { autoAlpha: 0, y: 28 });
+      const triggers = ScrollTrigger.batch(items, {
+        scroller: scroller?.current ?? undefined,
+        start: "top 85%",
+        once: true,
+        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
+      });
+      // Sheets slide up when they open, so positions measured now are off; measure again once
+      // the slide-in has settled, which also reveals whatever is then in view.
+      const settle = window.setTimeout(() => ScrollTrigger.refresh(), 450);
+      cleanup = () => {
+        window.clearTimeout(settle);
+        triggers.forEach((trigger) => trigger.kill());
+        gsap.set(items, { clearProps: "opacity,visibility,transform" });
+      };
+    });
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [ref, key, scroller]);
+}
+
 // Themed lists picked by the EuroTour team from the built-in places. Add a theme by adding
 // an entry; ids that don't match a place are skipped.
 const collections = [
   {
     id: "ugly",
+    word: "Weird.",
+    cover: "cz-dancing-house",
     icon: "psychology_alt",
     color: "#f59e0b",
     title: { zh: "怪东西合集", en: "Weird & wonderful" },
@@ -4353,6 +4488,8 @@ const collections = [
   },
   {
     id: "adult",
+    word: "After dark.",
+    cover: "fr-moulin-rouge",
     icon: "local_bar",
     color: "#e11d48",
     title: { zh: "成人合集", en: "Grown-ups only" },
@@ -4364,6 +4501,8 @@ const collections = [
   },
   {
     id: "spooky",
+    word: "Spooky.",
+    cover: "fr-paris-catacombs",
     icon: "skull",
     color: "#7c3aed",
     title: { zh: "阴森合集", en: "Spooky Europe" },
@@ -4372,6 +4511,8 @@ const collections = [
   },
   {
     id: "arts",
+    word: "Bookish.",
+    cover: "it-libreria-acqua-alta",
     icon: "menu_book",
     color: "#db2777",
     title: { zh: "文艺合集", en: "Bookish Europe" },
@@ -4383,6 +4524,8 @@ const collections = [
   },
   {
     id: "sports",
+    word: "Sporty.",
+    cover: "es-camp-nou",
     icon: "sports_soccer",
     color: "#16a34a",
     title: { zh: "体育合集", en: "Sports grounds" },
@@ -4443,68 +4586,88 @@ function Collections({
     color: "#0d9488",
     title: { zh: name, en: name },
     hint: { zh: "同学自己建的合集", en: "A collection made by students" },
+    word: name,
+    cover: "",
     places: places.filter((place) => place.collection === name),
   }));
   const lists = [...builtIn, ...madeByStudents];
   const open = lists.find((item) => item.id === openId);
+  // Rows fade in and rise as they reach 85% of the sheet, in staggered batches.
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const listRef = useRef<HTMLOListElement | null>(null);
+  useBatchReveal(listRef, open?.id, sheetRef);
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.collectionsTitle} <span className="text-sky-500"><Icon name="auto_awesome" /></span>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+        {c.collectionsTitle}
       </h2>
-      <div className="grid grid-cols-2 gap-3">
-        {lists.map((item) => (
-          <button
-            key={item.id}
-            className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/90 py-2.5 pl-2.5 pr-3 text-left shadow-soft transition active:scale-95"
-            onClick={() => setOpenId(item.id)}
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${item.color}1f`, color: item.color }}>
-              <Icon name={item.icon} filled />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-extrabold leading-tight text-slate-800">{item.title[lang]}</span>
-              <span className="block text-[11px] font-semibold text-slate-400">{c.collectionCount.replace("{n}", String(item.places.length))}</span>
-            </span>
-          </button>
-        ))}
+      {/* Poster carousel: each collection's cover photo feathers into the page, a big word below. */}
+      <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 no-scrollbar">
+        {lists.map((item) => {
+          const cover = (item.cover && placeById.get(item.cover)) || item.places[0];
+          return (
+            <button key={item.id} className="w-[62%] max-w-[240px] shrink-0 snap-start text-left transition active:scale-[0.98]" onClick={() => setOpenId(item.id)}>
+              <span className="block h-[230px] bg-slate-300" style={softPhotoFeather}>
+                {cover && <PlaceImage place={localizePlace(cover, lang)} className="h-full w-full object-cover" />}
+              </span>
+              <span className="relative -mt-9 block truncate px-1 text-[2.3rem] font-black leading-none tracking-[-0.05em] text-slate-900">{item.word}</span>
+              <span className="mt-1 block truncate px-1 text-xs font-semibold text-slate-500">
+                {item.title[lang]} · {c.collectionCount.replace("{n}", String(item.places.length))}
+              </span>
+            </button>
+          );
+        })}
       </div>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpenId(null)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={open.title[lang]}>
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white" style={{ background: open.color }}>
-                <Icon name={open.icon} filled />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-lg font-extrabold">{open.title[lang]}</h2>
-                <p className="text-sm text-slate-500">{open.hint[lang]}</p>
-              </div>
+          <section
+            ref={sheetRef}
+            className="sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[2.25rem] bg-[#ecebe8] pb-10 shadow-nav no-scrollbar sm:rounded-[2.25rem]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={open.title[lang]}
+          >
+            {/* Cover photo that feathers into the sheet, then the big word over its lower edge. */}
+            <div className="relative h-56">
+              {(() => {
+                const cover = (open.cover && placeById.get(open.cover)) || open.places[0];
+                return cover ? (
+                  <span className="absolute inset-0 block" style={softPhotoFeather}>
+                    <PlaceImage place={localizePlace(cover, lang)} className="h-full w-full object-cover" />
+                  </span>
+                ) : null;
+              })()}
+              <button className="glass-btn absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-slate-900" onClick={() => setOpenId(null)} aria-label={c.close}>
+                <Icon name="close" />
+              </button>
             </div>
-            <ul className="mt-4 space-y-2">
-              {open.places.map((place) => {
+            <div className="relative -mt-12 px-5">
+              <h2 className="text-[3rem] font-black leading-[0.9] tracking-[-0.06em] text-slate-900">{open.word}</h2>
+              <p className="mt-2 text-xs font-bold text-slate-500">
+                {open.title[lang]} · {c.collectionCount.replace("{n}", String(open.places.length))}
+              </p>
+            </div>
+            <ol ref={listRef} className="mt-4 px-5">
+              {open.places.map((place, index) => {
                 const shown = localizePlace(place, lang);
                 return (
                   <li key={place.id}>
-                    <button
-                      className="flex w-full items-center gap-3 rounded-2xl bg-sky-50/60 p-2 text-left transition active:scale-[0.98]"
-                      onClick={() => onOpenPlace(place)}
-                    >
-                      <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                    <button className="flex w-full items-center gap-3.5 py-3 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
+                      <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                        <span className="block truncate text-base font-extrabold tracking-[-0.02em] text-slate-900">{shown.name}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
                           <Flag code={place.country} className="h-3 w-3" round />
                           <span className="truncate">{placeSubtitle(shown, lang)}</span>
                         </span>
                       </span>
-                      <span className="text-slate-300"><Icon name="chevron_right" /></span>
+                      <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-full object-cover" />
                     </button>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
           </section>
         </div>
       )}
@@ -4538,7 +4701,7 @@ function SharePost({
   // A stable color per author so the same person always looks the same.
   const hue = [...author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
-    <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.75rem] p-4">
       <div className="flex items-center gap-2.5">
         {teamPick ? (
           <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-full" />
@@ -4573,7 +4736,7 @@ function SharePost({
             <span className="truncate">{displayPlace.name}</span>
           </span>
           <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">
-            {placeSubtitle(displayPlace, lang)} · {reviewLabel}
+            {[placeSubtitle(displayPlace, lang), reviewLabel].filter(Boolean).join(" · ")}
           </span>
         </span>
         <PlaceImage place={displayPlace} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
@@ -4588,7 +4751,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
   const displayPlace = localizePlace(place, lang);
   const hue = [...review.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
-    <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.75rem] p-4">
       <div className="flex items-center gap-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
           {review.author.trim().slice(0, 1).toUpperCase() || "?"}
@@ -4781,13 +4944,90 @@ function SearchPage({
   );
 }
 
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const light = (max + min) / 2;
+  if (max === min) return [0, 0, light];
+  const d = max - min;
+  const sat = light > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  return [h / 6, sat, light];
+}
+
+function hslToRgb(h: number, sat: number, light: number): [number, number, number] {
+  const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
+  const p = 2 * light - q;
+  const channel = (t: number) => {
+    const x = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    const v = x < 1 / 6 ? p + (q - p) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p;
+    return Math.round(v * 255);
+  };
+  return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)];
+}
+
+// The average colour of a photo, so a page can take on its tint. Needs the image host to allow
+// CORS; if it doesn't, the canvas read throws and the page keeps its plain background.
+function usePhotoTint(src: string | undefined) {
+  const [tint, setTint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const size = 24;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(image, 0, 0, size, size);
+        const { data } = context.getImageData(0, 0, size, size);
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let weight = 0;
+        for (let index = 0; index < data.length; index += 4) {
+          // Favour colourful pixels so the tint isn't just grey.
+          const max = Math.max(data[index], data[index + 1], data[index + 2]);
+          const min = Math.min(data[index], data[index + 1], data[index + 2]);
+          const w = 1 + ((max - min) / 255) * 4;
+          r += data[index] * w;
+          g += data[index + 1] * w;
+          b += data[index + 2] * w;
+          weight += w;
+        }
+        // Lift the saturation and settle the lightness, so the wash reads as a colour, not grey.
+        const [h, sat, light] = rgbToHsl(r / weight, g / weight, b / weight);
+        const [tr, tg, tb] = hslToRgb(h, Math.min(1, sat * 1.8 + 0.15), Math.min(0.62, Math.max(0.45, light)));
+        if (!cancelled) setTint(`${tr}, ${tg}, ${tb}`);
+      } catch {
+        // Cross-origin image without CORS: no tint.
+      }
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+  return src ? tint : null;
+}
+
+const detailPhotoFeather: React.CSSProperties = {
+  WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%)",
+  maskImage: "linear-gradient(to bottom, #000 45%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%)",
+  WebkitMaskComposite: "source-in",
+  maskComposite: "intersect",
+};
+
 function DetailPage({
   lang,
   place,
   saved,
-  visited,
   onSave,
-  onToggleVisited,
   isOwner,
   onEdit,
   onDelete,
@@ -4801,9 +5041,7 @@ function DetailPage({
   lang: Lang;
   place: Place;
   saved: boolean;
-  visited: boolean;
   onSave: () => void;
-  onToggleVisited: () => void;
   // True on places this phone created: private ones, or public ones it holds the edit key for.
   isOwner: boolean;
   onEdit: () => void;
@@ -4840,13 +5078,7 @@ function DetailPage({
       cancelled = true;
     };
   }, [place.id, reviewsKey]);
-  const [checkInToast, setCheckInToast] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  useEffect(() => {
-    if (!checkInToast) return;
-    const timer = setTimeout(() => setCheckInToast(false), 2000);
-    return () => clearTimeout(timer);
-  }, [checkInToast]);
   const aspectAverages = averageAspects(reviews);
   const ratedReviews = reviews.filter((review) => review.rating !== null);
   const detailStats: ReviewStats = {
@@ -4854,53 +5086,68 @@ function DetailPage({
     rating: ratedReviews.length ? Math.round((ratedReviews.reduce((sum, review) => sum + (review.rating ?? 0), 0) / ratedReviews.length) * 10) / 10 : null,
     aspects: aspectAverages,
   };
+  const tint = usePhotoTint(displayPlace.image);
   return (
-    <div className="pb-6">
+    <div className="relative isolate pb-6">
+      {/* A wash of the photo's own colour behind the page, fading out as you scroll down. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[1100px] transition-opacity duration-700"
+        style={{
+          opacity: tint ? 1 : 0,
+          background: tint ? `linear-gradient(to bottom, rgba(${tint}, 0.55) 0px, rgba(${tint}, 0.32) 420px, rgba(${tint}, 0.12) 760px, transparent 1100px)` : undefined,
+        }}
+        aria-hidden="true"
+      />
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
-      {checkInToast && (
-        <div className="page-fade pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center" role="status">
-          <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2 text-sm font-bold text-white shadow-nav">
-            <Icon name="where_to_vote" filled /> {c.checkedInToast}
-          </span>
-        </div>
-      )}
-      <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
-        <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-transparent to-slate-950/75" />
+      <section className="detail-hero relative h-[360px]">
+        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
+        <span
+          className="absolute inset-0 block"
+          style={detailPhotoFeather}
+        >
+          <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
+          <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
+        </span>
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
           <button className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
           </button>
           <div className="flex gap-2">
-            <button
-              className={`glass-icon transition active:scale-90 ${visited ? "!border-sky-400 !bg-sky-500 !text-white" : "text-slate-700"}`}
-              onClick={() => {
-                if (!visited) setCheckInToast(true);
-                onToggleVisited();
-              }}
-              aria-label={visited ? c.checkedIn : c.checkIn}
-              aria-pressed={visited}
-              title={visited ? c.checkedIn : c.checkIn}
-            >
-              <Icon name={visited ? "where_to_vote" : "add_location_alt"} filled={visited} />
-            </button>
             <button className={`glass-icon ${saved ? "text-rose-500" : "text-slate-700"}`} onClick={() => onSave()} aria-label="Save">
               <Icon name="favorite" filled={saved} />
             </button>
           </div>
         </div>
-        <div className="absolute bottom-6 left-5 right-5 text-white">
-          <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
-          <p className="mt-1 text-sm font-semibold text-sky-50">{placeSubtitle(displayPlace, lang)}</p>
-          {isPrivate && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold backdrop-blur">
-              <Icon name="lock" /> {c.privateBadge}
-            </span>
-          )}
-          {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
-        </div>
       </section>
-      <div className="space-y-5 px-5 pt-5">
+      <header className="detail-rise relative -mt-12 px-5" style={{ "--d": "120ms" } as React.CSSProperties}>
+        <h1 className="break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
+        <p className="mt-2 flex items-center gap-1 text-sm font-medium text-slate-500">
+          <span className="min-w-0 truncate">{placeSubtitle(displayPlace, lang)}</span>
+          <a
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-90"
+            style={{ fontSize: 18 }}
+            href={googleMapsSearchUrl(place)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={c.openMap}
+            title={displayPlace.address || c.openMap}
+          >
+            <Icon name="location_on" />
+          </a>
+        </p>
+        {displayPlace.hours && (
+          <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-400">
+            <Icon name="schedule" /> {displayPlace.hours}
+          </p>
+        )}
+        {reviewsStatus === "ready" && !isPrivate && detailStats.count > 0 && <p className="mt-1 text-xs font-semibold text-sky-600">{reviewSummary(detailStats, lang)}</p>}
+        {isPrivate && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
+            <Icon name="lock" /> {c.privateBadge}
+          </span>
+        )}
+      </header>
+      <div className="detail-rise space-y-5 px-5 pt-5" style={{ "--d": "220ms" } as React.CSSProperties}>
         {isOwner && (
           <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
             {confirmingDelete ? (
@@ -4937,21 +5184,7 @@ function DetailPage({
             )}
           </div>
         )}
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-          <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
-          <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
-          {displayPlace.tip && <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-700">{displayPlace.tip}</p>}
-        </section>
-        <section className="grid gap-3">
-          <InfoRow
-            icon="pin_drop"
-            title={c.address}
-            value={displayPlace.address || `${displayPlace.city}, ${displayPlace.area}`}
-            action={c.openMap}
-            actionHref={googleMapsSearchUrl(place)}
-          />
-          {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
-        </section>
+        {displayPlace.summary && <p className="whitespace-pre-line px-1 text-[0.95rem] leading-7 text-slate-700">{displayPlace.summary}</p>}
         {isPrivate ? (
           <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
         ) : (
@@ -4982,7 +5215,6 @@ function DetailPage({
             setText={setReviewText}
             profileName={profileName}
             setProfileName={setProfileName}
-            first={reviewsStatus === "ready" && reviews.length === 0}
             onPublished={(review) => {
               setReviews((current) => [review, ...current]);
               onReviewed(review);
@@ -5200,21 +5432,14 @@ function SavedPage({
     if (wanted.includes(place.id)) setRemoved({ id: place.id, name: localizePlace(place, lang).name });
     onSave(place.id);
   };
+  // Country groups fade in and rise in batches as they scroll into view.
+  const savedListRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-sky-200/60 blur-2xl" />
-        <div className="relative flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-sky-600">{c.navSaved}</p>
-            <h1 className="mt-1 text-2xl font-bold">{c.savedList}</h1>
-            <p className="mt-1 text-sm text-slate-500">{c.savedListHint}</p>
-          </div>
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-500">
-            <Icon name="bookmark_heart" filled />
-          </span>
-        </div>
-      </section>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
+      <div>
+        <PosterHeader title="Saved." />
+      </div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
         {listTabs.map((tab) => (
           <button
@@ -5246,7 +5471,7 @@ function SavedPage({
           hint={activeList === "want" ? c.emptySavedHint : c.emptyVisitedHint}
         />
       ) : (
-        <>
+        <div ref={savedListRef} className="space-y-5">
           {groups.map((group) => {
             const open = !collapsed.includes(group.code);
             return (
@@ -5259,39 +5484,41 @@ function SavedPage({
                   <Flag code={group.code} className="h-6 w-6" round />
                   <span className="min-w-0 truncate text-lg font-bold">{countryName(group.code, lang)}</span>
                   <span className="shrink-0 text-sm font-bold text-slate-400">{group.places.length}</span>
-                  <span className={`ml-auto text-slate-400 transition-transform ${open ? "" : "-rotate-90"}`}>
+                  <span className={`ml-auto text-slate-400 transition-transform duration-300 ${open ? "" : "-rotate-90"}`}>
                     <Icon name="expand_more" />
                   </span>
                 </button>
-                {open && (
-                  <ul className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white/95 shadow-soft">
-                    {group.places.map((place) => {
-                      const displayPlace = localizePlace(place, lang);
-                      return (
-                        <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
-                          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
-                            <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
-                              <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
-                            </span>
-                          </button>
-                          <button
-                            aria-label={c.navSaved}
-                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-                            onClick={() => toggleSave(place)}
-                          >
-                            <Icon name="favorite" filled={wanted.includes(place.id)} />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                <div className="expand" data-open={open}>
+                  <div>
+                      <ul className="glass-card divide-y divide-white/60 overflow-hidden rounded-[1.5rem]">
+                        {group.places.map((place) => {
+                          const displayPlace = localizePlace(place, lang);
+                          return (
+                            <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
+                              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
+                                <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                                  <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                                </span>
+                              </button>
+                              <button
+                                aria-label={c.navSaved}
+                                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                                onClick={() => toggleSave(place)}
+                              >
+                                <Icon name="favorite" filled={wanted.includes(place.id)} />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                  </div>
+                </div>
               </section>
             );
           })}
-        </>
+        </div>
       )}
 
       {removed && (
@@ -5431,6 +5658,14 @@ function SharePage({
   const [error, setError] = useState("");
   const isPublic = visibility === "public";
   const [showMissing, setShowMissing] = useState(false);
+  // The form is four short steps instead of one long column.
+  const [step, setStep] = useState(0);
+  const steps = [
+    { title: "Where.", needs: ["city"] as const },
+    { title: "What.", needs: ["name", "photo"] as const },
+    { title: "Which kind.", needs: ["category", "categoryLabel"] as const },
+    { title: "How was it.", needs: ["tip", "nickname"] as const },
+  ];
   // What still needs filling in, in the order the fields appear.
   const missing = {
     city: city.trim().length === 0,
@@ -5440,6 +5675,15 @@ function SharePage({
     tip: tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
     photo: !shownPhoto,
+  };
+  const fieldLabels: Record<keyof typeof missing, string> = {
+    city: c.city,
+    name: c.placeName,
+    category: c.category,
+    categoryLabel: c.customCategory,
+    tip: c.tipTooShort,
+    nickname: c.nickname,
+    photo: c.photoShort,
   };
   const missingLabels = [
     missing.city && c.city,
@@ -5454,9 +5698,11 @@ function SharePage({
   // Tapping the button with something missing explains what, instead of a silent grey button.
   const submit = () => {
     if (missingLabels.length > 0) {
+      // Send them back to the first step that still has a gap.
+      const firstGap = steps.findIndex((item) => item.needs.some((field) => missing[field]));
+      if (firstGap >= 0) setStep(firstGap);
       setShowMissing(true);
       setError(c.fillMissing.replace("{list}", missingLabels.join(lang === "zh" ? "、" : ", ")));
-      document.querySelector("[data-missing=true]")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     if (editing) saveEdit();
@@ -5554,263 +5800,317 @@ function SharePage({
     onShared(result.data.spot, result.data.editKey);
   };
 
+  const current = steps[step];
+  const goNext = () => {
+    const gaps = current.needs.filter((field) => missing[field]);
+    if (gaps.length > 0) {
+      setShowMissing(true);
+      setError(c.fillMissing.replace("{list}", missingLabels.filter((label) => gaps.some((field) => fieldLabels[field] === label)).join(lang === "zh" ? "、" : ", ")));
+      return;
+    }
+    setShowMissing(false);
+    setError("");
+    setStep(step + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const goBack = () => {
+    setError("");
+    setShowMissing(false);
+    if (step === 0) onBack();
+    else setStep(step - 1);
+  };
+
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={editing ? c.editPlaceTitle : c.sharePlaceTitle} onBack={onBack} />
-      {editing ? (
+    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-feed")}>
+      <div className="flex items-center gap-3">
+        <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/50">
+          <div className="h-full rounded-full bg-sky-500 transition-all duration-500 ease-out" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        </div>
+        <span className="shrink-0 text-sm font-black tabular-nums text-slate-900">
+          {step + 1}/{steps.length}
+        </span>
+      </div>
+      <PosterHeader title={current.title} />
+      {editing && (
         <p className="flex items-center gap-1.5 px-1 text-sm font-semibold text-slate-500">
           <Icon name={isPublic ? "public" : "lock"} /> {isPublic ? c.editingPublic : c.editingPrivate}
         </p>
-      ) : (
-        <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
       )}
-      {/* Who can see it: everyone (published) or only you (kept on this phone). Fixed once shared. */}
-      {!editing && (
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
-          { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
-        ] as const).map((option) => (
-          <button
-            key={option.id}
-            className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-400 bg-white shadow-soft" : "border-transparent bg-white/60"}`}
-            onClick={() => setVisibility(option.id)}
-            aria-pressed={visibility === option.id}
-          >
-            <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
-              <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
-            </span>
-            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
-          </button>
-        ))}
-      </div>
-      )}
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft" data-missing={showMissing && missing.photo}>
-        <p className={`text-xs font-bold ${showMissing && missing.photo ? "text-rose-500" : "text-slate-500"}`}>{c.placePhoto} *</p>
-        {/* The whole photo is the picker: tap it to add one, or tap again to change it. */}
-        <label
-          className={`relative mt-2 block cursor-pointer overflow-hidden rounded-[1.5rem] ${shownPhoto ? "" : `flex h-32 flex-col items-center justify-center gap-1 border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600 ${flag("photo")}`}`}
-        >
-          {shownPhoto ? (
-            <>
-              <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
-              <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
-                {c.changePhoto}
-              </span>
-            </>
-          ) : (
-            <>
-              <Icon name="add_a_photo" />
-              <span className="text-sm font-bold">{c.addPhoto}</span>
-              <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
-            </>
-          )}
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              pickPhoto(event.target.files?.[0]);
-              // Lets the same photo be picked again after cancelling the crop.
-              event.target.value = "";
-            }}
-          />
-        </label>
-        {cropFile && (
-          <PhotoCropper
-            lang={lang}
-            shape="square"
-            file={cropFile}
-            onDone={(dataUrl) => {
-              setPhoto(dataUrl);
-              setCropFile(null);
-            }}
-            onCancel={() => setCropFile(null)}
-            onError={(message) => {
-              setError(message);
-              setCropFile(null);
-            }}
-          />
-        )}
-      </section>
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
-          {c.city} *
-          <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
-        </label>
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
-          {c.placeName} *
-          <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
-          {sameAs.length > 0 && (
-            <span className="mt-2 block rounded-2xl bg-amber-50 p-3 font-normal">
-              <span className="block text-xs font-bold text-amber-700">{c.alreadyHere}</span>
-              {sameAs.map((place) => {
-                const shown = localizePlace(place, lang);
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    className="mt-2 flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-soft transition active:scale-[0.98]"
-                    onClick={() => onOpenPlace(place)}
-                  >
-                    <PlaceImage place={shown} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
-                      <span className="block truncate text-[11px] text-slate-400">{placeSubtitle(shown, lang)}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-bold text-sky-600">{c.goReview}</span>
-                  </button>
-                );
-              })}
-              <span className="mt-2 block text-[11px] text-amber-700/80">{c.alreadyHereHint}</span>
-            </span>
-          )}
-        </label>
-        <label className="block text-xs font-bold text-slate-500">
-          {c.placeNameZh}
-          <input
-            className="profile-field"
-            maxLength={limits.name}
-            placeholder={knownChineseName(name) || c.placeNameZhPlaceholder}
-            value={nameZh}
-            onChange={(event) => setNameZh(event.target.value)}
-          />
-        </label>
-        <div data-missing={showMissing && missing.category}>
-          <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {spotCategories.map((item) => (
+      <div key={step} className="page-slide space-y-4">
+        {step === 0 && (
+          <>
+          {/* Who can see it: everyone (published) or only you (kept on this phone). Fixed once shared. */}
+          {!editing && (
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
+              { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
+            ] as const).map((option) => (
               <button
-                key={item}
-                className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${category === item ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50 text-sky-700"}`}
-                onClick={() => setCategory(item)}
-                aria-pressed={category === item}
+                key={option.id}
+                className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-500 bg-white/70 shadow-soft backdrop-blur" : "glass-btn border-transparent"}`}
+                onClick={() => setVisibility(option.id)}
+                aria-pressed={visibility === option.id}
               >
-                {filterCopy[lang][item]}
+                <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
+                  <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
+                </span>
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
               </button>
             ))}
           </div>
-          {category === "Other" && (
-            <input
-              className={`profile-field mt-2 ${showMissing && missing.categoryLabel ? "ring-2 ring-rose-300" : ""}`}
-              data-missing={showMissing && missing.categoryLabel}
-              maxLength={limits.categoryLabel}
-              placeholder={c.customCategoryPlaceholder}
-              value={categoryLabel}
-              onChange={(event) => setCategoryLabel(event.target.value)}
-              aria-label={c.customCategory}
-            />
           )}
-        </div>
-        <div>
-          <p className="text-xs font-bold text-slate-500">{c.addToCollection}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {collections.map((item) => (
-              <button
-                key={item.id}
-                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === item.id ? "text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
-                style={collection === item.id ? { background: item.color } : undefined}
-                onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
-                aria-pressed={collection === item.id}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
-                {item.title[lang]}
-              </button>
-            ))}
-            {offeredCustom.map((name) => (
-              <button
-                key={name}
-                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === name ? "bg-teal-600 text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
-                onClick={() => setCollection((current) => (current === name ? "" : name))}
-                aria-pressed={collection === name}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
-                {name}
-              </button>
-            ))}
-            {!newCollectionOpen && (
-              <button
-                className="flex items-center gap-1 rounded-full border border-dashed border-sky-300 px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
-                onClick={() => setNewCollectionOpen(true)}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
-                {c.newCollection}
-              </button>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
+              {c.city} *
+              <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+            </label>
+            </section>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
+              {c.placeName} *
+              <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+              {sameAs.length > 0 && (
+                <span className="mt-2 block rounded-2xl bg-amber-50 p-3 font-normal">
+                  <span className="block text-xs font-bold text-amber-700">{c.alreadyHere}</span>
+                  {sameAs.map((place) => {
+                    const shown = localizePlace(place, lang);
+                    return (
+                      <button
+                        key={place.id}
+                        type="button"
+                        className="mt-2 flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-soft transition active:scale-[0.98]"
+                        onClick={() => onOpenPlace(place)}
+                      >
+                        <PlaceImage place={shown} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                          <span className="block truncate text-[11px] text-slate-400">{placeSubtitle(shown, lang)}</span>
+                        </span>
+                        <span className="shrink-0 text-xs font-bold text-sky-600">{c.goReview}</span>
+                      </button>
+                    );
+                  })}
+                  <span className="mt-2 block text-[11px] text-amber-700/80">{c.alreadyHereHint}</span>
+                </span>
+              )}
+            </label>
+            <label className="block text-xs font-bold text-slate-500">
+              {c.placeNameZh}
+              <input
+                className="profile-field"
+                maxLength={limits.name}
+                placeholder={knownChineseName(name) || c.placeNameZhPlaceholder}
+                value={nameZh}
+                onChange={(event) => setNameZh(event.target.value)}
+              />
+            </label>
+            </section>
+            <section className="glass-card rounded-[2rem] p-4" data-missing={showMissing && missing.photo}>
+            <p className={`text-xs font-bold ${showMissing && missing.photo ? "text-rose-500" : "text-slate-500"}`}>{c.placePhoto} *</p>
+            {/* The whole photo is the picker: tap it to add one, or tap again to change it. */}
+            <label
+              className={`relative mt-2 block cursor-pointer overflow-hidden rounded-[1.5rem] ${shownPhoto ? "" : `flex h-32 flex-col items-center justify-center gap-1 glass-field text-sky-600 ${flag("photo")}`}`}
+            >
+              {shownPhoto ? (
+                <>
+                  <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
+                  <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                    <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
+                    {c.changePhoto}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Icon name="add_a_photo" />
+                  <span className="text-sm font-bold">{c.addPhoto}</span>
+                </>
+              )}
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  pickPhoto(event.target.files?.[0]);
+                  // Lets the same photo be picked again after cancelling the crop.
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {cropFile && (
+              <PhotoCropper
+                lang={lang}
+                shape="square"
+                file={cropFile}
+                onDone={(dataUrl) => {
+                  setPhoto(dataUrl);
+                  setCropFile(null);
+                }}
+                onCancel={() => setCropFile(null)}
+                onError={(message) => {
+                  setError(message);
+                  setCropFile(null);
+                }}
+              />
+            )}
+            </section>
+          </>
+        )}
+        {step === 2 && (
+          <section className="glass-card space-y-5 rounded-[2rem] p-4">
+          <div data-missing={showMissing && missing.category}>
+            <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {spotCategories.map((item) => (
+                <button
+                  key={item}
+                  className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${category === item ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                  onClick={() => setCategory(item)}
+                  aria-pressed={category === item}
+                >
+                  {filterCopy[lang][item]}
+                </button>
+              ))}
+            </div>
+            {category === "Other" && (
+              <input
+                className={`profile-field mt-2 ${showMissing && missing.categoryLabel ? "ring-2 ring-rose-300" : ""}`}
+                data-missing={showMissing && missing.categoryLabel}
+                maxLength={limits.categoryLabel}
+                placeholder={c.customCategoryPlaceholder}
+                value={categoryLabel}
+                onChange={(event) => setCategoryLabel(event.target.value)}
+                aria-label={c.customCategory}
+              />
             )}
           </div>
-          {newCollectionOpen && (
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                className="profile-field !mt-0 min-w-0 flex-1"
-                maxLength={limits.collectionName}
-                placeholder={c.newCollectionPlaceholder}
-                value={newCollectionName}
-                onChange={(event) => setNewCollectionName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    createCollection();
-                  }
-                }}
-                ref={focusOnMount}
-                aria-label={c.newCollection}
-              />
-              <button
-                className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
-                disabled={!newCollectionName.trim()}
-                onClick={createCollection}
-              >
-                {c.cropDone}
-              </button>
-              <button
-                className="shrink-0 rounded-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-500"
-                onClick={() => {
-                  setNewCollectionOpen(false);
-                  setNewCollectionName("");
-                }}
-              >
-                {c.cancel}
-              </button>
+          <div>
+            <p className="text-xs font-bold text-slate-500">{c.addToCollection}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {collections.map((item) => (
+                <button
+                  key={item.id}
+                  className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === item.id ? "text-white shadow-soft" : "glass-btn text-slate-700"}`}
+                  style={collection === item.id ? { background: item.color } : undefined}
+                  onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
+                  aria-pressed={collection === item.id}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
+                  {item.title[lang]}
+                </button>
+              ))}
+              {offeredCustom.map((name) => (
+                <button
+                  key={name}
+                  className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === name ? "bg-teal-600 text-white shadow-soft" : "glass-btn text-slate-700"}`}
+                  onClick={() => setCollection((current) => (current === name ? "" : name))}
+                  aria-pressed={collection === name}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
+                  {name}
+                </button>
+              ))}
+              {!newCollectionOpen && (
+                <button
+                  className="flex items-center gap-1 glass-btn rounded-full px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
+                  onClick={() => setNewCollectionOpen(true)}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
+                  {c.newCollection}
+                </button>
+              )}
             </div>
-          )}
-          {collection && !builtInCollectionIds.has(collection) && <p className="mt-1.5 text-[11px] font-semibold text-slate-400">{c.newCollectionHint}</p>}
-        </div>
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
-          {c.yourTip} *
-          <textarea
-            className={`mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300 ${flag("tip")}`}
-            maxLength={limits.tip}
-            placeholder={c.tipPlaceholder}
-            value={tip}
-            onChange={(event) => setTip(event.target.value)}
-          />
-        </label>
-      </section>
-      {isPublic && (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
-          {c.nickname} *
-          <input
-            className={`profile-field ${flag("nickname")}`}
-            maxLength={limits.nickname}
-            placeholder={c.namePlaceholder}
-            value={profileName}
-            onChange={(event) => setProfileName(event.target.value)}
-          />
-        </label>
-      </section>
-      )}
-      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
+            {newCollectionOpen && (
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  className="profile-field !mt-0 min-w-0 flex-1"
+                  maxLength={limits.collectionName}
+                  placeholder={c.newCollectionPlaceholder}
+                  value={newCollectionName}
+                  onChange={(event) => setNewCollectionName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      createCollection();
+                    }
+                  }}
+                  ref={focusOnMount}
+                  aria-label={c.newCollection}
+                />
+                <button
+                  className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                  disabled={!newCollectionName.trim()}
+                  onClick={createCollection}
+                >
+                  {c.cropDone}
+                </button>
+                <button
+                  className="glass-btn shrink-0 rounded-full px-3 py-2.5 text-sm font-bold text-slate-500"
+                  onClick={() => {
+                    setNewCollectionOpen(false);
+                    setNewCollectionName("");
+                  }}
+                >
+                  {c.cancel}
+                </button>
+              </div>
+            )}
+            {collection && !builtInCollectionIds.has(collection) && <p className="mt-1.5 text-[11px] font-semibold text-slate-400">{c.newCollectionHint}</p>}
+          </div>
+          </section>
+        )}
+        {step === 3 && (
+          <>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
+              {c.yourTip} *
+              <textarea
+                className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
+                maxLength={limits.tip}
+                value={tip}
+                onChange={(event) => setTip(event.target.value)}
+              />
+            </label>
+              {isPublic && (
+              <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
+                {c.nickname} *
+                <input
+                  className={`profile-field ${flag("nickname")}`}
+                  maxLength={limits.nickname}
+                  placeholder={c.namePlaceholder}
+                  value={profileName}
+                  onChange={(event) => setProfileName(event.target.value)}
+                />
+              </label>
+              )}
+            </section>
+            <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
+          </>
+        )}
+      </div>
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
-      <button
-        className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
-        disabled={submitting}
-        onClick={submit}
-      >
-        {submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
-      </button>
+      <div className="flex gap-2">
+        {step > 0 && (
+          <button className="glass-btn shrink-0 rounded-full px-6 py-4 font-bold text-slate-700 transition active:scale-[0.98]" onClick={goBack}>
+            {lang === "zh" ? "上一步" : "Back"}
+          </button>
+        )}
+        <button
+          className="min-w-0 flex-1 rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98] disabled:opacity-50"
+          disabled={submitting}
+          onClick={step < steps.length - 1 ? goNext : submit}
+        >
+          {step < steps.length - 1 ? (lang === "zh" ? "下一步" : "Next") : submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
+        </button>
+      </div>
     </div>
   );
 }
@@ -5955,63 +6255,39 @@ function CountrySheet({
     { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
     { value: checkedIn.length, label: c.sheetCheckIns, icon: "where_to_vote" },
   ].filter((stat) => stat.value > 0);
-  // The country's top place doubles as the cover photo; the rest are the picks below it.
-  const [cover, ...picks] = places;
-  const [featured, ...more] = picks.slice(0, 5);
+  const [featured, ...more] = places.slice(0, 5);
   const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md pb-12">
-        <header className="relative h-72 overflow-hidden text-white" style={flagHeader(code)}>
-          {cover && <PlaceImage place={localizePlace(cover, lang)} className="absolute inset-0 h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/30" />
-          <button className="absolute left-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onClose} aria-label={c.close}>
-            <Icon name="arrow_back_ios_new" />
-          </button>
-          {cover && (
-            <button
-              className="absolute right-5 top-6 flex max-w-[55%] items-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-bold text-white/90 backdrop-blur"
-              onClick={() => onOpenPlace(cover)}
-            >
-              <Icon name="photo_camera" />
-              <span className="truncate">{localizePlace(cover, lang).name}</span>
-            </button>
-          )}
-          <div className="absolute inset-x-5 bottom-6">
-            <div className="flex items-center gap-3">
-              <Flag code={code} className="h-11 w-11 ring-2 ring-white/70" round />
-              <h1 className="text-3xl font-extrabold drop-shadow">{countryName(code, lang)}</h1>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
-              {cityNames.length > 0 ? (
-                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name="location_on" /> {cityNames.slice(0, 3).join(lang === "zh" ? "、" : ", ")}
-                  {cityNames.length > 3 ? ` +${cityNames.length - 3}` : ""}
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name="flag" /> {c.litUp}
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
+      <div className="sheet-up relative isolate mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
+        <CountryGlow code={code} />
+        <GreetingHero
+          lang={lang}
+          code={code}
+          top={
+            <>
+              <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
+                <Icon name="arrow_back_ios_new" />
+              </button>
+              {(cityNames.length > 0 || stats.length > 0) && (
+                <span className="glass-btn flex max-w-[60%] items-center gap-1 truncate rounded-full px-3 py-1.5 text-[11px] font-bold text-white">
+                  {[cityNames.slice(0, 2).join(lang === "zh" ? "、" : ", ") + (cityNames.length > 2 ? ` +${cityNames.length - 2}` : ""), ...stats.map((stat) => stat.label.replace("{n}", String(stat.value)))]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               )}
-              {stats.map((stat) => (
-                <span key={stat.label} className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name={stat.icon} /> {stat.label.replace("{n}", String(stat.value))}
-                </span>
-              ))}
-            </div>
-          </div>
-          <span className="absolute inset-x-0 bottom-0">
-            <FlagBand code={code} />
-          </span>
-        </header>
+            </>
+          }
+          subtitle={cityNames.length === 0 && stats.length === 0 ? c.litUp : undefined}
+        />
 
         <div className="space-y-7 px-5 pt-6">
           {hasRecords ? (
             <section>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">{c.myFootprints}</h2>
+                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.myFootprints}</h2>
                 <button
-                  className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-95"
+                  className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-95"
                   onClick={onAddTrip}
                   aria-label={c.addTrip}
                   title={c.addTrip}
@@ -6020,11 +6296,11 @@ function CountrySheet({
                 </button>
               </div>
               {trips.length > 0 && (
-                <ol className="mt-3 border-l-2 border-dashed border-sky-200 pl-5">
+                <ol className="mt-3 border-l-[1.5px] border-slate-900/20 pl-5">
                   {trips.map((trip) => (
                     <li key={trip.id} className="relative pb-4 last:pb-0">
                       <span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow" />
-                      <button className="block w-full rounded-[1.25rem] bg-white p-3.5 text-left shadow-soft transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
+                      <button className="glass-card block w-full rounded-[1.25rem] p-3.5 text-left transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
                         <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{trip.month ? formatMonth(trip.month, lang) : c.myFootprints}</span>
                         <span className="mt-0.5 flex items-center gap-2 text-base font-bold text-slate-800">
                           {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
@@ -6057,7 +6333,7 @@ function CountrySheet({
             </section>
           ) : (
             <button
-              className="flex w-full items-center gap-4 rounded-[1.75rem] border-2 border-dashed border-sky-200 bg-white/60 p-4 text-left transition active:scale-[0.99]"
+              className="glass-card flex w-full items-center gap-4 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
               onClick={onAddTrip}
             >
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
@@ -6065,7 +6341,6 @@ function CountrySheet({
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-bold text-slate-800">{c.firstTripHere.replace("{country}", countryName(code, lang))}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.firstTripHereHint}</span>
               </span>
             </button>
           )}
@@ -6073,22 +6348,22 @@ function CountrySheet({
           {featured && (
             <section>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">{c.worthVisiting}</h2>
+                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.worthVisiting}</h2>
                 <button className="flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
                   {c.seeAllPlaces.replace("{n}", String(places.length))} <Icon name="chevron_right" />
                 </button>
               </div>
-              <button className="relative mt-3 block h-48 w-full overflow-hidden rounded-[1.75rem] text-left shadow-soft transition active:scale-[0.99]" onClick={() => onOpenPlace(featured)}>
-                <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                <span className="absolute inset-x-4 bottom-4 text-white">
-                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold backdrop-blur">{placeCategory(featured, lang)}</span>
-                  <span className="mt-1.5 block text-xl font-extrabold leading-tight">{localizePlace(featured, lang).name}</span>
-                  <span className="block text-xs font-semibold text-white/80">{placeSubtitle(localizePlace(featured, lang), lang)}</span>
+              <button className="mt-2 block w-full text-left" onClick={() => onOpenPlace(featured)}>
+                <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                  <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
+                </span>
+                <span className="relative -mt-8 block">
+                  <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(featured, lang).name}</span>
+                  <span className="mt-1 block text-xs font-semibold text-slate-500">{placeCategory(featured, lang)} · {placeSubtitle(localizePlace(featured, lang), lang)}</span>
                 </span>
               </button>
               {more.length > 0 && (
-                <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white shadow-soft">
+                <ul className="glass-card mt-5 divide-y divide-white/60 overflow-hidden rounded-[1.5rem]">
                   {more.map((place) => {
                     const displayPlace = localizePlace(place, lang);
                     return (
@@ -6099,7 +6374,7 @@ function CountrySheet({
                             <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
                             <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
+                          <span className="shrink-0 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
                         </button>
                       </li>
                     );
@@ -6110,7 +6385,7 @@ function CountrySheet({
           )}
 
           <button
-            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-3 text-sm font-bold text-sky-700 shadow-soft transition active:scale-95"
+            className="glass-btn flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-sm font-bold text-sky-700 transition active:scale-95"
             onClick={onShare}
           >
             <Icon name="add_location_alt" /> {c.shareFromCountry}
@@ -6161,24 +6436,25 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <header className="flex items-center justify-between">
-        <h1 className="flex items-center gap-1.5 text-[1.7rem] font-extrabold">
-          {c.myTrips}
-          {/* The journal never leaves the phone; the lock says so without a paragraph. */}
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-trips")}>
+      <PosterHeader
+        title="Trips."
+        action={
+          <div className="flex items-center gap-2 pb-1">
           <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
             <Icon name="lock" />
           </span>
-        </h1>
-        <button
-          className="grid h-11 w-11 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
-          onClick={() => onAdd()}
-          aria-label={c.addTrip}
-          title={c.addTrip}
-        >
-          <Icon name="add" />
-        </button>
-      </header>
+          <button
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            onClick={() => onAdd()}
+            aria-label={c.addTrip}
+            title={c.addTrip}
+          >
+            <Icon name="add" />
+          </button>
+          </div>
+        }
+      />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
       <YourTrips
         lang={lang}
@@ -6288,28 +6564,31 @@ function TripEditor({
   };
 
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={trip ? c.editTrip : c.addTrip} onBack={onCancel} />
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-trips")}>
+      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+        <Icon name="arrow_back_ios_new" />
+      </button>
+      <PosterHeader title={trip ? "Edit trip." : "New trip."} />
+      <section className="glass-card space-y-4 rounded-[2rem] p-4">
         <CountryField lang={lang} label={c.tripCountry} value={country} onChange={setCountry} />
         <label className="block text-xs font-bold text-slate-500">
           {c.tripCity}
           <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
         </label>
-        <label className="block text-xs font-bold text-slate-500">
+        <div className="block text-xs font-bold text-slate-500">
           {c.tripMonth}
-          <input className="profile-field" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-        </label>
+        </div>
+        <MonthPicker lang={lang} value={month} onChange={setMonth} />
       </section>
-      <section className="space-y-3 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card space-y-3 rounded-[2rem] p-4">
         <h2 className="text-sm font-bold text-slate-700">{c.tripPlaces}</h2>
         {(placeIds.length > 0 || customPlaces.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {placeIds.flatMap((id) => countryPlaces.filter((place) => place.id === id)).map((place) => (
-              <span key={place.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1 text-xs font-bold text-sky-700">
+              <span key={place.id} className="flex items-center gap-1 rounded-full bg-slate-900 py-1 pl-3 pr-1 text-xs font-bold text-white">
                 {localizePlace(place, lang).name}
                 <button
-                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-sky-600"
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white/20 text-white"
                   onClick={() => setPlaceIds(placeIds.filter((id) => id !== place.id))}
                   aria-label={`${c.remove} ${place.name}`}
                 >
@@ -6318,10 +6597,10 @@ function TripEditor({
               </span>
             ))}
             {customPlaces.map((name) => (
-              <span key={name} className="flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-3 pr-1 text-xs font-bold text-amber-800">
+              <span key={name} className="flex items-center gap-1 rounded-full bg-sky-500 py-1 pl-3 pr-1 text-xs font-bold text-white">
                 {sightName(name, lang)}
                 <button
-                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-amber-700"
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white/20 text-white"
                   onClick={() => setCustomPlaces(customPlaces.filter((item) => item !== name))}
                   aria-label={`${c.remove} ${name}`}
                 >
@@ -6345,11 +6624,11 @@ function TripEditor({
             }}
           />
         {(suggestions.length > 0 || canAddTyped) && (
-          <ul className="overflow-hidden rounded-[1.25rem] border border-sky-100 bg-white">
+          <ul className="overflow-hidden">
             {suggestions.map((option) => (
               <li key={option.key}>
                 <button
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-sky-50"
+                  className="flex w-full items-center gap-2 px-1 py-2 text-left text-sm transition active:scale-[0.98]"
                   onClick={() => {
                     option.pick();
                     setCustomDraft("");
@@ -6363,7 +6642,7 @@ function TripEditor({
             ))}
             {canAddTyped && (
               <li>
-                <button className="flex w-full items-center gap-2 border-t border-sky-50 px-3 py-2 text-left text-sm font-bold text-sky-600 hover:bg-sky-50" onClick={addCustomPlace}>
+                <button className="flex w-full items-center gap-2 px-1 py-2 text-left text-sm font-bold text-sky-600" onClick={addCustomPlace}>
                   <Icon name="add" /> {c.addTypedPlace.replace("{name}", typedName)}
                 </button>
               </li>
@@ -6371,16 +6650,15 @@ function TripEditor({
           </ul>
         )}
       </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <StarInput label={c.tripRating} hint={c.tripRatingHint} value={rating} onChange={(score) => setRating(score === rating ? 0 : score)} />
         <label className="mt-4 block text-sm font-bold text-slate-700" htmlFor="trip-thoughts">
           {c.tripThoughts}
         </label>
         <textarea
           id="trip-thoughts"
-          className="mt-3 min-h-40 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm outline-none focus:border-sky-300"
+          className="glass-field mt-3 min-h-40 w-full resize-none rounded-3xl p-4 text-sm"
           maxLength={2000}
-          placeholder={c.tripThoughtsPlaceholder}
           value={thoughts}
           onChange={(event) => setThoughts(event.target.value)}
         />
@@ -6388,15 +6666,15 @@ function TripEditor({
           <Icon name="lock" /> {c.privateNote}
         </p>
       </section>
-      <button className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white" onClick={save}>
+      <button className="w-full rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={save}>
         {c.saveTrip}
       </button>
       {trip &&
         (confirmingDelete ? (
-          <div className="rounded-[1.5rem] bg-rose-50 p-4" role="alertdialog" aria-label={c.deleteTrip}>
+          <div className="glass-card rounded-[1.5rem] p-4" role="alertdialog" aria-label={c.deleteTrip}>
             <p className="text-sm font-bold text-rose-700">{c.deleteTripConfirm}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-white py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+              <button className="glass-btn rounded-full py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
                 {c.cancel}
               </button>
               <button className="rounded-full bg-rose-500 py-2.5 text-sm font-bold text-white" onClick={() => onDelete(trip.id)}>
@@ -6409,6 +6687,85 @@ function TripEditor({
             {c.deleteTrip}
           </button>
         ))}
+    </div>
+  );
+}
+
+// A month picker that matches the app instead of the browser's: tap to unfold a year
+// switcher and a 4×3 grid of months; the panel slides open and closed.
+function MonthPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (month: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const thisYear = new Date().getFullYear();
+  const [pickedYear, pickedMonth] = value ? value.split("-").map(Number) : [0, 0];
+  const [year, setYear] = useState(pickedYear || thisYear);
+  const label = value ? formatMonth(value, lang) : lang === "zh" ? "选个月份" : "Pick a month";
+  const monthName = (month: number) =>
+    lang === "zh" ? `${month}月` : new Date(Date.UTC(2000, month - 1, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+  return (
+    <div className="-mt-2">
+      <button
+        type="button"
+        className={`profile-field flex items-center justify-between text-left ${value ? "" : "text-slate-400"}`}
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+      >
+        <span>{label}</span>
+        <span className={`text-sky-600 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+          <Icon name="expand_more" />
+        </span>
+      </button>
+      <div className="expand" data-open={open}>
+        <div>
+          <div className="pt-3">
+            <div className="flex items-center justify-between px-1">
+              <button type="button" className="glass-btn grid h-8 w-8 place-items-center rounded-full text-slate-700 transition active:scale-90" onClick={() => setYear(year - 1)} aria-label="Previous year">
+                <Icon name="chevron_left" />
+              </button>
+              <span key={year} className="sheet-up text-lg font-black tracking-[-0.03em] text-slate-900">{year}</span>
+              <button
+                type="button"
+                className="glass-btn grid h-8 w-8 place-items-center rounded-full text-slate-700 transition active:scale-90 disabled:opacity-30"
+                onClick={() => setYear(year + 1)}
+                disabled={year >= thisYear + 1}
+                aria-label="Next year"
+              >
+                <Icon name="chevron_right" />
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
+                const active = pickedYear === year && pickedMonth === month;
+                return (
+                  <button
+                    key={month}
+                    type="button"
+                    className={`rounded-full py-2 text-xs font-bold transition duration-200 active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                    onClick={() => {
+                      onChange(`${year}-${String(month).padStart(2, "0")}`);
+                      setOpen(false);
+                    }}
+                    aria-pressed={active}
+                  >
+                    {monthName(month)}
+                  </button>
+                );
+              })}
+            </div>
+            {value && (
+              <button
+                type="button"
+                className="mt-2 w-full py-1.5 text-xs font-bold text-slate-400"
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+              >
+                {lang === "zh" ? "清除" : "Clear"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -6467,11 +6824,14 @@ function ProfileEditor({
     }
   };
   return (
-    <div className="page-slide space-y-5 px-5 pt-5">
-      <BackHeader title={c.editProfile} onBack={onCancel} />
-      <section className="flex flex-col items-center rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+    <div className="page-slide -mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-profile")}>
+      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+        <Icon name="arrow_back_ios_new" />
+      </button>
+      <PosterHeader title="Edit." />
+      <section className="flex flex-col items-center glass-card rounded-[2rem] p-5">
         <label
-          className="relative grid h-24 w-24 cursor-pointer place-items-center rounded-[2rem] bg-gradient-to-br from-sky-400 to-cyan-300 text-3xl font-extrabold text-white shadow-blue transition active:scale-95"
+          className="relative grid h-24 w-24 cursor-pointer place-items-center rounded-[2rem] bg-slate-900 text-3xl font-extrabold text-white shadow-blue transition active:scale-95"
           aria-label={c.changeAvatar}
         >
           <span className="grid h-full w-full place-items-center overflow-hidden rounded-[2rem]">
@@ -6490,7 +6850,7 @@ function ProfileEditor({
         )}
         {avatarError && <p className="mt-1 text-xs font-bold text-rose-500">{c.avatarFailed}</p>}
       </section>
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="space-y-4 glass-card rounded-[2rem] p-4">
         <label className="block text-xs font-bold text-slate-500">
           {c.displayName}
           <input className="profile-field" maxLength={limits.nickname} placeholder={c.namePlaceholder} value={draft.name} onChange={(event) => update({ name: event.target.value })} />
@@ -6500,7 +6860,7 @@ function ProfileEditor({
           <input className="profile-field" placeholder={c.schoolPlaceholder} value={draft.school} onChange={(event) => update({ school: event.target.value })} />
         </label>
       </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
         <div className="mt-3 max-h-[320px] overflow-y-auto pr-1">
           <ExchangeCityPicker lang={lang} value={draft.city} onChange={(city) => update({ city })} />
@@ -6742,53 +7102,52 @@ function ProfilePage({
   }
 
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-sky-200/50 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-cyan-100/60 blur-3xl" />
-        <div className="relative">
-          <div className="flex items-center gap-4">
-            <button
-              className="relative grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-sky-400 to-cyan-300 text-2xl font-extrabold text-white shadow-blue transition duration-300 active:scale-95"
-              onClick={() => setEditing(true)}
-              aria-label={c.editProfile}
-            >
-              {avatar ? <img alt="" className="h-full w-full object-cover" src={avatar} /> : initials}
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold">{profileName.trim() || c.unnamedStudent}</h1>
-              <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-slate-500">
-                <span className="text-sky-500"><Icon name="location_on" /></span>
-                {homeCityLabel(profileCity, lang)}
-              </p>
-              {visitedCountries.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1" aria-label={c.countriesVisited.replace("{n}", String(visitedCountries.length))}>
-                  {visitedCountries.slice(0, 14).map((code) => (
-                    <span key={code} title={countryName(code, lang)}>
-                      <Flag code={code} className="h-3 w-[18px]" />
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-profile")}>
+      <header>
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-xl font-black text-white transition duration-300 active:scale-95"
+            onClick={() => setEditing(true)}
+            aria-label={c.editProfile}
+          >
+            {avatar ? <img alt="" className="h-full w-full object-cover" src={avatar} /> : initials}
+          </button>
+          <span className="flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
+            <Icon name="location_on" />
+            {homeCityLabel(profileCity, lang)}
+          </span>
+          <button className="ml-auto grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/60" onClick={() => setEditing(true)} aria-label={c.editProfile}>
+            <Icon name="settings" />
+          </button>
+        </div>
+        <h1 className="mt-4 break-words text-[3.4rem] font-black leading-[0.86] tracking-[-0.06em]">
+          {(profileName.trim() || c.unnamedStudent) + "."}
+        </h1>
+        {visitedCountries.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1" aria-label={c.countriesVisited.replace("{n}", String(visitedCountries.length))}>
+            {visitedCountries.slice(0, 14).map((code) => (
+              <span key={code} title={countryName(code, lang)}>
+                <Flag code={code} className="h-3 w-[18px]" />
+              </span>
+            ))}
           </div>
-          <div className="mt-5 grid grid-cols-3 divide-x divide-slate-100 rounded-[1.25rem] bg-sky-50/70 py-3 text-center">
-            {[
+        )}
+        <div className="mt-4 grid grid-cols-3 border-t-[1.5px] border-slate-900">
+          {[
               { value: visitedCountries.length, label: c.statCountries, onOpen: onOpenCountries },
               { value: savedPlaces.length, label: c.saved, onOpen: onOpenSaved },
               { value: reviewCount, label: c.reviews, onOpen: onOpenReviews },
             ].map((stat) => (
-              <button key={stat.label} className="transition active:scale-95" onClick={stat.onOpen}>
-                <span className="block text-xl font-extrabold text-slate-800">{stat.value}</span>
-                <span className="block text-[11px] font-bold text-slate-400">{stat.label}</span>
+              <button key={stat.label} className="border-slate-900/15 py-2 pl-3 text-left transition first:pl-0 active:scale-95 [&:not(:last-child)]:border-r" onClick={stat.onOpen}>
+                <span className="block text-[2rem] font-black leading-none tracking-[-0.04em] text-slate-900">{stat.value}</span>
+                <span className="mt-1 block text-[11px] font-medium text-slate-500">{stat.label}</span>
               </button>
-            ))}
-          </div>
+          ))}
         </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+      </header>
+      <section className="glass-card rounded-[2rem] p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{c.badgeWall}</h2>
+          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.badgeWall}</h2>
           <button className="flex items-center text-sm font-bold text-sky-600" onClick={() => setShowAllMedals(true)}>
             {c.allMedals} <Icon name="chevron_right" />
           </button>
@@ -6800,7 +7159,7 @@ function ProfilePage({
         </div>
       </section>
       {quests.some((quest) => quest.done < quest.total) && (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+        <section className="glass-card rounded-[2rem] p-4">
           <SectionHeader title={c.weeklyQuest} icon="flag" />
           <div className="mt-4 space-y-3">
             {quests.map((quest) => (
@@ -6809,7 +7168,7 @@ function ProfilePage({
           </div>
         </section>
       )}
-      <section className="divide-y divide-slate-100 overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-soft">
+      <section className="glass-card divide-y divide-white/60 overflow-hidden rounded-[2rem]">
         {[
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
@@ -6826,7 +7185,7 @@ function ProfilePage({
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
           <Icon name="logout" /> {c.signOut}
         </button>
@@ -6885,21 +7244,21 @@ function ProfilePage({
 
 function LanguageToggle({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void }) {
   return (
-    <div className="relative grid h-9 w-20 shrink-0 grid-cols-2 rounded-full border border-white/70 bg-white/80 p-1 shadow-soft backdrop-blur">
+    <div className="glass-btn relative grid h-9 w-20 shrink-0 grid-cols-2 rounded-full p-1">
       <span
-        className="absolute left-1 top-1 h-7 w-[calc(50%-0.25rem)] rounded-full bg-sky-100 shadow-soft transition-transform duration-300"
+        className="absolute left-1 top-1 h-7 w-[calc(50%-0.25rem)] rounded-full bg-slate-900 transition-transform duration-300"
         style={{ transform: lang === "zh" ? "translateX(100%)" : "translateX(0)" }}
         aria-hidden="true"
       />
       <button
-        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "en" ? "text-sky-700" : "text-slate-500"}`}
+        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "en" ? "text-white" : "text-slate-600"}`}
         onClick={() => setLang("en")}
         aria-pressed={lang === "en"}
       >
         EN
       </button>
       <button
-        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "zh" ? "text-sky-700" : "text-slate-500"}`}
+        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "zh" ? "text-white" : "text-slate-600"}`}
         onClick={() => setLang("zh")}
         aria-pressed={lang === "zh"}
       >
@@ -6939,12 +7298,11 @@ function SearchBox({
   );
 }
 
-function SectionHeader({ title, icon, action, badge }: { title: string; icon?: string; action?: string; badge?: string }) {
+function SectionHeader({ title, action, badge }: { title: string; icon?: string; action?: string; badge?: string }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
         {title}
-        {icon && <span className="text-sky-500"><Icon name={icon} /></span>}
       </h2>
       {action && <button className="font-sans text-sm font-semibold text-sky-600">{action}</button>}
       {badge && <span className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-sky-600 shadow-soft">{badge}</span>}
@@ -6967,7 +7325,7 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/75 bg-white/78 px-2 shadow-nav backdrop-blur-3xl">
+      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-sky-500 bg-sky-500 px-2 shadow-blue">
         <span
           className="nav-active-pill"
           style={{ width: `calc((100% - 1rem) / ${items.length})`, transform: `translateX(${activeIndex * 100}%)` }}
@@ -6978,13 +7336,13 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
           return (
             <button
               key={item.page}
-              className={`relative z-10 flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-colors duration-300 ${active ? "text-slate-900" : "text-slate-500 hover:text-sky-600"}`}
+              className={`relative z-10 flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-colors duration-300 ${active ? "text-sky-600" : "text-white/80 hover:text-white"}`}
               onClick={() => setPage(item.page)}
               aria-current={active ? "page" : undefined}
             >
               <span className={`relative ${active ? "text-[28px]" : "text-[25px]"} leading-none`}>
                 <Icon name={item.icon} filled={active} />
-                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
+                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sky-500 bg-rose-500" aria-hidden="true" />}
               </span>
               <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
                 {item.label}
@@ -6994,42 +7352,6 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
         })}
       </div>
     </nav>
-  );
-}
-
-function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <header className="flex items-center gap-3">
-      <button className="grid h-11 w-11 place-items-center rounded-full bg-white text-sky-500 shadow-soft" onClick={onBack}>
-        <Icon name="arrow_back_ios_new" />
-      </button>
-      <span className="text-lg font-bold text-slate-800">{title}</span>
-    </header>
-  );
-}
-
-function InfoRow({ icon, title, value, action, actionHref }: { icon: string; title: string; value: string; action?: string; actionHref?: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-3xl border border-white/70 bg-white/90 p-4 shadow-soft">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-sky-50 text-sky-500">
-        <Icon name={icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-bold">{title}</h3>
-        <p className="text-sm text-slate-500">{value}</p>
-      </div>
-      {action && actionHref && (
-        <a
-          className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-white"
-          href={actionHref}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {action}
-        </a>
-      )}
-      {action && !actionHref && <button className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-white">{action}</button>}
-    </div>
   );
 }
 
@@ -7055,7 +7377,7 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
         {status === "done" ? (
           <div className="py-4 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-500">
@@ -7068,15 +7390,13 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
           </div>
         ) : (
           <>
-            <h2 className="text-lg font-extrabold">{isFeedback ? c.feedbackTitle : c.reportTitle}</h2>
-            {isFeedback ? (
-              <p className="mt-1 text-sm leading-6 text-slate-500">{c.feedbackHint}</p>
-            ) : (
+            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{isFeedback ? c.feedbackTitle : c.reportTitle}</h2>
+            {!isFeedback && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {(["wrong", "spam", "offensive", "other"] as const).map((item) => (
                   <button
                     key={item}
-                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${reason === item ? "bg-sky-500 text-white" : "bg-sky-50 text-slate-600"}`}
+                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${reason === item ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
                     onClick={() => setReason(item)}
                     aria-pressed={reason === item}
                   >
@@ -7086,15 +7406,14 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
               </div>
             )}
             <textarea
-              className="profile-field mt-3 min-h-24 resize-none font-semibold"
+              className="glass-field mt-3 min-h-28 w-full resize-none rounded-3xl p-4 text-sm font-semibold"
               maxLength={500}
-              placeholder={isFeedback ? c.feedbackPlaceholder : c.reportNotePlaceholder}
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />
             {status === "error" && <p className="mt-2 text-xs font-bold text-rose-500">{c.reportFailed}</p>}
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={onClose}>
+              <button className="glass-btn rounded-full py-3 text-sm font-bold text-slate-600" onClick={onClose}>
                 {c.cancel}
               </button>
               <button
@@ -7371,46 +7690,66 @@ function PhotoCropper({
 
 function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const c = copy[lang];
-  const [showCredits, setShowCredits] = useState(false);
+  // One section open at a time: titles first, tap one to read it.
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   // The built-in photos come from Wikimedia Commons, whose licences ask for a credit.
   const credited = examplePlaces.filter((place) => place.image && place.imageCredit);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useBatchReveal(listRef, "privacy", sheetRef);
+  const sections = [
+    ...c.privacyPoints.map((point) => ({ title: point.title, body: <p className="text-sm leading-6 text-slate-600">{point.body}</p> })),
+    {
+      title: c.photoCredit,
+      body: (
+        <>
+          <p className="text-sm leading-6 text-slate-600">{c.photoCreditsHint}</p>
+          <ul className="mt-2 max-h-64 divide-y divide-white/60 overflow-y-auto">
+            {credited.map((place) => (
+              <li key={place.id}>
+                <a className="flex items-center justify-between gap-3 py-2 text-xs" href={place.imageCredit} target="_blank" rel="noreferrer">
+                  <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
+                  <span className="shrink-0 font-bold text-sky-600">Wikimedia</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+    },
+  ];
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.privacyTitle}>
-        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
-          <span className="text-sky-500"><Icon name="shield_lock" /></span> {c.privacyTitle}
-        </h2>
-        <ul className="mt-4 space-y-3">
-          {c.privacyPoints.map((point) => (
-            <li key={point.title} className="rounded-2xl bg-sky-50/70 p-3">
-              <p className="text-sm font-bold text-slate-800">{point.title}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{point.body}</p>
-            </li>
-          ))}
-          <li className="rounded-2xl bg-sky-50/70 p-3">
-            <button className="flex w-full items-center justify-between text-left" onClick={() => setShowCredits((open) => !open)} aria-expanded={showCredits}>
-              <span className="text-sm font-bold text-slate-800">{c.photoCredit}</span>
-              <span className={`text-slate-400 transition-transform ${showCredits ? "rotate-180" : ""}`}>
-                <Icon name="expand_more" />
-              </span>
-            </button>
-            <p className="mt-1 text-sm leading-6 text-slate-600">{c.photoCreditsHint}</p>
-            {showCredits && (
-              <ul className="mt-2 max-h-64 divide-y divide-sky-100 overflow-y-auto">
-                {credited.map((place) => (
-                  <li key={place.id}>
-                    <a className="flex items-center justify-between gap-3 py-2 text-xs" href={place.imageCredit} target="_blank" rel="noreferrer">
-                      <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
-                      <span className="shrink-0 font-bold text-sky-600">Wikimedia</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
+      <section
+        ref={sheetRef}
+        className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl no-scrollbar sm:rounded-[2rem]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={c.privacyTitle}
+      >
+        <h2 className="text-[2rem] font-black leading-none tracking-[-0.05em]">{c.privacyTitle}</h2>
+        <ul ref={listRef} className="mt-5 space-y-2.5">
+          {sections.map((section, index) => {
+            const open = openIndex === index;
+            return (
+              <li key={section.title} className="glass-card rounded-[1.5rem]">
+                <button className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left" onClick={() => setOpenIndex(open ? null : index)} aria-expanded={open}>
+                  <span className="text-sm font-extrabold text-slate-900">{section.title}</span>
+                  <span className={`text-slate-500 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+                    <Icon name="expand_more" />
+                  </span>
+                </button>
+                <div className="expand" data-open={open}>
+                  <div>
+                    <div className="px-4 pb-4">{section.body}</div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
-        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={onClose}>
           {c.close}
         </button>
       </section>
@@ -7427,7 +7766,6 @@ function ReviewComposer({
   setText,
   profileName,
   setProfileName,
-  first,
   onPublished,
 }: {
   lang: Lang;
@@ -7436,7 +7774,6 @@ function ReviewComposer({
   setText: (value: string) => void;
   profileName: string;
   setProfileName: (value: string) => void;
-  first: boolean;
   onPublished: (review: SharedReview) => void;
 }) {
   const c = copy[lang];
@@ -7462,11 +7799,10 @@ function ReviewComposer({
     onPublished(result.data.review);
   };
   return (
-    <section className="rounded-[1.7rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+    <section className="glass-card rounded-[1.7rem] p-3">
       <textarea
-        className="min-h-20 w-full resize-none rounded-2xl bg-sky-50/60 p-3 text-sm outline-none focus:bg-sky-50"
+        className="glass-field min-h-24 w-full resize-none rounded-2xl p-3 text-sm"
         maxLength={limits.review}
-        placeholder={first ? c.beFirstReview : c.reviewPlaceholder}
         value={text}
         onChange={(event) => setText(event.target.value)}
         aria-label={c.writeReview}
@@ -7493,7 +7829,7 @@ function ReviewComposer({
         />
       )}
       <div className="mt-2 flex items-center gap-2">
-        <label className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-sky-50 text-sky-600" aria-label={c.addPhoto} title={c.addPhoto}>
+        <label className="glass-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-slate-700" aria-label={c.addPhoto} title={c.addPhoto}>
           <Icon name="add_photo_alternate" />
           <input
             className="sr-only"
@@ -7508,18 +7844,25 @@ function ReviewComposer({
             }}
           />
         </label>
+        {/* A real switch, so it reads as something you can turn on and off. */}
         <button
-          className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition active:scale-95 ${inFeed ? "bg-sky-50 text-sky-600" : "bg-slate-50 text-slate-400"}`}
+          type="button"
+          role="switch"
+          aria-checked={inFeed}
+          className="flex h-10 shrink-0 items-center gap-2 px-1 text-xs font-bold text-slate-700"
           onClick={() => setInFeed((on) => !on)}
-          aria-pressed={inFeed}
           title={inFeed ? c.inFeedOnHint : c.inFeedOffHint}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{inFeed ? "forum" : "speaker_notes_off"}</span>
-          {inFeed ? c.inFeedOn : c.inFeedOff}
+          <span className={`relative h-6 w-10 rounded-full transition-colors duration-300 ${inFeed ? "bg-sky-500" : "bg-slate-300"}`}>
+            <span
+              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ease-out ${inFeed ? "translate-x-4" : ""}`}
+            />
+          </span>
+          {c.inFeedOn}
         </button>
         <span className="min-w-0 flex-1" />
         <button
-          className="shrink-0 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue disabled:opacity-40 disabled:shadow-none"
+          className="shrink-0 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue transition active:scale-95 disabled:opacity-40 disabled:shadow-none"
           disabled={!canPublish}
           onClick={publish}
         >
@@ -7742,7 +8085,7 @@ function CountryChips({
       <button
         key={item.code}
         title={item[lang]}
-        className={`truncate rounded-full px-2 py-2.5 text-center text-xs font-bold transition duration-300 active:scale-95 ${active ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
+        className={`truncate rounded-full px-2 py-2.5 text-center text-xs font-bold transition duration-300 active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
         onClick={() => onChange(single ? [item.code] : active ? selected.filter((code) => code !== item.code) : [...selected, item.code])}
         aria-pressed={active}
       >
@@ -7754,7 +8097,7 @@ function CountryChips({
     <div className="space-y-2">
       <div className="grid grid-cols-3 gap-2">{popular.map(chip)}</div>
       <button
-        className="flex w-full items-center justify-center gap-1 rounded-full border border-dashed border-sky-200 py-2 text-xs font-bold text-sky-600 transition active:scale-[0.98]"
+        className="flex w-full items-center justify-center gap-1 py-2 text-xs font-bold text-sky-600 transition active:scale-[0.98]"
         onClick={() => setShowAll((open) => !open)}
         aria-expanded={showAll}
       >
@@ -7780,21 +8123,23 @@ function CountryField({ lang, label, value, onChange }: { lang: Lang; label: str
           <Flag code={value} className="h-4 w-6" />
           {countryName(value, lang)}
         </span>
-        <span className="text-sky-500"><Icon name={open ? "expand_less" : "expand_more"} /></span>
+        <span className={`text-sky-600 transition-transform duration-300 ${open ? "rotate-180" : ""}`}><Icon name="expand_more" /></span>
       </button>
-      {open && (
-        <div className="picker-popover mt-2 rounded-[1.5rem] bg-white p-3 shadow-soft">
-          <CountryChips
-            lang={lang}
-            selected={[value]}
-            single
-            onChange={(codes) => {
-              onChange(codes[0] as CountryCode);
-              setOpen(false);
-            }}
-          />
+      <div className="expand" data-open={open}>
+        <div>
+          <div className="pt-3">
+            <CountryChips
+              lang={lang}
+              selected={[value]}
+              single
+              onChange={(codes) => {
+                onChange(codes[0] as CountryCode);
+                setOpen(false);
+              }}
+            />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -7880,7 +8225,7 @@ type AchievementId =
   | "perfect";
 
 // Medals share the app's blue: filled coin when earned, blue ring while under way, grey when locked.
-const medalRing = "#0ea5e9";
+const medalRing = "#2340ff";
 
 type MedalProgress = {
   id: AchievementId;
@@ -7917,26 +8262,24 @@ function MedalsSheet({
   const earned = achievements.filter((item) => item.current);
   const next = nextMedalToChase(achievements);
   const groups = [
-    { title: c.medalsEarned, icon: "military_tech", items: earned },
-    { title: c.medalsInProgress, icon: "trending_up", items: achievements.filter((item) => !item.current && item.done > 0).sort((a, b) => b.progress - a.progress) },
-    { title: c.medalsNotStarted, icon: "lock", items: achievements.filter((item) => item.done === 0) },
+    { title: c.medalsEarned, items: earned },
+    { title: c.medalsInProgress, items: achievements.filter((item) => !item.current && item.done > 0).sort((a, b) => b.progress - a.progress) },
+    { title: c.medalsNotStarted, items: achievements.filter((item) => item.done === 0) },
   ].filter((group) => group.items.length > 0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const groupsRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(groupsRef, "medals", scrollRef);
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
-        <header className="flex items-center gap-3">
-          <button className="glass-icon shrink-0" onClick={onClose} aria-label={c.close}>
-            <Icon name="arrow_back_ios_new" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-extrabold">{c.badgeWall}</h1>
-            <p className="text-sm text-slate-500">{earned.length > 0 ? c.medalsEarnedCount.replace("{n}", String(earned.length)) : c.medalsNoneYet}</p>
-          </div>
-        </header>
+    <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
+      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5" style={pageBackdrop("bg-profile")}>
+        <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <PosterHeader title="Honours." />
 
         {next && (
           <button
-            className={`relative block w-full overflow-hidden rounded-[2rem] bg-gradient-to-br p-5 text-left text-white shadow-nav transition active:scale-[0.99] from-sky-500 to-blue-500`}
+            className="relative block w-full overflow-hidden rounded-[2rem] border border-white/30 bg-sky-500/85 p-5 text-left text-white shadow-blue backdrop-blur-xl transition active:scale-[0.99]"
             onClick={() => onOpen(next.id)}
           >
             <span className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full bg-white/20 blur-xl" />
@@ -7961,12 +8304,12 @@ function MedalsSheet({
           </button>
         )}
 
+        <div ref={groupsRef} className="space-y-4">
         {groups.map((group) => (
-          <section key={group.title} className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-            <h2 className="flex items-center gap-1.5 text-base font-bold">
-              <span className="text-slate-400"><Icon name={group.icon} /></span>
+          <section key={group.title} className="glass-card rounded-[2rem] p-5">
+            <h2 className="flex items-baseline gap-2 text-[1.4rem] font-black leading-none tracking-[-0.04em]">
               {group.title}
-              <span className="text-sm text-slate-400">{group.items.length}</span>
+              <span className="text-sm font-bold text-slate-400">{group.items.length}</span>
             </h2>
             <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
               {group.items.map((item) => (
@@ -7975,6 +8318,7 @@ function MedalsSheet({
             </div>
           </section>
         ))}
+        </div>
       </div>
     </div>
   );

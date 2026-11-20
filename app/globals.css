@@ -1,18 +1,29 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Inter+Tight:wght@300;400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #edf7ff;
-  --foreground: #0f2137;
+  --background: #ecebe8;
+  --foreground: #141414;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --shadow-soft: 0 10px 30px -12px rgba(59, 158, 235, 0.28);
-  --shadow-blue: 0 10px 24px -8px rgba(59, 158, 235, 0.55);
-  --shadow-sky: 0 18px 34px -12px rgba(59, 158, 235, 0.5);
+  --font-sans: "Inter Tight", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* Electric blue: the app's old sky palette is remapped here, so every sky-* class follows. */
+  --color-sky-50: #eef0ff;
+  --color-sky-100: #dfe3ff;
+  --color-sky-200: #c2caff;
+  --color-sky-300: #97a5ff;
+  --color-sky-400: #5f74ff;
+  --color-sky-500: #2340ff;
+  --color-sky-600: #1a31d6;
+  --color-sky-700: #1526ab;
+  --color-sky-800: #121f85;
+  --color-sky-900: #0f1a66;
+  --shadow-soft: 0 10px 28px -16px rgba(20, 20, 20, 0.22);
+  --shadow-blue: 0 10px 24px -10px rgba(35, 64, 255, 0.5);
+  --shadow-sky: 0 18px 34px -14px rgba(35, 64, 255, 0.45);
   --shadow-nav: 0 22px 54px -14px rgba(15, 33, 55, 0.35), 0 8px 24px -14px rgba(75, 163, 227, 0.45);
   --shadow-inner-pill: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -18px 34px rgba(15, 23, 42, 0.06), 0 8px 22px -16px rgba(15, 23, 42, 0.28);
 }
@@ -27,7 +38,7 @@ body {
   min-height: 100%;
   background: var(--background);
   color: var(--foreground);
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: "Inter Tight", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   overscroll-behavior: none;
   /* No double-tap zoom, and no font inflation when the phone rotates. */
   touch-action: manipulation;
@@ -73,6 +84,28 @@ body {
   vertical-align: middle;
 }
 
+/* Frosted glass for feed cards: lets the blue grain behind show through, blurred. */
+.glass-card {
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 12px 32px -20px rgba(15, 26, 102, 0.4);
+}
+
+.glass-btn {
+  background: rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(15, 26, 102, 0.08),
+    0 8px 20px -12px rgba(15, 26, 102, 0.45);
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -98,8 +131,10 @@ body {
   margin-top: 0.25rem;
   width: 100%;
   border-radius: 1.25rem;
-  border: 1px solid rgba(186, 230, 253, 0.9);
-  background: rgba(240, 249, 255, 0.68);
+  border: 1px solid rgba(15, 26, 102, 0.14);
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   padding: 0.7rem 0.9rem;
   color: #1e293b;
   font-size: 0.9rem;
@@ -114,10 +149,41 @@ body {
 }
 
 .profile-field:focus {
-  border-color: rgba(14, 165, 233, 0.55);
+  border-color: rgba(35, 64, 255, 0.5);
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 10px 24px -16px rgba(14, 165, 233, 0.55);
+  box-shadow: 0 10px 24px -16px rgba(35, 64, 255, 0.5);
   transform: translateY(-1px);
+}
+
+/* Glass text boxes (reviews, trip notes). */
+.glass-field {
+  border: 1px solid rgba(15, 26, 102, 0.14);
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  outline: none;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.glass-field:focus {
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 24px -16px rgba(35, 64, 255, 0.5);
+}
+
+/* Smooth open/close for inline panels: animate grid rows from 0fr to 1fr. */
+.expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease;
+}
+.expand[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.expand > * {
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* The big "hello" on a country page: heavy italic poster lettering. */
@@ -152,8 +218,8 @@ body {
   width: calc((100% - 1rem) / 4);
   height: 62px;
   border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.08);
-  box-shadow: var(--shadow-inner-pill);
+  background: #ffffff;
+  box-shadow: 0 6px 16px -8px rgba(15, 26, 102, 0.45);
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
     width 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -173,8 +239,8 @@ body {
   bottom: 0.25rem;
   z-index: 0;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
-  box-shadow: 0 10px 22px -10px rgba(14, 165, 233, 0.75);
+  background: #2340ff;
+  box-shadow: 0 10px 22px -12px rgba(35, 64, 255, 0.7);
   transition:
     transform 430ms cubic-bezier(0.22, 1, 0.36, 1),
     width 430ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -301,6 +367,29 @@ body {
   animation: sheet-up-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* Place page entrance: the photo settles from a slight zoom, then the name and the rest rise in. */
+.detail-hero {
+  animation: detail-hero-in 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.detail-rise {
+  animation: detail-rise-in 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes detail-hero-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes detail-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 @keyframes page-fade-in {
   from {
     opacity: 0;
@@ -311,7 +400,7 @@ body {
 @keyframes page-expand-in {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.96);
+    transform: translateY(28px);
   }
 }
 
@@ -405,6 +494,8 @@ body {
   .welcome-plane,
   .picker-popover,
   .page-fade,
+  .detail-hero,
+  .detail-rise,
   .page-expand,
   .page-slide,
   .page-back,
