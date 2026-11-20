@@ -132,3 +132,17 @@ export const spotAvatars = sqliteTable("spot_avatars", {
   spotId: integer("spot_id").primaryKey(),
   dataUrl: text("data_url").notNull(),
 });
+
+// Moving to another device (or from Safari to the home-screen app): one phone parks its local
+// data under a short random code; the other phone claims it once. Rows expire after 15 minutes
+// and are deleted when claimed. `clientHash` limits how often one network can make codes.
+export const transfers = sqliteTable(
+  "transfers",
+  {
+    code: text("code").primaryKey(),
+    payload: text("payload").notNull(),
+    clientHash: text("client_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("transfers_client_idx").on(table.clientHash, table.createdAt)],
+);

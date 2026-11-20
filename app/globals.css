@@ -46,6 +46,12 @@ body {
   text-size-adjust: 100%;
 }
 
+/* The page colour lives on <html> only. If <body> painted it too, it would cover the fixed
+   grain layers that sit behind each page at a negative z-index. */
+body {
+  background: transparent;
+}
+
 /* Keep content clear of the notch when opened from the home screen. */
 body {
   padding-top: env(safe-area-inset-top);

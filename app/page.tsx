@@ -26,6 +26,7 @@ import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 import { loadGsap, useBatchReveal } from "./batch-reveal";
+import { TransferSheet } from "./transfer-sheet";
 
 type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
@@ -686,6 +687,7 @@ const copy = {
     privacyPoints: [
       { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
+      { title: "Moving devices (transfer code)", body: "When you get a transfer code, this browser's EuroTour data is parked on our server for at most 15 minutes. It is deleted as soon as the code is used on the new device, or when it expires. No account, and it isn't tied to your name or device." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
       { title: "Usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the EuroTour team can see. No saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
@@ -710,7 +712,7 @@ const copy = {
       { icon: "open_in_browser", text: "Choose “Open in browser”" },
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
-    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, setup done in the browser doesn't carry over.",
+    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself; if you've already used it, get a transfer code from Profile → Move to another device.",
     welcomeInstallTitle: "Add to home screen first",
     installLater: "Maybe later",
     installDone: "I've added it",
@@ -1148,6 +1150,7 @@ const copy = {
     privacyPoints: [
       { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
+      { title: "搬家（迁移码）", body: "生成迁移码时，这个浏览器里的 EuroTour 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
       { title: "使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 EuroTour 团队能看到。不包含收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
@@ -1172,7 +1175,7 @@ const copy = {
       { icon: "open_in_browser", text: "选「在浏览器中打开」" },
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
-    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里填的设置不会带到桌面 App 里。",
+    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里；已经用过的话，在「我的 → 搬家」生成迁移码带过去。",
     welcomeInstallTitle: "先添加到桌面",
     installLater: "以后再说",
     installDone: "我已添加",
@@ -1823,8 +1826,10 @@ function googleMapsSearchUrl(place: Place) {
 }
 
 const storageKey = "eurotour:v1";
-const mainBackground =
-  "min-h-screen bg-[#ecebe8] text-slate-900";
+// No background on <main>: the page colour comes from <body>, so fixed grain layers placed
+// behind a page (negative z-index) show through without each page needing its own stacking
+// context, which would trap pop-up sheets underneath the bottom nav.
+const mainBackground = "min-h-screen text-slate-900";
 
 const defaultState: StoredState = {
   onboarded: false,
@@ -2853,6 +2858,7 @@ function WelcomeScreen({
   onStart: () => void;
   onShowInstall: () => void;
 }) {
+  const [transferOpen, setTransferOpen] = useState(false);
   const c = copy[lang];
   const platform = installPlatform();
   const canInstall = platform !== "standalone" && platform !== "desktop";
@@ -2927,6 +2933,11 @@ function WelcomeScreen({
         >
           {c.welcomeStart} <Icon name="arrow_forward" />
         </button>
+        {/* Already used EuroTour in Safari or on another phone: bring that data here first. */}
+        <button className="welcome-rise mt-2 w-full py-2.5 text-sm font-bold text-slate-500" style={{ animationDelay: "480ms" }} onClick={() => setTransferOpen(true)}>
+          {lang === "zh" ? "用过 EuroTour？输入迁移码" : "Used EuroTour before? Enter a transfer code"}
+        </button>
+        {transferOpen && <TransferSheet lang={lang} startWith="receive" onClose={() => setTransferOpen(false)} />}
       </div>
     </div>
   );
@@ -2977,7 +2988,7 @@ function OnboardingPage({
 
   const questions = [c.nameQuestion, c.cityQuestion, c.visitedQuestion, c.wishQuestion];
   return (
-    <div className="relative isolate flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
+    <div className="relative flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
       <PageBackdrop image="bg-trips" />
       <header className="flex items-center gap-3">
         <button
@@ -3433,7 +3444,7 @@ function FeedPage({
   const feedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
-    <div className="relative isolate min-h-screen space-y-4 px-5 pb-8 pt-5">
+    <div className="relative min-h-screen space-y-4 px-5 pb-8 pt-5">
       <PageBackdrop image="bg-feed" />
       <PosterHeader
         title="Latest."
@@ -4195,7 +4206,7 @@ function CountryPage({
   const name = countryName(code, lang);
   const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
-    <div className="relative isolate pb-6">
+    <div className="relative pb-6">
       <CountryGlow code={code} />
       <GreetingHero
         lang={lang}
@@ -4997,7 +5008,7 @@ function DetailPage({
   };
   const tint = usePhotoTint(displayPlace.image);
   return (
-    <div className="relative isolate pb-6">
+    <div className="relative pb-6">
       {/* A wash of the photo's own colour behind the page, fading out as you scroll down. */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[1100px] transition-opacity duration-700"
@@ -5343,7 +5354,7 @@ function SavedPage({
   const savedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
-    <div className="relative isolate space-y-5 px-5 pt-5">
+    <div className="relative space-y-5 px-5 pt-5">
       <PageBackdrop image="bg-saved" />
       <div>
         <PosterHeader title="Saved." />
@@ -5735,7 +5746,7 @@ function SharePage({
   };
 
   return (
-    <div className="relative isolate min-h-screen space-y-5 px-5 pb-8 pt-5">
+    <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
       <PageBackdrop image="bg-feed" />
       <div className="flex items-center gap-3">
         <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
@@ -6179,7 +6190,7 @@ function CountrySheet({
   const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up relative isolate mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
+      <div className="sheet-up relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
         <CountryGlow code={code} />
         <GreetingHero
           lang={lang}
@@ -6356,7 +6367,7 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="relative isolate space-y-5 px-5 pt-5">
+    <div className="relative space-y-5 px-5 pt-5">
       <PageBackdrop image="bg-trips" />
       <PosterHeader
         title="Trips."
@@ -6485,7 +6496,7 @@ function TripEditor({
   };
 
   return (
-    <div className="relative isolate min-h-screen space-y-5 px-5 pb-8 pt-5">
+    <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
       <PageBackdrop image="bg-trips" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
@@ -6746,7 +6757,7 @@ function ProfileEditor({
     }
   };
   return (
-    <div className="relative isolate page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
+    <div className="relative page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
       <PageBackdrop image="bg-profile" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
@@ -6952,6 +6963,7 @@ function ProfilePage({
   const [moreOpen, setMoreOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
@@ -7025,7 +7037,7 @@ function ProfilePage({
   }
 
   return (
-    <div className="relative isolate space-y-5 px-5 pt-5">
+    <div className="relative space-y-5 px-5 pt-5">
       <PageBackdrop image="bg-profile" />
       <header>
         <div className="flex items-center gap-3 pt-2">
@@ -7097,6 +7109,7 @@ function ProfilePage({
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
+          { icon: "move_up", label: lang === "zh" ? "搬家：换设备或添加到桌面" : "Move to another device", onClick: () => setTransferOpen(true) },
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (
@@ -7108,6 +7121,7 @@ function ProfilePage({
         ))}
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
+      {transferOpen && <TransferSheet lang={lang} onClose={() => setTransferOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="glass-card rounded-[2rem] p-4">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
@@ -8196,7 +8210,7 @@ function MedalsSheet({
   useBatchReveal(groupsRef, "medals", scrollRef);
   return (
     <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
-      <div className="relative isolate sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
+      <div className="relative sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
         <PageBackdrop image="bg-profile" />
         <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
