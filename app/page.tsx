@@ -27,6 +27,8 @@ import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 import { loadGsap, useBatchReveal } from "./batch-reveal";
 import { TransferSheet } from "./transfer-sheet";
+import { PosterSheet } from "./poster-sheet";
+import type { PosterData } from "./poster-canvas";
 
 type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
@@ -2657,6 +2659,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
           {onboarded && page === "trips" && (
             <TripsPage
               lang={lang}
+              profileName={profileName}
               trips={trips}
               places={places}
               visitedCountries={visitedCountries}
@@ -6700,8 +6703,67 @@ function formatMonth(month: string, lang: Lang) {
   return new Date(Date.UTC(year, monthNumber - 1, 1)).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB", { year: "numeric", month: "long", timeZone: "UTC" });
 }
 
+// What goes on a "Been there." poster, from the user's own records only: countries lit on the
+// map, trip cities and months, places in trips and check-ins. Nothing is filled in or guessed.
+const posterMonth = (month: string) => {
+  const [year, number] = month.split("-").map(Number);
+  return { year, label: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][number - 1] ?? "" };
+};
+function posterRange(months: string[]) {
+  const sorted = [...new Set(months.filter((month) => /^\d{4}-\d{2}$/.test(month)))].sort();
+  if (sorted.length === 0) return { short: "", long: "", numeric: "" };
+  const first = posterMonth(sorted[0]);
+  const last = posterMonth(sorted[sorted.length - 1]);
+  const single = sorted.length === 1 || sorted[0] === sorted[sorted.length - 1];
+  return {
+    short: single ? `${first.label} ${first.year}` : first.year === last.year ? `${first.label}–${last.label} ${last.year}` : `${first.label} ${first.year}–${last.label} ${last.year}`,
+    long: single ? `${first.label} ${first.year}` : `${first.label} ${first.year} — ${last.label} ${last.year}`,
+    numeric: single ? sorted[0] : `${sorted[0]} → ${sorted[sorted.length - 1]}`,
+  };
+}
+
+function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[]): PosterData {
+  const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
+  const codes = [...new Set([...visitedCountries, ...trips.map((trip) => trip.country), ...checkedIn.map((place) => place.country)])];
+  const coords = new Map(exchangeCities.map((city) => [city.name.toLowerCase(), city]));
+  const firstMonth = (code: string) => trips.filter((trip) => trip.country === code && trip.month).map((trip) => trip.month).sort()[0] ?? "9999";
+  const ordered = [...codes].sort((a, b) => firstMonth(a).localeCompare(firstMonth(b)));
+  const countriesOut = ordered.map((code) => {
+    const countryTrips = trips.filter((trip) => trip.country === code);
+    const cities = [...new Set([
+      ...countryTrips.map((trip) => trip.city.trim()).filter(Boolean).map((city) => localizeCity(city, "en")),
+      ...checkedIn.filter((place) => place.country === code).map((place) => localizeCity(place.city, "en")),
+    ])];
+    const placeNames = [...new Set([
+      ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => places.find((place) => place.id === id)?.name).filter((value): value is string => Boolean(value))),
+      ...countryTrips.flatMap((trip) => trip.customPlaces.map((custom) => sightName(custom, "en"))),
+      ...checkedIn.filter((place) => place.country === code).map((place) => place.name),
+    ])];
+    return { code, name: countryName(code, "en"), cities, when: posterRange(countryTrips.map((trip) => trip.month)).short, places: placeNames };
+  });
+  const cityNames = [...new Set(countriesOut.flatMap((country) => country.cities))];
+  const period = posterRange(trips.map((trip) => trip.month));
+  return {
+    name: name.trim(),
+    countryCount: codes.length,
+    cityCount: cityNames.length,
+    placeCount: new Set(countriesOut.flatMap((country) => country.places)).size,
+    tripCount: trips.length,
+    periodShort: period.long,
+    periodNumeric: period.numeric,
+    countries: countriesOut,
+    cities: cityNames.map((city) => {
+      const found = coords.get(city.toLowerCase());
+      return found ? { name: city, lng: found.lng, lat: found.lat } : { name: city };
+    }),
+    places: [...new Set(countriesOut.flatMap((country) => country.places))],
+    visitedCodes: codes,
+  };
+}
+
 function TripsPage({
   lang,
+  profileName,
   trips,
   places,
   visitedCountries,
@@ -6717,6 +6779,7 @@ function TripsPage({
   onMarkVisited,
 }: {
   lang: Lang;
+  profileName: string;
   trips: Trip[];
   places: Place[];
   visitedCountries: string[];
@@ -6734,6 +6797,7 @@ function TripsPage({
 }) {
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
+  const [posterOpen, setPosterOpen] = useState(false);
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
@@ -6757,6 +6821,24 @@ function TripsPage({
         }
       />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
+      {visitedCountries.length > 0 && (
+        <button
+          className="glass-card flex w-full items-center gap-3 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
+          onClick={() => setPosterOpen(true)}
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
+            <Icon name="photo_library" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[1.15rem] font-black leading-tight tracking-[-0.03em] text-slate-900">Been there.</span>
+            <span className="block text-xs font-semibold text-slate-500">{lang === "zh" ? "生成我的旅途海报" : "Make my trip poster"}</span>
+          </span>
+          <span className="text-slate-400"><Icon name="chevron_right" /></span>
+        </button>
+      )}
+      {posterOpen && (
+        <PosterSheet lang={lang} data={buildPosterData(profileName, visitedCountries, trips, places, visitedPlaceIds)} onClose={() => setPosterOpen(false)} />
+      )}
       <YourTrips
         lang={lang}
         visitedCountries={visitedCountries}
