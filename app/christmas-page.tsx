@@ -157,6 +157,14 @@ export function ChristmasBanner({ lang, onOpen }: { lang: Lang; onOpen: () => vo
 // cell, so the card is as tall as the taller face.
 // Editorial layout: a full-bleed square-cornered photo with the name set over its lower edge,
 // then an index/type/country line with the dates in blue. Tap to open the practical details.
+// Soft edges so photos melt into the page instead of ending in hard corners.
+const photoFeather: React.CSSProperties = {
+  WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 96%)",
+  maskImage: "linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 96%)",
+  WebkitMaskComposite: "source-in",
+  maskComposite: "intersect",
+};
+
 function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: ChristmasItem; today: string; index: number }) {
   const c = copy[lang];
   const [open, setOpen] = useState(false);
@@ -183,15 +191,16 @@ function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: Christm
           }
         }}
       >
-        <div className="relative -mx-5 h-56 overflow-hidden bg-[#1f7a4d]">
-          {item.photo ? (
-            <img src={item.photo} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
-          ) : (
-            <span className="grid h-full place-items-center text-[56px] text-white"><Icon name={typeIcons[item.type]} /></span>
-          )}
-          <div className="absolute inset-x-0 -bottom-px top-0 bg-[linear-gradient(to_bottom,transparent_45%,#ecebe8_92%)]" />
+        <div className="relative -mx-5 h-60">
+          <div className="absolute inset-0 bg-[#1f7a4d]" style={photoFeather}>
+            {item.photo ? (
+              <img src={item.photo} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <span className="grid h-full place-items-center text-[56px] text-white"><Icon name={typeIcons[item.type]} /></span>
+            )}
+          </div>
           {item.photoCredit && (
-            <span className="absolute right-2 top-2 max-w-[70%] truncate rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-medium text-white/90">{item.photoCredit}</span>
+            <span className="absolute right-8 top-7 max-w-[60%] truncate rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-medium text-white/90">{item.photoCredit}</span>
           )}
         </div>
         <h2 className={`relative break-words font-black leading-[0.9] tracking-[-0.05em] text-slate-900 ${item.name.length > 18 ? "-mt-5 text-[1.75rem]" : "-mt-7 text-[2.4rem]"}`}>{item.name}</h2>
