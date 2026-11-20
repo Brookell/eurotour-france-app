@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Inter+Tight:wght@300;400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,300..500,0..1,0&family=Inter+Tight:wght@300;400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -106,6 +106,24 @@ html:has(input:focus, textarea:focus) *::after {
   [role="button"] {
     touch-action: manipulation;
   }
+}
+
+/* The rounded set, softer than the outlined one; used in the bottom nav. */
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 .material-symbols-outlined {
@@ -256,13 +274,13 @@ html:has(input:focus, textarea:focus) *::after {
 .nav-active-pill {
   position: absolute;
   left: 0.5rem;
-  top: 0.4375rem;
+  top: 0.375rem;
   z-index: 0;
   width: calc((100% - 1rem) / 4);
-  height: 62px;
+  height: 52px;
   border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 6px 16px -8px rgba(15, 26, 102, 0.45);
+  background: #2340ff;
+  box-shadow: 0 8px 18px -10px rgba(35, 64, 255, 0.8);
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
     width 420ms cubic-bezier(0.22, 1, 0.36, 1),

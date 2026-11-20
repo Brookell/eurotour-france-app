@@ -3210,12 +3210,11 @@ const minimumFeedPosts = 4;
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
   { id: "2026-11-21-posters", icon: "ios_share", title: { zh: "旅途海报", en: "Trip posters" }, body: { zh: "在「旅途」右上角点分享按钮，生成你的 Been there. 海报，有 7 种样式可选。", en: "Tap the share button at the top of Trips to make your Been there. poster, in 7 styles." } },
-  { id: "2026-11-05-arts-sports", icon: "menu_book", title: { zh: "文艺合集和体育合集", en: "Bookish and sports collections" }, body: { zh: "最美书店、老图书馆和传奇球场。", en: "Beautiful bookshops, old libraries and famous stadiums." } },
-  { id: "2026-11-05-feed-option", icon: "visibility_off", title: { zh: "评论可以不进动态", en: "Keep reviews off the Feed" }, body: { zh: "写评论时可以关掉「发到动态」。", en: "Turn off \"Post to Feed\" when writing a review." } },
-  { id: "2026-11-05", icon: "reply", title: { zh: "回复评论", en: "Reply to reviews" }, body: { zh: "在评论下面点「回复」。", en: "Tap Reply under any review." } },
-  { id: "2026-11-05-collections", icon: "auto_awesome", title: { zh: "加入或新建合集", en: "Add to or start a collection" }, body: { zh: "分享地点时就能选。", en: "Right from the share form." } },
-  { id: "2026-11-04-feed", icon: "forum", title: { zh: "动态页", en: "Feed tab" }, body: { zh: "看大家的最新分享和评论。", en: "Everyone's latest shares and reviews." } },
-  { id: "2026-11-04-photos", icon: "crop", title: { zh: "裁剪照片", en: "Crop photos" }, body: { zh: "评论也能带一张图了。", en: "Reviews can have a photo too." } },
+  { id: "2026-11-21-swipe-back", icon: "swipe_right", title: { zh: "左滑返回", en: "Swipe back" }, body: { zh: "从屏幕左边缘往右滑，就能回到上一页。", en: "Swipe in from the left edge to go back." } },
+  { id: "2026-11-21-map-zoom", icon: "zoom_in", title: { zh: "地图可以放大", en: "Zoom the map" }, body: { zh: "两指捏合放大欧洲地图，小国家也能点到。", en: "Pinch the Europe map to zoom in and reach small countries." } },
+  { id: "2026-11-21-famous", icon: "where_to_vote", title: { zh: "一键加上去过的名胜", en: "Add famous sights in one tap" }, body: { zh: "「我的旅行」里每个国家都有推荐，点一下就记为去过。", en: "Each country in My trips suggests famous sights to tick off." } },
+  { id: "2026-11-20-transfer", icon: "move_up", title: { zh: "搬家", en: "Move devices" }, body: { zh: "换手机或添加到桌面时，在「我的 → 搬家」用迁移码带走你的数据。", en: "Take your data to a new phone or the home-screen app with a transfer code." } },
+  { id: "2026-11-20-new-look", icon: "auto_awesome", title: { zh: "新的样子", en: "A new look" }, body: { zh: "新 logo、颗粒感的蓝色背景和玻璃质感的卡片。", en: "A new logo, grainy blue backgrounds and glass cards." } },
 ] as const;
 
 const updatesSeenKey = "eurotour:updates-seen";
@@ -3825,41 +3824,33 @@ function YourTrips({
                       {lang === "zh" ? `还有 ${mine.length - 3} 个` : `${mine.length - 3} more`}
                     </button>
                   )}
-                  {/* The best-known sights here that aren't in your list yet: one tap adds them. */}
+                  {mine.length === 0 && suggestions.length === 0 && (
+                    <button className="flex items-center gap-2 rounded-2xl p-2 text-left text-sm font-bold text-sky-600 transition active:scale-[0.98]" onClick={() => onAdd(item.code)}>
+                      <Icon name="add" /> {lang === "zh" ? "加上你在这里去过的地方" : "Add places you went here"}
+                    </button>
+                  )}
+                  {/* The best-known sights here that aren't in your list yet: tap one to add it. */}
                   {suggestions.length > 0 && (
-                    <>
-                      <p className={`px-1.5 text-[11px] font-bold text-slate-400 ${mine.length > 0 ? "mt-1.5" : ""}`}>{lang === "zh" ? "去过这些吗？" : "Been to these?"}</p>
-                      {suggestions.map((place) => {
-                        const shown = localizePlace(place, lang);
-                        return (
-                          <div key={place.id} className="flex items-center gap-2 p-1.5">
-                            <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => onOpenPlace(place)}>
-                              <PlaceImage place={shown} className="h-9 w-9 shrink-0 rounded-xl object-cover opacity-80" />
-                              <span className="min-w-0 truncate text-sm font-semibold text-slate-600">{shown.name}</span>
-                            </button>
+                    <div className={mine.length > 0 ? "mt-1.5" : ""}>
+                      <p className="px-1.5 text-[11px] font-bold text-slate-400">{lang === "zh" ? "去过这些吗？点一下加上" : "Been to these? Tap to add"}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5 px-1">
+                        {suggestions.map((place) => {
+                          const shown = localizePlace(place, lang);
+                          return (
                             <button
-                              className="glass-btn grid h-8 w-8 shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-90"
+                              key={place.id}
+                              className="glass-btn flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-xs font-bold text-slate-700 transition active:scale-95"
                               onClick={() => onMarkVisited(place)}
                               aria-label={lang === "zh" ? `去过 ${shown.name}` : `Been to ${shown.name}`}
-                              title={lang === "zh" ? "去过" : "Been here"}
                             >
-                              <Icon name="add" />
+                              <PlaceImage place={shown} className="h-6 w-6 shrink-0 rounded-full object-cover" />
+                              <span className="truncate">{shown.name}</span>
                             </button>
-                          </div>
-                        );
-                      })}
-                    </>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
-                  <div className="mt-auto flex justify-end pt-1">
-                    <button
-                      className="glass-btn grid h-8 w-8 place-items-center rounded-full text-sky-600 transition active:scale-95"
-                      onClick={() => onAdd(item.code)}
-                      aria-label={`${c.addTrip} · ${item[lang]}`}
-                      title={c.addTrip}
-                    >
-                      <Icon name="add" />
-                    </button>
-                  </div>
                 </div>
               </article>
             );
@@ -7699,39 +7690,47 @@ function SectionHeader({ title, action, badge }: { title: string; icon?: string;
 function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page; setPage: (page: Page) => void; dots?: Partial<Record<Page, boolean>> }) {
   const c = copy[lang];
   const navPage = page;
+  // Icons only (the names stay as accessible labels), from the rounded icon set.
   const items: { page: Page; icon: string; label: string }[] = [
     { page: "home", icon: "explore", label: c.navHome },
     { page: "trips", icon: "luggage", label: c.navTrips },
-    { page: "feed", icon: "forum", label: c.navFeed },
-    { page: "saved", icon: "bookmark_heart", label: c.navSaved },
-    { page: "profile", icon: "account_circle", label: c.navProfile },
+    { page: "feed", icon: "chat_bubble", label: c.navFeed },
+    { page: "saved", icon: "favorite", label: c.navSaved },
+    { page: "profile", icon: "person", label: c.navProfile },
   ];
 
   const activeIndex = items.findIndex((item) => item.page === navPage);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="relative mx-auto grid h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-sky-500 bg-sky-500 px-2 shadow-blue">
-        <span
-          className="nav-active-pill"
-          style={{ width: `calc((100% - 1rem) / ${items.length})`, transform: `translateX(${activeIndex * 100}%)` }}
-          aria-hidden="true"
-        />
+    <nav className="fixed inset-x-0 bottom-0 z-50 px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="relative mx-auto grid h-16 max-w-sm grid-cols-5 items-center rounded-full border border-white/80 bg-white/60 px-2 shadow-[0_16px_36px_-20px_rgba(15,26,102,0.55)] backdrop-blur-xl">
+        {activeIndex >= 0 && (
+          <span
+            className="nav-active-pill"
+            style={{ width: `calc((100% - 1rem) / ${items.length})`, transform: `translateX(${activeIndex * 100}%)` }}
+            aria-hidden="true"
+          />
+        )}
         {items.map((item) => {
           const active = navPage === item.page;
           return (
             <button
               key={item.page}
-              className={`relative z-10 flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-colors duration-300 ${active ? "text-sky-600" : "text-white/80 hover:text-white"}`}
+              className={`relative z-10 grid h-[52px] min-w-0 place-items-center rounded-full transition-colors duration-300 ${active ? "text-white" : "text-slate-500 hover:text-slate-800"}`}
               onClick={() => setPage(item.page)}
               aria-current={active ? "page" : undefined}
+              aria-label={item.label}
+              title={item.label}
             >
-              <span className={`relative ${active ? "text-[28px]" : "text-[25px]"} leading-none`}>
-                <Icon name={item.icon} filled={active} />
-                {dots[item.page] && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sky-500 bg-rose-500" aria-hidden="true" />}
-              </span>
-              <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
-                {item.label}
+              <span className="relative leading-none">
+                <span
+                  className="material-symbols-rounded transition-[font-variation-settings] duration-300"
+                  style={{ fontSize: 26, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' ${active ? 500 : 400}, 'opsz' 24` }}
+                  aria-hidden="true"
+                >
+                  {item.icon}
+                </span>
+                {dots[item.page] && <span className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
               </span>
             </button>
           );
