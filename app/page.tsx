@@ -1703,7 +1703,7 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
     setAdding(false);
   };
   return (
-    <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+    <div className="glass-card divide-y divide-white/60 overflow-hidden rounded-2xl">
       {groups.map((group) => {
         const open = openCountry === group.code;
         const picked = currentCountry === group.code;
@@ -1711,7 +1711,7 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
           <div key={group.code}>
             <button
               type="button"
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-sky-50/70" : ""}`}
+              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-white/40" : ""}`}
               onClick={() => {
                 setOpenCountry(open ? null : group.code);
                 setAdding(false);
@@ -1728,51 +1728,53 @@ function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: stri
                 <Icon name="expand_more" />
               </span>
             </button>
-            {open && (
-              <div className="page-fade flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
-                {group.names.map((cityName) => (
-                  <button
-                    key={cityName}
-                    type="button"
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50/80 text-slate-600 hover:bg-sky-100"}`}
-                    onClick={() => onChange(cityName)}
-                    aria-pressed={value === cityName}
-                  >
-                    {localizeCity(cityName, lang)}
-                  </button>
-                ))}
-                {adding ? (
-                  <form
-                    className="flex w-full items-center gap-1.5"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      addCity(group.code);
-                    }}
-                  >
-                    <input
-                      ref={focusOnMount}
-                      className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
-                      maxLength={40}
-                      placeholder={c.addCityPlaceholder}
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                    />
-                    <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
-                      {c.addCityConfirm}
+            <div className="expand" data-open={open}>
+              <div>
+                <div className="flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
+                  {group.names.map((cityName) => (
+                    <button
+                      key={cityName}
+                      type="button"
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                      onClick={() => onChange(cityName)}
+                      aria-pressed={value === cityName}
+                    >
+                      {localizeCity(cityName, lang)}
                     </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
-                    onClick={() => setAdding(true)}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
-                    {c.addCity}
-                  </button>
-                )}
+                  ))}
+                  {adding && open ? (
+                    <form
+                      className="flex w-full items-center gap-1.5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addCity(group.code);
+                      }}
+                    >
+                      <input
+                        ref={focusOnMount}
+                        className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
+                        maxLength={40}
+                        placeholder={c.addCityPlaceholder}
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                      />
+                      <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
+                        {c.addCityConfirm}
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
+                      onClick={() => setAdding(true)}
+                    >
+                      <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
+                      {c.addCity}
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         );
       })}
@@ -3373,7 +3375,7 @@ function DiscoveryPage({
                 <Icon name="expand_more" />
               </button>
               {cityPickerOpen && (
-                <div className="picker-popover absolute right-0 top-9 z-30 w-72 origin-top-right rounded-[1.75rem] border border-white/80 bg-white/95 p-3 shadow-nav backdrop-blur-2xl">
+                <div className="picker-popover absolute right-0 top-9 z-30 w-72 origin-top-right glass-card rounded-[1.75rem] !bg-white/75 p-3">
                   <div className="grid grid-cols-2 gap-2">
                     <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
                       <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
@@ -5355,35 +5357,37 @@ function SavedPage({
                   <Flag code={group.code} className="h-6 w-6" round />
                   <span className="min-w-0 truncate text-lg font-bold">{countryName(group.code, lang)}</span>
                   <span className="shrink-0 text-sm font-bold text-slate-400">{group.places.length}</span>
-                  <span className={`ml-auto text-slate-400 transition-transform ${open ? "" : "-rotate-90"}`}>
+                  <span className={`ml-auto text-slate-400 transition-transform duration-300 ${open ? "" : "-rotate-90"}`}>
                     <Icon name="expand_more" />
                   </span>
                 </button>
-                {open && (
-                  <ul className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white/95 shadow-soft">
-                    {group.places.map((place) => {
-                      const displayPlace = localizePlace(place, lang);
-                      return (
-                        <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
-                          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
-                            <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
-                              <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
-                            </span>
-                          </button>
-                          <button
-                            aria-label={c.navSaved}
-                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
-                            onClick={() => toggleSave(place)}
-                          >
-                            <Icon name="favorite" filled={wanted.includes(place.id)} />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                <div className="expand" data-open={open}>
+                  <div>
+                      <ul className="glass-card divide-y divide-white/60 overflow-hidden rounded-[1.5rem]">
+                        {group.places.map((place) => {
+                          const displayPlace = localizePlace(place, lang);
+                          return (
+                            <li key={place.id} className="flex items-center gap-3 px-3 py-2.5">
+                              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenPlace(place)}>
+                                <PlaceImage place={displayPlace} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                                  <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                                </span>
+                              </button>
+                              <button
+                                aria-label={c.navSaved}
+                                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-50 ${wanted.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                                onClick={() => toggleSave(place)}
+                              >
+                                <Icon name="favorite" filled={wanted.includes(place.id)} />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                  </div>
+                </div>
               </section>
             );
           })}
@@ -5527,6 +5531,14 @@ function SharePage({
   const [error, setError] = useState("");
   const isPublic = visibility === "public";
   const [showMissing, setShowMissing] = useState(false);
+  // The form is four short steps instead of one long column.
+  const [step, setStep] = useState(0);
+  const steps = [
+    { title: "Where.", needs: ["city"] as const },
+    { title: "What.", needs: ["name", "photo"] as const },
+    { title: "Which kind.", needs: ["category", "categoryLabel"] as const },
+    { title: "How was it.", needs: ["tip", "nickname"] as const },
+  ];
   // What still needs filling in, in the order the fields appear.
   const missing = {
     city: city.trim().length === 0,
@@ -5536,6 +5548,15 @@ function SharePage({
     tip: tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
     photo: !shownPhoto,
+  };
+  const fieldLabels: Record<keyof typeof missing, string> = {
+    city: c.city,
+    name: c.placeName,
+    category: c.category,
+    categoryLabel: c.customCategory,
+    tip: c.tipTooShort,
+    nickname: c.nickname,
+    photo: c.photoShort,
   };
   const missingLabels = [
     missing.city && c.city,
@@ -5550,9 +5571,11 @@ function SharePage({
   // Tapping the button with something missing explains what, instead of a silent grey button.
   const submit = () => {
     if (missingLabels.length > 0) {
+      // Send them back to the first step that still has a gap.
+      const firstGap = steps.findIndex((item) => item.needs.some((field) => missing[field]));
+      if (firstGap >= 0) setStep(firstGap);
       setShowMissing(true);
       setError(c.fillMissing.replace("{list}", missingLabels.join(lang === "zh" ? "、" : ", ")));
-      document.querySelector("[data-missing=true]")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     if (editing) saveEdit();
@@ -5650,260 +5673,309 @@ function SharePage({
     onShared(result.data.spot, result.data.editKey);
   };
 
+  const current = steps[step];
+  const goNext = () => {
+    const gaps = current.needs.filter((field) => missing[field]);
+    if (gaps.length > 0) {
+      setShowMissing(true);
+      setError(c.fillMissing.replace("{list}", missingLabels.filter((label) => gaps.some((field) => fieldLabels[field] === label)).join(lang === "zh" ? "、" : ", ")));
+      return;
+    }
+    setShowMissing(false);
+    setError("");
+    setStep(step + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const goBack = () => {
+    setError("");
+    setShowMissing(false);
+    if (step === 0) onBack();
+    else setStep(step - 1);
+  };
+
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={editing ? c.editPlaceTitle : c.sharePlaceTitle} onBack={onBack} />
-      {editing ? (
+    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-feed")}>
+      <div className="flex items-center gap-3">
+        <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/50">
+          <div className="h-full rounded-full bg-sky-500 transition-all duration-500 ease-out" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        </div>
+        <span className="shrink-0 text-sm font-black tabular-nums text-slate-900">
+          {step + 1}/{steps.length}
+        </span>
+      </div>
+      <PosterHeader title={current.title} />
+      {editing && (
         <p className="flex items-center gap-1.5 px-1 text-sm font-semibold text-slate-500">
           <Icon name={isPublic ? "public" : "lock"} /> {isPublic ? c.editingPublic : c.editingPrivate}
         </p>
-      ) : (
-        <p className="px-1 text-sm leading-6 text-slate-500">{c.shareIntro}</p>
       )}
-      {/* Who can see it: everyone (published) or only you (kept on this phone). Fixed once shared. */}
-      {!editing && (
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
-          { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
-        ] as const).map((option) => (
-          <button
-            key={option.id}
-            className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-400 bg-white shadow-soft" : "border-transparent bg-white/60"}`}
-            onClick={() => setVisibility(option.id)}
-            aria-pressed={visibility === option.id}
-          >
-            <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
-              <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
-            </span>
-            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
-          </button>
-        ))}
-      </div>
-      )}
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft" data-missing={showMissing && missing.photo}>
-        <p className={`text-xs font-bold ${showMissing && missing.photo ? "text-rose-500" : "text-slate-500"}`}>{c.placePhoto} *</p>
-        {/* The whole photo is the picker: tap it to add one, or tap again to change it. */}
-        <label
-          className={`relative mt-2 block cursor-pointer overflow-hidden rounded-[1.5rem] ${shownPhoto ? "" : `flex h-32 flex-col items-center justify-center gap-1 border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-600 ${flag("photo")}`}`}
-        >
-          {shownPhoto ? (
-            <>
-              <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
-              <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
-                {c.changePhoto}
-              </span>
-            </>
-          ) : (
-            <>
-              <Icon name="add_a_photo" />
-              <span className="text-sm font-bold">{c.addPhoto}</span>
-            </>
-          )}
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              pickPhoto(event.target.files?.[0]);
-              // Lets the same photo be picked again after cancelling the crop.
-              event.target.value = "";
-            }}
-          />
-        </label>
-        {cropFile && (
-          <PhotoCropper
-            lang={lang}
-            shape="square"
-            file={cropFile}
-            onDone={(dataUrl) => {
-              setPhoto(dataUrl);
-              setCropFile(null);
-            }}
-            onCancel={() => setCropFile(null)}
-            onError={(message) => {
-              setError(message);
-              setCropFile(null);
-            }}
-          />
-        )}
-      </section>
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
-          {c.city} *
-          <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
-        </label>
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
-          {c.placeName} *
-          <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
-          {sameAs.length > 0 && (
-            <span className="mt-2 block rounded-2xl bg-amber-50 p-3 font-normal">
-              <span className="block text-xs font-bold text-amber-700">{c.alreadyHere}</span>
-              {sameAs.map((place) => {
-                const shown = localizePlace(place, lang);
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    className="mt-2 flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-soft transition active:scale-[0.98]"
-                    onClick={() => onOpenPlace(place)}
-                  >
-                    <PlaceImage place={shown} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
-                      <span className="block truncate text-[11px] text-slate-400">{placeSubtitle(shown, lang)}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-bold text-sky-600">{c.goReview}</span>
-                  </button>
-                );
-              })}
-              <span className="mt-2 block text-[11px] text-amber-700/80">{c.alreadyHereHint}</span>
-            </span>
-          )}
-        </label>
-        <label className="block text-xs font-bold text-slate-500">
-          {c.placeNameZh}
-          <input
-            className="profile-field"
-            maxLength={limits.name}
-            placeholder={knownChineseName(name) || c.placeNameZhPlaceholder}
-            value={nameZh}
-            onChange={(event) => setNameZh(event.target.value)}
-          />
-        </label>
-        <div data-missing={showMissing && missing.category}>
-          <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {spotCategories.map((item) => (
+      <div key={step} className="page-slide space-y-4">
+        {step === 0 && (
+          <>
+          {/* Who can see it: everyone (published) or only you (kept on this phone). Fixed once shared. */}
+          {!editing && (
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { id: "public", icon: "public", title: c.visibilityPublic, hint: c.visibilityPublicHint },
+              { id: "private", icon: "lock", title: c.visibilityPrivate, hint: c.visibilityPrivateHint },
+            ] as const).map((option) => (
               <button
-                key={item}
-                className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${category === item ? "bg-sky-500 text-white shadow-blue" : "bg-sky-50 text-sky-700"}`}
-                onClick={() => setCategory(item)}
-                aria-pressed={category === item}
+                key={option.id}
+                className={`rounded-[1.5rem] border-2 p-3 text-left transition active:scale-[0.98] ${visibility === option.id ? "border-sky-500 bg-white/70 shadow-soft backdrop-blur" : "glass-btn border-transparent"}`}
+                onClick={() => setVisibility(option.id)}
+                aria-pressed={visibility === option.id}
               >
-                {filterCopy[lang][item]}
+                <span className={`flex items-center gap-1.5 text-sm font-bold ${visibility === option.id ? "text-sky-600" : "text-slate-600"}`}>
+                  <Icon name={option.icon} filled={visibility === option.id} /> {option.title}
+                </span>
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.hint}</span>
               </button>
             ))}
           </div>
-          {category === "Other" && (
-            <input
-              className={`profile-field mt-2 ${showMissing && missing.categoryLabel ? "ring-2 ring-rose-300" : ""}`}
-              data-missing={showMissing && missing.categoryLabel}
-              maxLength={limits.categoryLabel}
-              placeholder={c.customCategoryPlaceholder}
-              value={categoryLabel}
-              onChange={(event) => setCategoryLabel(event.target.value)}
-              aria-label={c.customCategory}
-            />
           )}
-        </div>
-        <div>
-          <p className="text-xs font-bold text-slate-500">{c.addToCollection}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {collections.map((item) => (
-              <button
-                key={item.id}
-                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === item.id ? "text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
-                style={collection === item.id ? { background: item.color } : undefined}
-                onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
-                aria-pressed={collection === item.id}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
-                {item.title[lang]}
-              </button>
-            ))}
-            {offeredCustom.map((name) => (
-              <button
-                key={name}
-                className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === name ? "bg-teal-600 text-white shadow-soft" : "bg-slate-50 text-slate-600"}`}
-                onClick={() => setCollection((current) => (current === name ? "" : name))}
-                aria-pressed={collection === name}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
-                {name}
-              </button>
-            ))}
-            {!newCollectionOpen && (
-              <button
-                className="flex items-center gap-1 rounded-full border border-dashed border-sky-300 px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
-                onClick={() => setNewCollectionOpen(true)}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
-                {c.newCollection}
-              </button>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <CountryField lang={lang} label={`${c.country} *`} value={countryCode} onChange={setCountryCode} />
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.city}>
+              {c.city} *
+              <input className={`profile-field ${flag("city")}`} maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
+            </label>
+            </section>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.name}>
+              {c.placeName} *
+              <input className={`profile-field ${flag("name")}`} maxLength={limits.name} placeholder={c.placeNamePlaceholder} value={name} onChange={(event) => setName(event.target.value)} />
+              {sameAs.length > 0 && (
+                <span className="mt-2 block rounded-2xl bg-amber-50 p-3 font-normal">
+                  <span className="block text-xs font-bold text-amber-700">{c.alreadyHere}</span>
+                  {sameAs.map((place) => {
+                    const shown = localizePlace(place, lang);
+                    return (
+                      <button
+                        key={place.id}
+                        type="button"
+                        className="mt-2 flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-soft transition active:scale-[0.98]"
+                        onClick={() => onOpenPlace(place)}
+                      >
+                        <PlaceImage place={shown} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                          <span className="block truncate text-[11px] text-slate-400">{placeSubtitle(shown, lang)}</span>
+                        </span>
+                        <span className="shrink-0 text-xs font-bold text-sky-600">{c.goReview}</span>
+                      </button>
+                    );
+                  })}
+                  <span className="mt-2 block text-[11px] text-amber-700/80">{c.alreadyHereHint}</span>
+                </span>
+              )}
+            </label>
+            <label className="block text-xs font-bold text-slate-500">
+              {c.placeNameZh}
+              <input
+                className="profile-field"
+                maxLength={limits.name}
+                placeholder={knownChineseName(name) || c.placeNameZhPlaceholder}
+                value={nameZh}
+                onChange={(event) => setNameZh(event.target.value)}
+              />
+            </label>
+            </section>
+            <section className="glass-card rounded-[2rem] p-4" data-missing={showMissing && missing.photo}>
+            <p className={`text-xs font-bold ${showMissing && missing.photo ? "text-rose-500" : "text-slate-500"}`}>{c.placePhoto} *</p>
+            {/* The whole photo is the picker: tap it to add one, or tap again to change it. */}
+            <label
+              className={`relative mt-2 block cursor-pointer overflow-hidden rounded-[1.5rem] ${shownPhoto ? "" : `flex h-32 flex-col items-center justify-center gap-1 glass-field text-sky-600 ${flag("photo")}`}`}
+            >
+              {shownPhoto ? (
+                <>
+                  <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
+                  <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                    <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
+                    {c.changePhoto}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Icon name="add_a_photo" />
+                  <span className="text-sm font-bold">{c.addPhoto}</span>
+                </>
+              )}
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  pickPhoto(event.target.files?.[0]);
+                  // Lets the same photo be picked again after cancelling the crop.
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {cropFile && (
+              <PhotoCropper
+                lang={lang}
+                shape="square"
+                file={cropFile}
+                onDone={(dataUrl) => {
+                  setPhoto(dataUrl);
+                  setCropFile(null);
+                }}
+                onCancel={() => setCropFile(null)}
+                onError={(message) => {
+                  setError(message);
+                  setCropFile(null);
+                }}
+              />
+            )}
+            </section>
+          </>
+        )}
+        {step === 2 && (
+          <section className="glass-card space-y-5 rounded-[2rem] p-4">
+          <div data-missing={showMissing && missing.category}>
+            <p className={`text-xs font-bold ${showMissing && missing.category ? "text-rose-500" : "text-slate-500"}`}>{c.category} *</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {spotCategories.map((item) => (
+                <button
+                  key={item}
+                  className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${category === item ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                  onClick={() => setCategory(item)}
+                  aria-pressed={category === item}
+                >
+                  {filterCopy[lang][item]}
+                </button>
+              ))}
+            </div>
+            {category === "Other" && (
+              <input
+                className={`profile-field mt-2 ${showMissing && missing.categoryLabel ? "ring-2 ring-rose-300" : ""}`}
+                data-missing={showMissing && missing.categoryLabel}
+                maxLength={limits.categoryLabel}
+                placeholder={c.customCategoryPlaceholder}
+                value={categoryLabel}
+                onChange={(event) => setCategoryLabel(event.target.value)}
+                aria-label={c.customCategory}
+              />
             )}
           </div>
-          {newCollectionOpen && (
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                className="profile-field !mt-0 min-w-0 flex-1"
-                maxLength={limits.collectionName}
-                placeholder={c.newCollectionPlaceholder}
-                value={newCollectionName}
-                onChange={(event) => setNewCollectionName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    createCollection();
-                  }
-                }}
-                ref={focusOnMount}
-                aria-label={c.newCollection}
-              />
-              <button
-                className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
-                disabled={!newCollectionName.trim()}
-                onClick={createCollection}
-              >
-                {c.cropDone}
-              </button>
-              <button
-                className="shrink-0 rounded-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-500"
-                onClick={() => {
-                  setNewCollectionOpen(false);
-                  setNewCollectionName("");
-                }}
-              >
-                {c.cancel}
-              </button>
+          <div>
+            <p className="text-xs font-bold text-slate-500">{c.addToCollection}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {collections.map((item) => (
+                <button
+                  key={item.id}
+                  className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === item.id ? "text-white shadow-soft" : "glass-btn text-slate-700"}`}
+                  style={collection === item.id ? { background: item.color } : undefined}
+                  onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
+                  aria-pressed={collection === item.id}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
+                  {item.title[lang]}
+                </button>
+              ))}
+              {offeredCustom.map((name) => (
+                <button
+                  key={name}
+                  className={`flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition active:scale-95 ${collection === name ? "bg-teal-600 text-white shadow-soft" : "glass-btn text-slate-700"}`}
+                  onClick={() => setCollection((current) => (current === name ? "" : name))}
+                  aria-pressed={collection === name}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
+                  {name}
+                </button>
+              ))}
+              {!newCollectionOpen && (
+                <button
+                  className="flex items-center gap-1 glass-btn rounded-full px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
+                  onClick={() => setNewCollectionOpen(true)}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
+                  {c.newCollection}
+                </button>
+              )}
             </div>
-          )}
-          {collection && !builtInCollectionIds.has(collection) && <p className="mt-1.5 text-[11px] font-semibold text-slate-400">{c.newCollectionHint}</p>}
-        </div>
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
-          {c.yourTip} *
-          <textarea
-            className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
-            maxLength={limits.tip}
-            value={tip}
-            onChange={(event) => setTip(event.target.value)}
-          />
-        </label>
-      </section>
-      {isPublic && (
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-        <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
-          {c.nickname} *
-          <input
-            className={`profile-field ${flag("nickname")}`}
-            maxLength={limits.nickname}
-            placeholder={c.namePlaceholder}
-            value={profileName}
-            onChange={(event) => setProfileName(event.target.value)}
-          />
-        </label>
-      </section>
-      )}
-      <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
+            {newCollectionOpen && (
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  className="profile-field !mt-0 min-w-0 flex-1"
+                  maxLength={limits.collectionName}
+                  placeholder={c.newCollectionPlaceholder}
+                  value={newCollectionName}
+                  onChange={(event) => setNewCollectionName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      createCollection();
+                    }
+                  }}
+                  ref={focusOnMount}
+                  aria-label={c.newCollection}
+                />
+                <button
+                  className="shrink-0 rounded-full bg-sky-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                  disabled={!newCollectionName.trim()}
+                  onClick={createCollection}
+                >
+                  {c.cropDone}
+                </button>
+                <button
+                  className="glass-btn shrink-0 rounded-full px-3 py-2.5 text-sm font-bold text-slate-500"
+                  onClick={() => {
+                    setNewCollectionOpen(false);
+                    setNewCollectionName("");
+                  }}
+                >
+                  {c.cancel}
+                </button>
+              </div>
+            )}
+            {collection && !builtInCollectionIds.has(collection) && <p className="mt-1.5 text-[11px] font-semibold text-slate-400">{c.newCollectionHint}</p>}
+          </div>
+          </section>
+        )}
+        {step === 3 && (
+          <>
+            <section className="glass-card space-y-4 rounded-[2rem] p-4">
+            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
+              {c.yourTip} *
+              <textarea
+                className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
+                maxLength={limits.tip}
+                value={tip}
+                onChange={(event) => setTip(event.target.value)}
+              />
+            </label>
+              {isPublic && (
+              <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
+                {c.nickname} *
+                <input
+                  className={`profile-field ${flag("nickname")}`}
+                  maxLength={limits.nickname}
+                  placeholder={c.namePlaceholder}
+                  value={profileName}
+                  onChange={(event) => setProfileName(event.target.value)}
+                />
+              </label>
+              )}
+            </section>
+            <p className="px-1 text-xs font-semibold leading-5 text-slate-500">{isPublic ? c.publicNotice : c.privateNotice}</p>
+          </>
+        )}
+      </div>
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
       <button
-        className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white shadow-blue disabled:opacity-50"
+        className="w-full rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98] disabled:opacity-50"
         disabled={submitting}
-        onClick={submit}
+        onClick={step < steps.length - 1 ? goNext : submit}
       >
-        {submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
+        {step < steps.length - 1 ? (lang === "zh" ? "下一步" : "Next") : submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
       </button>
     </div>
   );
@@ -6937,21 +7009,6 @@ function ProfilePage({
           ))}
         </div>
       </header>
-      <section className="glass-card divide-y divide-white/60 overflow-hidden rounded-[2rem]">
-        {[
-          ...(installPlatform() === "standalone" || installPlatform() === "desktop"
-            ? []
-            : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
-          { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
-          { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
-        ].map((row) => (
-          <button key={row.label} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-bold text-slate-700" onClick={row.onClick}>
-            <span className="text-sky-500"><Icon name={row.icon} /></span>
-            <span className="flex-1">{row.label}</span>
-            <span className="text-slate-300"><Icon name="chevron_right" /></span>
-          </button>
-        ))}
-      </section>
       <section className="glass-card rounded-[2rem] p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.badgeWall}</h2>
@@ -6975,6 +7032,21 @@ function ProfilePage({
           </div>
         </section>
       )}
+      <section className="glass-card divide-y divide-white/60 overflow-hidden rounded-[2rem]">
+        {[
+          ...(installPlatform() === "standalone" || installPlatform() === "desktop"
+            ? []
+            : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
+          { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
+          { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
+        ].map((row) => (
+          <button key={row.label} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-bold text-slate-700" onClick={row.onClick}>
+            <span className="text-sky-500"><Icon name={row.icon} /></span>
+            <span className="flex-1">{row.label}</span>
+            <span className="text-slate-300"><Icon name="chevron_right" /></span>
+          </button>
+        ))}
+      </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="glass-card rounded-[2rem] p-4">
@@ -7930,21 +8002,23 @@ function CountryField({ lang, label, value, onChange }: { lang: Lang; label: str
           <Flag code={value} className="h-4 w-6" />
           {countryName(value, lang)}
         </span>
-        <span className="text-sky-500"><Icon name={open ? "expand_less" : "expand_more"} /></span>
+        <span className={`text-sky-600 transition-transform duration-300 ${open ? "rotate-180" : ""}`}><Icon name="expand_more" /></span>
       </button>
-      {open && (
-        <div className="picker-popover mt-2 rounded-[1.5rem] bg-white p-3 shadow-soft">
-          <CountryChips
-            lang={lang}
-            selected={[value]}
-            single
-            onChange={(codes) => {
-              onChange(codes[0] as CountryCode);
-              setOpen(false);
-            }}
-          />
+      <div className="expand" data-open={open}>
+        <div>
+          <div className="pt-3">
+            <CountryChips
+              lang={lang}
+              selected={[value]}
+              single
+              onChange={(codes) => {
+                onChange(codes[0] as CountryCode);
+                setOpen(false);
+              }}
+            />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
