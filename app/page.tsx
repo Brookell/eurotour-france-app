@@ -2136,6 +2136,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [sharedPlaces, setSharedPlaces] = useState<Place[]>([]);
   const [reviewStats, setReviewStats] = useState<Record<string, ReviewStats>>({});
   const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
+  // Warm up the animation library so scroll reveals are ready before their lists paint.
+  useEffect(() => {
+    loadGsap();
+  }, []);
   const [reloadKey, setReloadKey] = useState(0);
   // The collection sheet open on the home page, so "back" from a place returns to it.
   const [openCollection, setOpenCollection] = useState<string | null>(null);
@@ -3365,7 +3369,7 @@ function DiscoveryPage({
           <div className="flex items-center gap-2">
             <div className="relative">
               <button
-                className="flex items-center gap-0.5 rounded-full border-[1.5px] border-slate-900 py-0.5 pl-1.5 pr-2 text-xs font-semibold text-slate-900"
+                className="glass-btn flex h-9 items-center gap-0.5 rounded-full pl-2 pr-2.5 text-xs font-bold text-slate-900 transition active:scale-95"
                 onClick={() => setCityPickerOpen((open) => !open)}
                 aria-label={c.exchangeCity}
                 aria-expanded={cityPickerOpen}
@@ -3405,7 +3409,7 @@ function DiscoveryPage({
       </header>
 
       <button
-        className="flex w-full items-center gap-2 rounded-full border-[1.5px] border-slate-900 bg-white/80 px-4 py-2.5 text-left text-sm text-slate-500 backdrop-blur transition active:scale-[0.99]"
+        className="glass-btn flex w-full items-center gap-2 rounded-full px-4 py-2.5 text-left text-sm text-slate-500 transition active:scale-[0.99]"
         onClick={onOpenSearch}
       >
         <span className="text-sky-500"><Icon name="search" /></span>
@@ -3486,6 +3490,9 @@ function FeedPage({
     .map((id) => allPlaces.find((place) => place.id === id))
     .filter((place): place is Place => Boolean(place))
     .slice(0, Math.max(0, minimumFeedPosts - feed.length));
+  // Posts fade in and rise in staggered batches as they scroll into view.
+  const feedListRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
     <div className="-mb-32 min-h-screen space-y-4 px-5 pb-32 pt-5" style={feedBackdrop}>
       <PosterHeader
@@ -3525,7 +3532,7 @@ function FeedPage({
           </button>
         </section>
       ) : (
-        <div className="space-y-3">
+        <div ref={feedListRef} className="space-y-3">
           {feed.map((item) =>
             item.kind === "review" ? (
               <ReviewPost key={item.key} lang={lang} review={item.review} place={item.place} onOpen={() => onOpenPlace(item.place)} />
@@ -4436,6 +4443,43 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   );
 }
 
+// GSAP is loaded once, early (see the app's first effect), so a reveal can hide its items
+// before the first paint instead of flashing them.
+let gsapModules: Promise<[typeof import("gsap"), typeof import("gsap/ScrollTrigger")]> | null = null;
+const loadGsap = () => (gsapModules ??= Promise.all([import("gsap"), import("gsap/ScrollTrigger")]));
+
+// Children of `ref` fade in and rise when they reach 85% of the viewport (or of `scroller`),
+// in batches: items that enter together are staggered automatically (ScrollTrigger.batch).
+function useBatchReveal(ref: React.RefObject<HTMLElement | null>, key: unknown, scroller?: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || key === undefined) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cleanup = () => {};
+    let cancelled = false;
+    loadGsap().then(([{ gsap }, { ScrollTrigger }]) => {
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const items = Array.from(root.children) as HTMLElement[];
+      gsap.set(items, { autoAlpha: 0, y: 28 });
+      const triggers = ScrollTrigger.batch(items, {
+        scroller: scroller?.current ?? undefined,
+        start: "top 85%",
+        once: true,
+        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
+      });
+      cleanup = () => {
+        triggers.forEach((trigger) => trigger.kill());
+        gsap.set(items, { clearProps: "opacity,visibility,transform" });
+      };
+    });
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [ref, key, scroller]);
+}
+
 // Themed lists picked by the EuroTour team from the built-in places. Add a theme by adding
 // an entry; ids that don't match a place are skipped.
 const collections = [
@@ -4555,36 +4599,10 @@ function Collections({
   }));
   const lists = [...builtIn, ...madeByStudents];
   const open = lists.find((item) => item.id === openId);
-  // Rows fade in and rise as they reach 85% of the sheet, in staggered batches (GSAP ScrollTrigger.batch).
+  // Rows fade in and rise as they reach 85% of the sheet, in staggered batches.
   const sheetRef = useRef<HTMLElement | null>(null);
-  const openKey = open?.id;
-  useEffect(() => {
-    const sheet = sheetRef.current;
-    if (!openKey || !sheet) return;
-    let cleanup = () => {};
-    let cancelled = false;
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ gsap }, { ScrollTrigger }]) => {
-      if (cancelled) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const rows = sheet.querySelectorAll<HTMLElement>("[data-batch]");
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      gsap.set(rows, { autoAlpha: 0, y: 28 });
-      const triggers = ScrollTrigger.batch(rows, {
-        scroller: sheet,
-        start: "top 85%",
-        once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
-      });
-      cleanup = () => {
-        triggers.forEach((trigger) => trigger.kill());
-        gsap.set(rows, { clearProps: "all" });
-      };
-    });
-    return () => {
-      cancelled = true;
-      cleanup();
-    };
-  }, [openKey]);
+  const listRef = useRef<HTMLOListElement | null>(null);
+  useBatchReveal(listRef, open?.id, sheetRef);
   return (
     <section className="space-y-3">
       <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
@@ -4636,13 +4654,12 @@ function Collections({
               <p className="mt-2 text-xs font-bold text-slate-500">
                 {open.title[lang]} · {c.collectionCount.replace("{n}", String(open.places.length))}
               </p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{open.hint[lang]}</p>
             </div>
-            <ol className="mt-4 px-5">
+            <ol ref={listRef} className="mt-4 px-5">
               {open.places.map((place, index) => {
                 const shown = localizePlace(place, lang);
                 return (
-                  <li key={place.id} data-batch>
+                  <li key={place.id}>
                     <button className="flex w-full items-center gap-3.5 py-3 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
                       <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1">
@@ -5000,7 +5017,7 @@ function DetailPage({
   return (
     <div className="pb-6">
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
-      <section className="relative h-[360px]">
+      <section className="detail-hero relative h-[360px]">
         {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
         <span
           className="absolute inset-0 block"
@@ -5020,7 +5037,7 @@ function DetailPage({
           </div>
         </div>
       </section>
-      <header className="relative -mt-12 px-5">
+      <header className="detail-rise relative -mt-12 px-5" style={{ "--d": "120ms" } as React.CSSProperties}>
         <h1 className="break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
         <p className="mt-2 flex items-center gap-1 text-sm font-medium text-slate-500">
           <span className="min-w-0 truncate">{placeSubtitle(displayPlace, lang)}</span>
@@ -5048,7 +5065,7 @@ function DetailPage({
           </span>
         )}
       </header>
-      <div className="space-y-5 px-5 pt-5">
+      <div className="detail-rise space-y-5 px-5 pt-5" style={{ "--d": "220ms" } as React.CSSProperties}>
         {isOwner && (
           <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
             {confirmingDelete ? (
@@ -7140,21 +7157,21 @@ function ProfilePage({
 
 function LanguageToggle({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void }) {
   return (
-    <div className="relative grid h-9 w-20 shrink-0 grid-cols-2 rounded-full border border-white/70 bg-white/80 p-1 shadow-soft backdrop-blur">
+    <div className="glass-btn relative grid h-9 w-20 shrink-0 grid-cols-2 rounded-full p-1">
       <span
-        className="absolute left-1 top-1 h-7 w-[calc(50%-0.25rem)] rounded-full bg-sky-100 shadow-soft transition-transform duration-300"
+        className="absolute left-1 top-1 h-7 w-[calc(50%-0.25rem)] rounded-full bg-slate-900 transition-transform duration-300"
         style={{ transform: lang === "zh" ? "translateX(100%)" : "translateX(0)" }}
         aria-hidden="true"
       />
       <button
-        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "en" ? "text-sky-700" : "text-slate-500"}`}
+        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "en" ? "text-white" : "text-slate-600"}`}
         onClick={() => setLang("en")}
         aria-pressed={lang === "en"}
       >
         EN
       </button>
       <button
-        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "zh" ? "text-sky-700" : "text-slate-500"}`}
+        className={`relative z-10 rounded-full text-[11px] font-extrabold transition-colors ${lang === "zh" ? "text-white" : "text-slate-600"}`}
         onClick={() => setLang("zh")}
         aria-pressed={lang === "zh"}
       >
@@ -7719,7 +7736,7 @@ function ReviewComposer({
         />
       )}
       <div className="mt-2 flex items-center gap-2">
-        <label className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-sky-50 text-sky-600" aria-label={c.addPhoto} title={c.addPhoto}>
+        <label className="glass-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-slate-700" aria-label={c.addPhoto} title={c.addPhoto}>
           <Icon name="add_photo_alternate" />
           <input
             className="sr-only"
@@ -7734,18 +7751,25 @@ function ReviewComposer({
             }}
           />
         </label>
+        {/* A real switch, so it reads as something you can turn on and off. */}
         <button
-          className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition active:scale-95 ${inFeed ? "bg-sky-50 text-sky-600" : "bg-slate-50 text-slate-400"}`}
+          type="button"
+          role="switch"
+          aria-checked={inFeed}
+          className="flex h-10 shrink-0 items-center gap-2 px-1 text-xs font-bold text-slate-700"
           onClick={() => setInFeed((on) => !on)}
-          aria-pressed={inFeed}
           title={inFeed ? c.inFeedOnHint : c.inFeedOffHint}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{inFeed ? "forum" : "speaker_notes_off"}</span>
-          {inFeed ? c.inFeedOn : c.inFeedOff}
+          <span className={`relative h-6 w-10 rounded-full transition-colors duration-300 ${inFeed ? "bg-sky-500" : "bg-slate-300"}`}>
+            <span
+              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ease-out ${inFeed ? "translate-x-4" : ""}`}
+            />
+          </span>
+          {c.inFeedOn}
         </button>
         <span className="min-w-0 flex-1" />
         <button
-          className="shrink-0 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue disabled:opacity-40 disabled:shadow-none"
+          className="shrink-0 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue transition active:scale-95 disabled:opacity-40 disabled:shadow-none"
           disabled={!canPublish}
           onClick={publish}
         >

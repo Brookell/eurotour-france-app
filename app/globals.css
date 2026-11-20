@@ -367,6 +367,29 @@ body {
   animation: sheet-up-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* Place page entrance: the photo settles from a slight zoom, then the name and the rest rise in. */
+.detail-hero {
+  animation: detail-hero-in 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.detail-rise {
+  animation: detail-rise-in 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes detail-hero-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes detail-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 @keyframes page-fade-in {
   from {
     opacity: 0;
@@ -471,6 +494,8 @@ body {
   .welcome-plane,
   .picker-popover,
   .page-fade,
+  .detail-hero,
+  .detail-rise,
   .page-expand,
   .page-slide,
   .page-back,

@@ -20,7 +20,6 @@ export const showChristmas = () => christmasVisible(christmasSpecial, todayIso()
 const copy = {
   zh: {
     title: "圣诞特辑",
-    bannerHint: "法国和欧洲的圣诞市集和活动",
     back: "返回",
     allCountries: "全部国家",
     count: "共 {n} 条",
@@ -48,7 +47,6 @@ const copy = {
   },
   en: {
     title: "Christmas special",
-    bannerHint: "Christmas markets and events in France and Europe",
     back: "Back",
     allCountries: "All countries",
     count: "{n} entries",
@@ -134,19 +132,19 @@ function CountryChips({ lang, country, setCountry }: { lang: Lang; country: stri
 }
 
 export function ChristmasBanner({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
-  const c = copy[lang];
   const thumbs = christmasItems.filter((item) => item.photo).slice(0, 3);
   return (
     <button
-      className="relative -mt-1 block h-[132px] w-full overflow-hidden rounded-[1.75rem] bg-[#b3122b] text-left text-white shadow-[0_18px_40px_-22px_rgba(140,10,30,0.8)] transition active:scale-[0.99]"
+      className="relative -mt-1 block h-[120px] w-full overflow-hidden rounded-[1.75rem] border border-white/40 text-left text-white shadow-[0_18px_40px_-24px_rgba(120,10,30,0.7)] backdrop-blur-xl transition active:scale-[0.99]"
       onClick={onOpen}
-      style={{ backgroundImage: "url(/style/xmas-red.webp)", backgroundSize: "160% auto", backgroundPosition: "30% 40%" }}
+      aria-label={copy[lang].title}
+      style={{ background: "radial-gradient(120% 140% at 0% 0%, rgba(200,16,46,0.88) 0%, rgba(200,16,46,0.55) 45%, transparent 75%), radial-gradient(110% 150% at 100% 100%, rgba(22,128,72,0.85) 0%, rgba(22,128,72,0.5) 45%, transparent 78%), rgba(255,255,255,0.18)" }}
     >
-      <span className="absolute -right-6 -top-10 h-40 w-40 rounded-full bg-[#1f7a4d]/70 blur-2xl" />
+      {/* Red and green glass: soft colour clouds plus a little grain, so the page shows through. */}
+      <span className="absolute inset-0 opacity-35 mix-blend-overlay" style={{ backgroundImage: "url(/style/xmas-red.webp)", backgroundSize: "160% auto", backgroundPosition: "30% 40%" }} />
       <span className="absolute inset-y-0 left-5 flex flex-col justify-center">
         <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-white/75">Special · {christmasItems.length}</span>
-        <span className="mt-1 text-[2.4rem] font-black leading-[0.9] tracking-[-0.05em]">Christmas.</span>
-        <span className="mt-1.5 max-w-[11rem] text-[11px] font-semibold leading-snug text-white/85">{c.bannerHint}</span>
+        <span className="mt-1 text-[2.2rem] font-black leading-[0.9] tracking-[-0.05em] drop-shadow-[0_2px_10px_rgba(80,0,10,0.25)]">Christmas.</span>
       </span>
       <span className="absolute bottom-4 right-4 flex items-center">
         {thumbs.map((item, index) => (
@@ -154,8 +152,8 @@ export function ChristmasBanner({ lang, onOpen }: { lang: Lang; onOpen: () => vo
             key={item.id}
             src={item.photo!}
             alt=""
-            className="h-11 w-11 rounded-full border-2 border-white/80 object-cover"
-            style={{ marginLeft: index ? -14 : 0, zIndex: 3 - index }}
+            className="h-9 w-9 rounded-full border-2 border-white/80 object-cover"
+            style={{ marginLeft: index ? -12 : 0, zIndex: 3 - index }}
           />
         ))}
       </span>
