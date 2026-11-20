@@ -198,7 +198,6 @@ export default function StatsPage() {
 
 function StatsView() {
   const [key, setKey] = useState(readKey);
-  const [draft, setDraft] = useState("");
   const [stats, setStats] = useState<Stats | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "denied" | "error">(key ? "loading" : "idle");
   const [refresh, setRefresh] = useState(0);
@@ -260,22 +259,12 @@ function StatsView() {
                 </button>
               </div>
             )}
-            <form
-              className="mt-6 space-y-3"
-              onSubmit={(event) => {
-                event.preventDefault();
+            <PinPad
+              onKey={(found) => {
                 setStatus("loading");
-                setKey(draft.trim());
+                setKey(found);
               }}
-            >
-              <p className="text-sm text-slate-500">
-                {status === "denied" ? "密钥不对，再试一次。" : status === "error" && key ? "或者换一个密钥：" : "输入数据页密钥（在 stats-link.txt 里）。"}
-              </p>
-              <input className="profile-field" type="password" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="密钥" />
-              <button className="w-full rounded-xl bg-[#3b82f6] py-3 text-sm font-bold text-white disabled:opacity-50" type="submit" disabled={!draft.trim()}>
-                查看
-              </button>
-            </form>
+            />
             </>
           )}
         </div>
@@ -1205,6 +1194,71 @@ function RecoverPanel({ statsKey }: { statsKey: string }) {
         </Card>
       )}
       {message && <p className="text-sm font-bold text-rose-500">{message}</p>}
+    </div>
+  );
+}
+
+// Sign-in with the 6-digit admin password on an on-screen number pad, so no system keyboard is
+// involved. The server checks the password and, if it's right, hands back the stats key.
+function PinPad({ onKey }: { onKey: (key: string) => void }) {
+  const [digits, setDigits] = useState("");
+  const [state, setState] = useState<"idle" | "checking" | "wrong" | "locked" | "error">("idle");
+  const length = 6;
+
+  const submit = async (pin: string) => {
+    setState("checking");
+    try {
+      const response = await fetch("/api/admin-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }), cache: "no-store" });
+      const data = (await response.json().catch(() => ({}))) as { key?: string; error?: string };
+      if (data.key) {
+        onKey(data.key);
+        return;
+      }
+      setState(data.error === "locked" ? "locked" : response.status === 401 ? "wrong" : "error");
+    } catch {
+      setState("error");
+    }
+    setDigits("");
+  };
+
+  const press = (digit: string) => {
+    if (state === "checking" || digits.length >= length) return;
+    const next = digits + digit;
+    setDigits(next);
+    if (state !== "idle") setState("idle");
+    if (next.length === length) submit(next);
+  };
+
+  const message =
+    state === "wrong" ? "密码不对，再试一次。" : state === "locked" ? "试错太多次了，一小时后再试。" : state === "error" ? "连不上，检查一下网络再试。" : state === "checking" ? "验证中…" : "输入管理密码";
+
+  return (
+    <div className="mt-6">
+      <p className={`text-center text-sm ${state === "wrong" || state === "locked" || state === "error" ? "font-bold text-rose-500" : "text-slate-500"}`}>{message}</p>
+      <div className="mt-4 flex justify-center gap-3" aria-label="已输入的位数">
+        {Array.from({ length }, (_, index) => (
+          <span key={index} className={`h-3.5 w-3.5 rounded-full transition ${index < digits.length ? "bg-slate-900" : "border-2 border-slate-300"}`} />
+        ))}
+      </div>
+      <div className="mx-auto mt-6 grid max-w-[260px] grid-cols-3 gap-3">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
+          <button key={digit} type="button" className="h-16 rounded-full bg-slate-100 text-2xl font-bold text-slate-900 transition active:scale-95 active:bg-slate-200" onClick={() => press(digit)}>
+            {digit}
+          </button>
+        ))}
+        <span />
+        <button type="button" className="h-16 rounded-full bg-slate-100 text-2xl font-bold text-slate-900 transition active:scale-95 active:bg-slate-200" onClick={() => press("0")}>
+          0
+        </button>
+        <button
+          type="button"
+          className="h-16 rounded-full text-sm font-bold text-slate-500 transition active:scale-95"
+          onClick={() => setDigits((current) => current.slice(0, -1))}
+          aria-label="删除一位"
+        >
+          删除
+        </button>
+      </div>
     </div>
   );
 }

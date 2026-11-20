@@ -40,8 +40,7 @@ body {
   color: var(--foreground);
   font-family: "Inter Tight", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   overscroll-behavior: none;
-  /* No double-tap zoom, and no font inflation when the phone rotates. */
-  touch-action: manipulation;
+  /* No font inflation when the phone rotates. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -78,6 +77,15 @@ body {
 
   button {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No double-tap delay on things you tap. Kept off the page as a whole and off text fields,
+     where it can get in the way of focusing them on some iPhones; the viewport already stops zoom. */
+  a,
+  button,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
   }
 }
 
