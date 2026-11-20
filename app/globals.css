@@ -400,7 +400,7 @@ body {
 @keyframes page-expand-in {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.96);
+    transform: translateY(28px);
   }
 }
 

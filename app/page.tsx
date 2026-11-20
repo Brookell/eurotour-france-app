@@ -678,14 +678,11 @@ const copy = {
     reportPlace: "Report this place",
     reportTitle: "Report this",
     reportReasons: { wrong: "Wrong info", spam: "Spam or ads", offensive: "Offensive", other: "Something else" },
-    reportNotePlaceholder: "Anything else we should know? (optional)",
     reportSend: "Send",
     reportSending: "Sending…",
     reportThanks: "Got it, thank you. We'll take a look.",
     reportFailed: "Couldn't send that. Please try again in a bit.",
     feedbackTitle: "Send feedback",
-    feedbackHint: "Something confusing, a feature you want, a bug you found: tell us anything.",
-    feedbackPlaceholder: "Your thoughts…",
     feedbackThanks: "Thanks! Every message gets read.",
     privacyTitle: "Privacy",
     privacyIntro: "Your journal and saved places stay on your phone.",
@@ -806,7 +803,6 @@ const copy = {
     countryHighlights: "Don't miss",
     countryStudentSays: "What students say",
     countryBeFirst: "Be the first to share a spot in {country}",
-    countryBeFirstHint: "One place and one tip. Takes about thirty seconds.",
     countryMore: "More by type",
     countryPlacesCount: "{n} places",
     medalsEarned: "Earned",
@@ -908,7 +904,6 @@ const copy = {
     sheetTrips: "{n} trips",
     sheetCheckIns: "{n} check-ins",
     firstTripHere: "Log your first trip in {country}",
-    firstTripHereHint: "Cities, places and how it felt. Only you can see it.",
     seeAllPlaces: "All {n}",
     europeMap: "My Europe map",
     europeMapHint: "Tap a country to light it up once you've been there.",
@@ -1153,14 +1148,11 @@ const copy = {
     reportPlace: "举报这个地点",
     reportTitle: "举报这条内容",
     reportReasons: { wrong: "信息不对", spam: "广告或刷屏", offensive: "冒犯或不当", other: "其他" },
-    reportNotePlaceholder: "可以补充说明（选填）",
     reportSend: "提交",
     reportSending: "提交中…",
     reportThanks: "收到了，谢谢！我们会尽快处理。",
     reportFailed: "没发出去，稍后再试一下。",
     feedbackTitle: "意见反馈",
-    feedbackHint: "哪里不好用、想要什么功能、发现了 bug，都可以告诉我们。",
-    feedbackPlaceholder: "写下你的想法……",
     feedbackThanks: "谢谢！每条反馈我们都会看。",
     privacyTitle: "隐私说明",
     privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
@@ -1281,7 +1273,6 @@ const copy = {
     countryHighlights: "不能错过",
     countryStudentSays: "同学们怎么说",
     countryBeFirst: "第一个分享{country}的地点",
-    countryBeFirstHint: "一个地点加一句攻略，三十秒就好。",
     countryMore: "按类型看更多",
     countryPlacesCount: "{n} 个地点",
     medalsEarned: "已获得",
@@ -1383,7 +1374,6 @@ const copy = {
     sheetTrips: "{n} 段日记",
     sheetCheckIns: "{n} 次打卡",
     firstTripHere: "记录在{country}的第一段旅途",
-    firstTripHereHint: "去了哪些城市、哪些地方、感觉怎么样。只有你自己看得到。",
     seeAllPlaces: "全部 {n} 个",
     europeMap: "我的欧洲地图",
     europeMapHint: "点一下去过的国家，把它点亮。",
@@ -4346,7 +4336,6 @@ function CountryPage({
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-bold text-slate-800">{c.countryBeFirst.replace("{country}", name)}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.countryBeFirstHint}</span>
               </span>
             </button>
           )}
@@ -4468,7 +4457,11 @@ function useBatchReveal(ref: React.RefObject<HTMLElement | null>, key: unknown, 
         once: true,
         onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
       });
+      // Sheets slide up when they open, so positions measured now are off; measure again once
+      // the slide-in has settled, which also reveals whatever is then in view.
+      const settle = window.setTimeout(() => ScrollTrigger.refresh(), 450);
       cleanup = () => {
+        window.clearTimeout(settle);
         triggers.forEach((trigger) => trigger.kill());
         gsap.set(items, { clearProps: "opacity,visibility,transform" });
       };
@@ -4951,6 +4944,85 @@ function SearchPage({
   );
 }
 
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const light = (max + min) / 2;
+  if (max === min) return [0, 0, light];
+  const d = max - min;
+  const sat = light > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  return [h / 6, sat, light];
+}
+
+function hslToRgb(h: number, sat: number, light: number): [number, number, number] {
+  const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
+  const p = 2 * light - q;
+  const channel = (t: number) => {
+    const x = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    const v = x < 1 / 6 ? p + (q - p) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p;
+    return Math.round(v * 255);
+  };
+  return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)];
+}
+
+// The average colour of a photo, so a page can take on its tint. Needs the image host to allow
+// CORS; if it doesn't, the canvas read throws and the page keeps its plain background.
+function usePhotoTint(src: string | undefined) {
+  const [tint, setTint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const size = 24;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(image, 0, 0, size, size);
+        const { data } = context.getImageData(0, 0, size, size);
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let weight = 0;
+        for (let index = 0; index < data.length; index += 4) {
+          // Favour colourful pixels so the tint isn't just grey.
+          const max = Math.max(data[index], data[index + 1], data[index + 2]);
+          const min = Math.min(data[index], data[index + 1], data[index + 2]);
+          const w = 1 + ((max - min) / 255) * 4;
+          r += data[index] * w;
+          g += data[index + 1] * w;
+          b += data[index + 2] * w;
+          weight += w;
+        }
+        // Lift the saturation and settle the lightness, so the wash reads as a colour, not grey.
+        const [h, sat, light] = rgbToHsl(r / weight, g / weight, b / weight);
+        const [tr, tg, tb] = hslToRgb(h, Math.min(1, sat * 1.8 + 0.15), Math.min(0.62, Math.max(0.45, light)));
+        if (!cancelled) setTint(`${tr}, ${tg}, ${tb}`);
+      } catch {
+        // Cross-origin image without CORS: no tint.
+      }
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+  return src ? tint : null;
+}
+
+const detailPhotoFeather: React.CSSProperties = {
+  WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%)",
+  maskImage: "linear-gradient(to bottom, #000 45%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%)",
+  WebkitMaskComposite: "source-in",
+  maskComposite: "intersect",
+};
+
 function DetailPage({
   lang,
   place,
@@ -5014,14 +5086,24 @@ function DetailPage({
     rating: ratedReviews.length ? Math.round((ratedReviews.reduce((sum, review) => sum + (review.rating ?? 0), 0) / ratedReviews.length) * 10) / 10 : null,
     aspects: aspectAverages,
   };
+  const tint = usePhotoTint(displayPlace.image);
   return (
-    <div className="pb-6">
+    <div className="relative isolate pb-6">
+      {/* A wash of the photo's own colour behind the page, fading out as you scroll down. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[1100px] transition-opacity duration-700"
+        style={{
+          opacity: tint ? 1 : 0,
+          background: tint ? `linear-gradient(to bottom, rgba(${tint}, 0.55) 0px, rgba(${tint}, 0.32) 420px, rgba(${tint}, 0.12) 760px, transparent 1100px)` : undefined,
+        }}
+        aria-hidden="true"
+      />
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
       <section className="detail-hero relative h-[360px]">
         {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
         <span
           className="absolute inset-0 block"
-          style={{ WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 88%)", maskImage: "linear-gradient(to bottom, #000 45%, transparent 88%)" }}
+          style={detailPhotoFeather}
         >
           <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
           <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
@@ -5350,6 +5432,9 @@ function SavedPage({
     if (wanted.includes(place.id)) setRemoved({ id: place.id, name: localizePlace(place, lang).name });
     onSave(place.id);
   };
+  // Country groups fade in and rise in batches as they scroll into view.
+  const savedListRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
     <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
       <div>
@@ -5386,7 +5471,7 @@ function SavedPage({
           hint={activeList === "want" ? c.emptySavedHint : c.emptyVisitedHint}
         />
       ) : (
-        <>
+        <div ref={savedListRef} className="space-y-5">
           {groups.map((group) => {
             const open = !collapsed.includes(group.code);
             return (
@@ -5433,7 +5518,7 @@ function SavedPage({
               </section>
             );
           })}
-        </>
+        </div>
       )}
 
       {removed && (
@@ -6256,7 +6341,6 @@ function CountrySheet({
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-bold text-slate-800">{c.firstTripHere.replace("{country}", countryName(code, lang))}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-slate-500">{c.firstTripHereHint}</span>
               </span>
             </button>
           )}
@@ -6740,11 +6824,14 @@ function ProfileEditor({
     }
   };
   return (
-    <div className="page-slide space-y-5 px-5 pt-5">
-      <BackHeader title={c.editProfile} onBack={onCancel} />
-      <section className="flex flex-col items-center rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+    <div className="page-slide -mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-profile")}>
+      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+        <Icon name="arrow_back_ios_new" />
+      </button>
+      <PosterHeader title="Edit." />
+      <section className="flex flex-col items-center glass-card rounded-[2rem] p-5">
         <label
-          className="relative grid h-24 w-24 cursor-pointer place-items-center rounded-[2rem] bg-gradient-to-br from-sky-400 to-cyan-300 text-3xl font-extrabold text-white shadow-blue transition active:scale-95"
+          className="relative grid h-24 w-24 cursor-pointer place-items-center rounded-[2rem] bg-slate-900 text-3xl font-extrabold text-white shadow-blue transition active:scale-95"
           aria-label={c.changeAvatar}
         >
           <span className="grid h-full w-full place-items-center overflow-hidden rounded-[2rem]">
@@ -6763,7 +6850,7 @@ function ProfileEditor({
         )}
         {avatarError && <p className="mt-1 text-xs font-bold text-rose-500">{c.avatarFailed}</p>}
       </section>
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="space-y-4 glass-card rounded-[2rem] p-4">
         <label className="block text-xs font-bold text-slate-500">
           {c.displayName}
           <input className="profile-field" maxLength={limits.nickname} placeholder={c.namePlaceholder} value={draft.name} onChange={(event) => update({ name: event.target.value })} />
@@ -6773,7 +6860,7 @@ function ProfileEditor({
           <input className="profile-field" placeholder={c.schoolPlaceholder} value={draft.school} onChange={(event) => update({ school: event.target.value })} />
         </label>
       </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
         <div className="mt-3 max-h-[320px] overflow-y-auto pr-1">
           <ExchangeCityPicker lang={lang} value={draft.city} onChange={(city) => update({ city })} />
@@ -7268,17 +7355,6 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
   );
 }
 
-function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <header className="flex items-center gap-3">
-      <button className="grid h-11 w-11 place-items-center rounded-full bg-white text-sky-500 shadow-soft" onClick={onBack}>
-        <Icon name="arrow_back_ios_new" />
-      </button>
-      <span className="text-lg font-bold text-slate-800">{title}</span>
-    </header>
-  );
-}
-
 type ReportTarget = { type: "spot" | "review" | "reply" | "app"; id: string };
 
 // Report a place or review, or (for target "app") send feedback about the app itself.
@@ -7301,7 +7377,7 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
         {status === "done" ? (
           <div className="py-4 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-500">
@@ -7314,15 +7390,13 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
           </div>
         ) : (
           <>
-            <h2 className="text-lg font-extrabold">{isFeedback ? c.feedbackTitle : c.reportTitle}</h2>
-            {isFeedback ? (
-              <p className="mt-1 text-sm leading-6 text-slate-500">{c.feedbackHint}</p>
-            ) : (
+            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{isFeedback ? c.feedbackTitle : c.reportTitle}</h2>
+            {!isFeedback && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {(["wrong", "spam", "offensive", "other"] as const).map((item) => (
                   <button
                     key={item}
-                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${reason === item ? "bg-sky-500 text-white" : "bg-sky-50 text-slate-600"}`}
+                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${reason === item ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
                     onClick={() => setReason(item)}
                     aria-pressed={reason === item}
                   >
@@ -7332,15 +7406,14 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
               </div>
             )}
             <textarea
-              className="profile-field mt-3 min-h-24 resize-none font-semibold"
+              className="glass-field mt-3 min-h-28 w-full resize-none rounded-3xl p-4 text-sm font-semibold"
               maxLength={500}
-              placeholder={isFeedback ? c.feedbackPlaceholder : c.reportNotePlaceholder}
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />
             {status === "error" && <p className="mt-2 text-xs font-bold text-rose-500">{c.reportFailed}</p>}
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={onClose}>
+              <button className="glass-btn rounded-full py-3 text-sm font-bold text-slate-600" onClick={onClose}>
                 {c.cancel}
               </button>
               <button
@@ -7617,46 +7690,66 @@ function PhotoCropper({
 
 function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const c = copy[lang];
-  const [showCredits, setShowCredits] = useState(false);
+  // One section open at a time: titles first, tap one to read it.
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   // The built-in photos come from Wikimedia Commons, whose licences ask for a credit.
   const credited = examplePlaces.filter((place) => place.image && place.imageCredit);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useBatchReveal(listRef, "privacy", sheetRef);
+  const sections = [
+    ...c.privacyPoints.map((point) => ({ title: point.title, body: <p className="text-sm leading-6 text-slate-600">{point.body}</p> })),
+    {
+      title: c.photoCredit,
+      body: (
+        <>
+          <p className="text-sm leading-6 text-slate-600">{c.photoCreditsHint}</p>
+          <ul className="mt-2 max-h-64 divide-y divide-white/60 overflow-y-auto">
+            {credited.map((place) => (
+              <li key={place.id}>
+                <a className="flex items-center justify-between gap-3 py-2 text-xs" href={place.imageCredit} target="_blank" rel="noreferrer">
+                  <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
+                  <span className="shrink-0 font-bold text-sky-600">Wikimedia</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+    },
+  ];
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.privacyTitle}>
-        <h2 className="flex items-center gap-1.5 text-lg font-extrabold">
-          <span className="text-sky-500"><Icon name="shield_lock" /></span> {c.privacyTitle}
-        </h2>
-        <ul className="mt-4 space-y-3">
-          {c.privacyPoints.map((point) => (
-            <li key={point.title} className="rounded-2xl bg-sky-50/70 p-3">
-              <p className="text-sm font-bold text-slate-800">{point.title}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{point.body}</p>
-            </li>
-          ))}
-          <li className="rounded-2xl bg-sky-50/70 p-3">
-            <button className="flex w-full items-center justify-between text-left" onClick={() => setShowCredits((open) => !open)} aria-expanded={showCredits}>
-              <span className="text-sm font-bold text-slate-800">{c.photoCredit}</span>
-              <span className={`text-slate-400 transition-transform ${showCredits ? "rotate-180" : ""}`}>
-                <Icon name="expand_more" />
-              </span>
-            </button>
-            <p className="mt-1 text-sm leading-6 text-slate-600">{c.photoCreditsHint}</p>
-            {showCredits && (
-              <ul className="mt-2 max-h-64 divide-y divide-sky-100 overflow-y-auto">
-                {credited.map((place) => (
-                  <li key={place.id}>
-                    <a className="flex items-center justify-between gap-3 py-2 text-xs" href={place.imageCredit} target="_blank" rel="noreferrer">
-                      <span className="truncate font-semibold text-slate-700">{localizePlace(place, lang).name}</span>
-                      <span className="shrink-0 font-bold text-sky-600">Wikimedia</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
+      <section
+        ref={sheetRef}
+        className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl no-scrollbar sm:rounded-[2rem]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={c.privacyTitle}
+      >
+        <h2 className="text-[2rem] font-black leading-none tracking-[-0.05em]">{c.privacyTitle}</h2>
+        <ul ref={listRef} className="mt-5 space-y-2.5">
+          {sections.map((section, index) => {
+            const open = openIndex === index;
+            return (
+              <li key={section.title} className="glass-card rounded-[1.5rem]">
+                <button className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left" onClick={() => setOpenIndex(open ? null : index)} aria-expanded={open}>
+                  <span className="text-sm font-extrabold text-slate-900">{section.title}</span>
+                  <span className={`text-slate-500 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+                    <Icon name="expand_more" />
+                  </span>
+                </button>
+                <div className="expand" data-open={open}>
+                  <div>
+                    <div className="px-4 pb-4">{section.body}</div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
-        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={onClose}>
+        <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white shadow-blue" onClick={onClose}>
           {c.close}
         </button>
       </section>
@@ -8169,26 +8262,24 @@ function MedalsSheet({
   const earned = achievements.filter((item) => item.current);
   const next = nextMedalToChase(achievements);
   const groups = [
-    { title: c.medalsEarned, icon: "military_tech", items: earned },
-    { title: c.medalsInProgress, icon: "trending_up", items: achievements.filter((item) => !item.current && item.done > 0).sort((a, b) => b.progress - a.progress) },
-    { title: c.medalsNotStarted, icon: "lock", items: achievements.filter((item) => item.done === 0) },
+    { title: c.medalsEarned, items: earned },
+    { title: c.medalsInProgress, items: achievements.filter((item) => !item.current && item.done > 0).sort((a, b) => b.progress - a.progress) },
+    { title: c.medalsNotStarted, items: achievements.filter((item) => item.done === 0) },
   ].filter((group) => group.items.length > 0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const groupsRef = useRef<HTMLDivElement | null>(null);
+  useBatchReveal(groupsRef, "medals", scrollRef);
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
-        <header className="flex items-center gap-3">
-          <button className="glass-icon shrink-0" onClick={onClose} aria-label={c.close}>
-            <Icon name="arrow_back_ios_new" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-extrabold">{c.badgeWall}</h1>
-            <p className="text-sm text-slate-500">{earned.length > 0 ? c.medalsEarnedCount.replace("{n}", String(earned.length)) : c.medalsNoneYet}</p>
-          </div>
-        </header>
+    <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
+      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5" style={pageBackdrop("bg-profile")}>
+        <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <PosterHeader title="Honours." />
 
         {next && (
           <button
-            className={`relative block w-full overflow-hidden rounded-[2rem] bg-gradient-to-br p-5 text-left text-white shadow-nav transition active:scale-[0.99] from-sky-500 to-blue-500`}
+            className="relative block w-full overflow-hidden rounded-[2rem] border border-white/30 bg-sky-500/85 p-5 text-left text-white shadow-blue backdrop-blur-xl transition active:scale-[0.99]"
             onClick={() => onOpen(next.id)}
           >
             <span className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full bg-white/20 blur-xl" />
@@ -8213,12 +8304,12 @@ function MedalsSheet({
           </button>
         )}
 
+        <div ref={groupsRef} className="space-y-4">
         {groups.map((group) => (
-          <section key={group.title} className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-            <h2 className="flex items-center gap-1.5 text-base font-bold">
-              <span className="text-slate-400"><Icon name={group.icon} /></span>
+          <section key={group.title} className="glass-card rounded-[2rem] p-5">
+            <h2 className="flex items-baseline gap-2 text-[1.4rem] font-black leading-none tracking-[-0.04em]">
               {group.title}
-              <span className="text-sm text-slate-400">{group.items.length}</span>
+              <span className="text-sm font-bold text-slate-400">{group.items.length}</span>
             </h2>
             <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
               {group.items.map((item) => (
@@ -8227,6 +8318,7 @@ function MedalsSheet({
             </div>
           </section>
         ))}
+        </div>
       </div>
     </div>
   );
