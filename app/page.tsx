@@ -2029,13 +2029,45 @@ async function postJson<T>(url: string, body: unknown, method = "POST"): Promise
 
 const subscribeToNothing = () => () => {};
 
+// Every background picture the app uses. They're fetched and decoded together before the app
+// first shows; the Image objects are kept so the browser holds on to the decoded pictures and
+// switching pages never has to wait for one.
+const backdropImages = ["home-band", "home-flow", "bg-feed", "bg-trips", "bg-saved", "bg-profile", "xmas-red"].map((name) => `/style/${name}.webp`);
+const keptBackdrops: HTMLImageElement[] = [];
+let backdropsLoading: Promise<void> | null = null;
+function loadBackdrops() {
+  backdropsLoading ??= Promise.all(
+    backdropImages.map((src) => {
+      const image = new Image();
+      image.src = src;
+      keptBackdrops.push(image);
+      return image.decode().catch(() => {});
+    }),
+  ).then(() => {});
+  return backdropsLoading;
+}
+
 export default function Home() {
   // localStorage only exists in the browser, so render an empty shell on the server
   // and mount the app once we are on the client.
   const isClient = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   // Bumping the session remounts App, so every piece of state starts over from storage.
   const [session, setSession] = useState(0);
-  if (!isClient) return <main className={mainBackground} />;
+  // Show the app only once every background picture is downloaded and decoded, so no band of
+  // grain pops in after the page is already showing. A slow network waits at most 4 seconds.
+  const [backdropsReady, setBackdropsReady] = useState(false);
+  useEffect(() => {
+    let done = false;
+    const show = () => {
+      if (done) return;
+      done = true;
+      setBackdropsReady(true);
+    };
+    loadBackdrops().then(show);
+    const timer = window.setTimeout(show, 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!isClient || !backdropsReady) return <main className={mainBackground} />;
   const signOut = (lang: Lang) => {
     // There are no accounts: signing out forgets this device's profile, but keeps the language.
     saveStoredState({ ...defaultState, lang });
@@ -2705,7 +2737,7 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 // Soft grain cloud behind a page, from public/style.
 // One fixed layer of grain behind the page: it always fills the screen, whatever the length of
 // the content, and the content scrolls over it. Kept to the app column on wide screens.
-function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" }) {
+function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" | "home-flow" }) {
   return (
     <div
       className="pointer-events-none fixed inset-y-0 left-1/2 -z-[1] w-full max-w-md -translate-x-1/2"
@@ -3308,10 +3340,13 @@ function DiscoveryPage({
   };
 
   return (
+    // The flowing grain is a fixed layer that fills the screen however long the page is; only
+    // the band behind the title scrolls with the page.
     <div
-      className="space-y-5 bg-no-repeat px-5 pt-4"
-      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 3.5rem, center 36rem", backgroundRepeat: "no-repeat, no-repeat" }}
+      className="relative space-y-5 bg-no-repeat px-5 pt-4"
+      style={{ backgroundImage: "url(/style/home-band.webp)", backgroundSize: "100% auto", backgroundPosition: "center 3.5rem", backgroundRepeat: "no-repeat" }}
     >
+      <PageBackdrop image="home-flow" />
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
           <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>

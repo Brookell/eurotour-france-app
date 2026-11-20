@@ -149,3 +149,16 @@ export const transfers = sqliteTable(
   },
   (table) => [index("transfers_client_idx").on(table.clientHash, table.createdAt)],
 );
+
+// Admin page sign-in attempts, so a 6-digit password can't be guessed by trying them all:
+// failures are counted per network and in total over the last hour.
+export const adminLogins = sqliteTable(
+  "admin_logins",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ok: integer("ok").notNull().default(0),
+    clientHash: text("client_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("admin_logins_client_idx").on(table.clientHash, table.createdAt)],
+);
