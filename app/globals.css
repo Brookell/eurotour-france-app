@@ -157,7 +157,14 @@ body {
   border-color: rgba(35, 64, 255, 0.5);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 10px 24px -16px rgba(35, 64, 255, 0.5);
-  transform: translateY(-1px);
+}
+
+/* iOS Safari can refuse to put a caret in a field that sits inside a backdrop-filter, so cards
+   holding inputs drop the blur and use a slightly more solid white instead. */
+.glass-card:has(input, textarea) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 /* Glass text boxes (reviews, trip notes). */
@@ -421,23 +428,15 @@ body {
   }
 }
 
-/* Welcome screen: content rises in, postcards drift, a plane flies the dotted route. */
+/* Welcome screen: content rises in while rows of city names drift sideways. Each row holds
+   its text twice, so sliding by half its width loops without a jump. */
 .welcome-rise {
   animation: welcome-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.welcome-postcard {
-  transform: rotate(var(--r, 0deg));
-  animation: welcome-postcard 6s ease-in-out infinite;
-}
-
-.welcome-route {
-  animation: welcome-route 1.6s linear infinite;
-}
-
-.welcome-plane {
-  offset-rotate: auto;
-  animation: welcome-plane 7s ease-in-out infinite;
+.welcome-ticker {
+  width: max-content;
+  animation: welcome-ticker 40s linear infinite;
 }
 
 @keyframes welcome-rise {
@@ -447,34 +446,12 @@ body {
   }
 }
 
-@keyframes welcome-postcard {
-  0%,
-  100% {
-    transform: rotate(var(--r, 0deg)) translateY(0);
+@keyframes welcome-ticker {
+  from {
+    transform: translateX(0);
   }
-  50% {
-    transform: rotate(calc(var(--r, 0deg) * 0.6)) translateY(-8px);
-  }
-}
-
-@keyframes welcome-route {
   to {
-    stroke-dashoffset: -22;
-  }
-}
-
-@keyframes welcome-plane {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  10%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
+    transform: translateX(-50%);
   }
 }
 
@@ -485,9 +462,7 @@ body {
 
   .segmented-pill,
   .welcome-rise,
-  .welcome-postcard,
-  .welcome-route,
-  .welcome-plane,
+  .welcome-ticker,
   .picker-popover,
   .page-fade,
   .detail-hero,

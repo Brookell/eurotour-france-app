@@ -717,7 +717,7 @@ const copy = {
     installNow: "Add now",
     welcomeTagline: "Where exchange students swap their best European weekends.",
     welcomeFeatureDiscover: "Places other students actually loved",
-    welcomeFeaturePlan: "Save spots and plan the route",
+    welcomeFeaturePlan: "Save places and keep a trip journal",
     welcomeFeatureMap: "Light up every country you visit",
     welcomeStart: "Get started",
     addCity: "Add my city",
@@ -1179,7 +1179,7 @@ const copy = {
     installNow: "一键添加",
     welcomeTagline: "交换生的欧洲周末，从这里起飞。",
     welcomeFeatureDiscover: "看看同学们真心推荐的地方",
-    welcomeFeaturePlan: "收藏想去的，一键规划路线",
+    welcomeFeaturePlan: "收藏想去的地方，记下每段旅途",
     welcomeFeatureMap: "去过一个国家，就点亮一个",
     welcomeStart: "开始",
     addCity: "添加我的城市",
@@ -2371,7 +2371,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return true;
   };
 
-  const handleShared = (spot: SharedSpot, editKey?: string) => {
+  const handleShared = (spot: SharedSpot, editKey?: string, reviewId?: string) => {
+    // The sharer's words went in as the place's first review; remember it as theirs.
+    if (reviewId) setMyReviewIds((current) => [...current, reviewId]);
     if (editKey) {
       const next = { ...editKeys, [spot.id]: editKey };
       saveEditKeys(next);
@@ -2458,7 +2460,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
       <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
           {!onboarded && !welcomed && (
-            <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
+            <WelcomeScreen lang={lang} setLang={setLang} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
           )}
           {!onboarded && welcomed && (
             <OnboardingPage
@@ -2829,25 +2831,24 @@ function InstallGuide({
   );
 }
 
-// The flight route the little plane follows on the welcome screen (in the 320x120 box).
-const welcomeRoute = "M 12 100 C 80 10, 170 10, 200 52 S 280 96, 308 22";
-
-const welcomePostcards = [
-  { id: "fr-eiffel-tower", rotate: -9, className: "left-0 top-14", delay: 0 },
-  { id: "gr-oia", rotate: 7, className: "right-0 top-8", delay: 0.8 },
-  { id: "it-colosseum", rotate: -2, className: "left-1/2 top-36 -translate-x-1/2", delay: 1.6 },
+// Rows of European cities that drift sideways behind the welcome title, in alternating
+// directions. One row is solid blue; the rest are a quiet grey.
+const welcomeCityRows = [
+  ["Paris", "Roma", "Praha", "Wien", "Lisboa"],
+  ["Berlin", "Madrid", "Amsterdam", "Budapest"],
+  ["Barcelona", "Firenze", "Kraków", "Oslo", "Porto"],
+  ["København", "Athína", "Bruxelles", "Zürich"],
+  ["Venezia", "Dublin", "Stockholm", "Lyon", "Milano"],
 ];
 
 function WelcomeScreen({
   lang,
   setLang,
-  places,
   onStart,
   onShowInstall,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  places: Place[];
   onStart: () => void;
   onShowInstall: () => void;
 }) {
@@ -2872,34 +2873,17 @@ function WelcomeScreen({
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
 
-      {/* Postcards from three trips, with a plane flying the route above them. */}
-      <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
-        <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
-          <path className="welcome-route" d={welcomeRoute} stroke="#141414" strokeOpacity="0.5" strokeWidth="2" strokeLinecap="round" strokeDasharray="2 9" />
-          <circle cx="12" cy="100" r="4.5" fill="#141414" />
-          <circle cx="308" cy="22" r="4.5" fill="#141414" />
-        </svg>
-        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-slate-900" style={{ offsetPath: `path("${welcomeRoute}")` }}>
-          <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
-            flight
-          </span>
-        </span>
-        {welcomePostcards.map((card) => {
-          const place = places.find((item) => item.id === card.id);
-          if (!place) return null;
-          const displayPlace = localizePlace(place, lang);
+      <div className="-mx-5 mt-6 select-none space-y-1 overflow-hidden" aria-hidden="true">
+        {welcomeCityRows.map((row, index) => {
+          const line = row.join(" · ") + " · ";
           return (
-            <div key={card.id} className={`absolute ${card.className}`}>
-              <div
-                className="welcome-postcard glass-card w-[150px] rounded-[1.4rem] p-2 pb-2.5"
-                style={{ "--r": `${card.rotate}deg`, animationDelay: `${card.delay}s` } as React.CSSProperties}
-              >
-                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[1rem] object-cover" />
-                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-800">
-                  <Flag code={place.country} className="h-3.5 w-3.5" round />
-                  <span className="truncate">{displayPlace.city}</span>
-                </span>
-              </div>
+            <div
+              key={index}
+              className={`welcome-ticker whitespace-nowrap text-[2.75rem] font-black leading-[1.02] tracking-[-0.05em] ${index === 2 ? "text-sky-500" : "text-slate-900/[0.09]"}`}
+              style={{ animationDuration: `${38 + index * 7}s`, animationDirection: index % 2 ? "reverse" : "normal" } as React.CSSProperties}
+            >
+              {line}
+              {line}
             </div>
           );
         })}
@@ -3431,7 +3415,8 @@ function FeedPage({
   // is one this phone knows (a hidden share's reviews drop out with it).
   const placeById = new Map(allPlaces.map((place) => [place.id, place]));
   const feed = [
-    ...sharedPlaces.map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
+    // New shares have no description: their first review stands in for them in the feed.
+    ...sharedPlaces.filter((place) => place.summary.trim()).map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
     ...latestReviews.flatMap((review) => {
       const place = placeById.get(review.placeId);
       return place && place.source !== "private" ? [{ kind: "review" as const, key: `review-${review.id}`, at: review.createdAt, place, review }] : [];
@@ -5580,7 +5565,7 @@ function SharePage({
   onEdited: (place: Place) => boolean;
   profileName: string;
   setProfileName: (value: string) => void;
-  onShared: (spot: SharedSpot, editKey?: string) => void;
+  onShared: (spot: SharedSpot, editKey?: string, reviewId?: string) => void;
   onSavedPrivate: (place: Place) => boolean;
   // Your profile photo, shown next to your public shares.
   avatar: string;
@@ -5635,7 +5620,7 @@ function SharePage({
     name: name.trim().length === 0,
     category: category === "",
     categoryLabel: category === "Other" && categoryLabel.trim().length === 0,
-    tip: tip.trim().length < limits.tipMin,
+    tip: !editing && tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
     photo: !shownPhoto,
   };
@@ -5754,13 +5739,19 @@ function SharePage({
   const publish = async () => {
     setSubmitting(true);
     setError("");
-    const result = await postJson<{ spot: SharedSpot; editKey: string }>("/api/spots", { ...fields(), photo: photo || undefined, avatar: avatar || undefined });
+    const result = await postJson<{ spot: SharedSpot; editKey: string; reviewId?: string }>("/api/spots", {
+      ...fields(),
+      tip: "",
+      review: tip.trim(),
+      photo: photo || undefined,
+      avatar: avatar || undefined,
+    });
     setSubmitting(false);
     if (!result.ok) {
       setError(publishErrorMessage(result.error, lang));
       return;
     }
-    onShared(result.data.spot, result.data.editKey);
+    onShared(result.data.spot, result.data.editKey, result.data.reviewId);
   };
 
   const current = steps[step];
@@ -6034,15 +6025,20 @@ function SharePage({
         {step === 3 && (
           <>
             <section className="glass-card space-y-4 rounded-[2rem] p-4">
-            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
-              {c.yourTip} *
-              <textarea
-                className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
-                maxLength={limits.tip}
-                value={tip}
-                onChange={(event) => setTip(event.target.value)}
-              />
-            </label>
+            {/* New places: this becomes the first review. Editing only shows it for older places
+                that still carry a written description. */}
+            {(!editing || editing.summary.trim()) && (
+              <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
+                {c.yourTip} {!editing && "*"}
+                <textarea
+                  className={`glass-field mt-2 min-h-20 w-full resize-none rounded-2xl p-3 text-sm font-normal text-slate-900 ${flag("tip")}`}
+                  rows={3}
+                  maxLength={limits.review}
+                  value={tip}
+                  onChange={(event) => setTip(event.target.value)}
+                />
+              </label>
+            )}
               {isPublic && (
               <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
                 {c.nickname} *
@@ -7345,7 +7341,7 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
         {status === "done" ? (
           <div className="py-4 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-500">
@@ -7769,7 +7765,8 @@ function ReviewComposer({
   return (
     <section className="glass-card rounded-[1.7rem] p-3">
       <textarea
-        className="glass-field min-h-24 w-full resize-none rounded-2xl p-3 text-sm"
+        className="glass-field min-h-12 w-full resize-none rounded-2xl px-3 py-2.5 text-sm"
+        rows={started ? 3 : 1}
         maxLength={limits.review}
         value={text}
         onChange={(event) => setText(event.target.value)}
