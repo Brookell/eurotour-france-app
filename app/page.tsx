@@ -634,7 +634,6 @@ const copy = {
     avatarFailed: "Couldn't use that image. Try another one.",
     schoolOptional: "Exchange school (optional)",
     savedList: "Saved places",
-    savedListHint: "Places you want to go and places you've been",
     emptyVisited: "Nothing checked in yet",
     exportAll: "Export to Google Maps",
     exportCountry: "Export this country",
@@ -777,7 +776,6 @@ const copy = {
     goReview: "Review ›",
     changePhoto: "Change",
     addPhoto: "Add a photo",
-    addPhotoHint: "One you took yourself works best",
     photoProcessing: "Getting the photo ready…",
     removePhoto: "Remove photo",
     cropTitle: "Crop photo",
@@ -932,7 +930,6 @@ const copy = {
     remove: "Remove",
     add: "Add",
     tripThoughts: "My review",
-    tripThoughtsPlaceholder: "How was it? What was worth it, what wasn't, and what would you tell a friend?",
     tripRating: "Rate this trip",
     tripRatingHint: "Optional · tap again to clear",
     saveTrip: "Save trip",
@@ -1000,7 +997,6 @@ const copy = {
     placeNameZhPlaceholder: "e.g. 莱特纳公园啤酒花园",
     category: "Category",
     yourTip: "Your review",
-    tipPlaceholder: "How was it? Is it worth going, and is there anything others should know before they go?",
     nickname: "Your nickname",
     publishSpot: "Publish place",
     publishing: "Publishing...",
@@ -1114,7 +1110,6 @@ const copy = {
     avatarFailed: "这张图片用不了，换一张试试。",
     schoolOptional: "交换学校（选填）",
     savedList: "收藏清单",
-    savedListHint: "想去的地方，和已经去过的地方",
     emptyVisited: "还没有打卡记录",
     exportAll: "导出到 Google 地图",
     exportCountry: "导出这个国家",
@@ -1257,7 +1252,6 @@ const copy = {
     goReview: "去评论 ›",
     changePhoto: "更换",
     addPhoto: "添加照片",
-    addPhotoHint: "最好是你自己拍的",
     photoProcessing: "正在处理照片…",
     removePhoto: "删除照片",
     cropTitle: "裁剪照片",
@@ -1412,7 +1406,6 @@ const copy = {
     remove: "移除",
     add: "添加",
     tripThoughts: "我的评价",
-    tripThoughtsPlaceholder: "玩得怎么样？哪些值得、哪些不值，会怎么推荐给朋友？",
     tripRating: "这趟旅程打几分",
     tripRatingHint: "选填 · 再点一次可取消",
     saveTrip: "保存旅途",
@@ -1480,7 +1473,6 @@ const copy = {
     placeNameZhPlaceholder: "例如：莱特纳公园啤酒花园",
     category: "分类",
     yourTip: "你的评价",
-    tipPlaceholder: "说说你的真实感受：值不值得去？有什么想提醒大家的？",
     nickname: "你的昵称",
     publishSpot: "发布地点",
     publishing: "发布中...",
@@ -5318,7 +5310,6 @@ function SavedPage({
     <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
       <div>
         <PosterHeader title="Saved." />
-        <p className="mt-3 text-sm font-light text-slate-600">{c.savedListHint}</p>
       </div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
         {listTabs.map((tab) => (
@@ -5708,7 +5699,6 @@ function SharePage({
             <>
               <Icon name="add_a_photo" />
               <span className="text-sm font-bold">{c.addPhoto}</span>
-              <span className="text-[11px] font-semibold text-slate-400">{c.addPhotoHint}</span>
             </>
           )}
           <input
@@ -5885,9 +5875,8 @@ function SharePage({
         <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
           {c.yourTip} *
           <textarea
-            className={`mt-2 min-h-32 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm font-normal text-slate-900 outline-none focus:border-sky-300 ${flag("tip")}`}
+            className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
             maxLength={limits.tip}
-            placeholder={c.tipPlaceholder}
             value={tip}
             onChange={(event) => setTip(event.target.value)}
           />
@@ -6370,28 +6359,31 @@ function TripEditor({
   };
 
   return (
-    <div className="space-y-5 px-5 pt-5">
-      <BackHeader title={trip ? c.editTrip : c.addTrip} onBack={onCancel} />
-      <section className="space-y-4 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-trips")}>
+      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+        <Icon name="arrow_back_ios_new" />
+      </button>
+      <PosterHeader title={trip ? "Edit trip." : "New trip."} />
+      <section className="glass-card space-y-4 rounded-[2rem] p-4">
         <CountryField lang={lang} label={c.tripCountry} value={country} onChange={setCountry} />
         <label className="block text-xs font-bold text-slate-500">
           {c.tripCity}
           <input className="profile-field" maxLength={limits.city} placeholder={c.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} />
         </label>
-        <label className="block text-xs font-bold text-slate-500">
+        <div className="block text-xs font-bold text-slate-500">
           {c.tripMonth}
-          <input className="profile-field" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-        </label>
+        </div>
+        <MonthPicker lang={lang} value={month} onChange={setMonth} />
       </section>
-      <section className="space-y-3 rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card space-y-3 rounded-[2rem] p-4">
         <h2 className="text-sm font-bold text-slate-700">{c.tripPlaces}</h2>
         {(placeIds.length > 0 || customPlaces.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {placeIds.flatMap((id) => countryPlaces.filter((place) => place.id === id)).map((place) => (
-              <span key={place.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1 text-xs font-bold text-sky-700">
+              <span key={place.id} className="flex items-center gap-1 rounded-full bg-slate-900 py-1 pl-3 pr-1 text-xs font-bold text-white">
                 {localizePlace(place, lang).name}
                 <button
-                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-sky-600"
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white/20 text-white"
                   onClick={() => setPlaceIds(placeIds.filter((id) => id !== place.id))}
                   aria-label={`${c.remove} ${place.name}`}
                 >
@@ -6400,10 +6392,10 @@ function TripEditor({
               </span>
             ))}
             {customPlaces.map((name) => (
-              <span key={name} className="flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-3 pr-1 text-xs font-bold text-amber-800">
+              <span key={name} className="flex items-center gap-1 rounded-full bg-sky-500 py-1 pl-3 pr-1 text-xs font-bold text-white">
                 {sightName(name, lang)}
                 <button
-                  className="grid h-5 w-5 place-items-center rounded-full bg-white text-amber-700"
+                  className="grid h-5 w-5 place-items-center rounded-full bg-white/20 text-white"
                   onClick={() => setCustomPlaces(customPlaces.filter((item) => item !== name))}
                   aria-label={`${c.remove} ${name}`}
                 >
@@ -6427,11 +6419,11 @@ function TripEditor({
             }}
           />
         {(suggestions.length > 0 || canAddTyped) && (
-          <ul className="overflow-hidden rounded-[1.25rem] border border-sky-100 bg-white">
+          <ul className="overflow-hidden">
             {suggestions.map((option) => (
               <li key={option.key}>
                 <button
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-sky-50"
+                  className="flex w-full items-center gap-2 px-1 py-2 text-left text-sm transition active:scale-[0.98]"
                   onClick={() => {
                     option.pick();
                     setCustomDraft("");
@@ -6445,7 +6437,7 @@ function TripEditor({
             ))}
             {canAddTyped && (
               <li>
-                <button className="flex w-full items-center gap-2 border-t border-sky-50 px-3 py-2 text-left text-sm font-bold text-sky-600 hover:bg-sky-50" onClick={addCustomPlace}>
+                <button className="flex w-full items-center gap-2 px-1 py-2 text-left text-sm font-bold text-sky-600" onClick={addCustomPlace}>
                   <Icon name="add" /> {c.addTypedPlace.replace("{name}", typedName)}
                 </button>
               </li>
@@ -6453,16 +6445,15 @@ function TripEditor({
           </ul>
         )}
       </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <StarInput label={c.tripRating} hint={c.tripRatingHint} value={rating} onChange={(score) => setRating(score === rating ? 0 : score)} />
         <label className="mt-4 block text-sm font-bold text-slate-700" htmlFor="trip-thoughts">
           {c.tripThoughts}
         </label>
         <textarea
           id="trip-thoughts"
-          className="mt-3 min-h-40 w-full resize-none rounded-3xl border border-sky-100 bg-sky-50/60 p-4 text-sm outline-none focus:border-sky-300"
+          className="glass-field mt-3 min-h-40 w-full resize-none rounded-3xl p-4 text-sm"
           maxLength={2000}
-          placeholder={c.tripThoughtsPlaceholder}
           value={thoughts}
           onChange={(event) => setThoughts(event.target.value)}
         />
@@ -6470,15 +6461,15 @@ function TripEditor({
           <Icon name="lock" /> {c.privateNote}
         </p>
       </section>
-      <button className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white" onClick={save}>
+      <button className="w-full rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={save}>
         {c.saveTrip}
       </button>
       {trip &&
         (confirmingDelete ? (
-          <div className="rounded-[1.5rem] bg-rose-50 p-4" role="alertdialog" aria-label={c.deleteTrip}>
+          <div className="glass-card rounded-[1.5rem] p-4" role="alertdialog" aria-label={c.deleteTrip}>
             <p className="text-sm font-bold text-rose-700">{c.deleteTripConfirm}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-white py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
+              <button className="glass-btn rounded-full py-2.5 text-sm font-bold text-slate-600" onClick={() => setConfirmingDelete(false)}>
                 {c.cancel}
               </button>
               <button className="rounded-full bg-rose-500 py-2.5 text-sm font-bold text-white" onClick={() => onDelete(trip.id)}>
@@ -6491,6 +6482,85 @@ function TripEditor({
             {c.deleteTrip}
           </button>
         ))}
+    </div>
+  );
+}
+
+// A month picker that matches the app instead of the browser's: tap to unfold a year
+// switcher and a 4×3 grid of months; the panel slides open and closed.
+function MonthPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (month: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const thisYear = new Date().getFullYear();
+  const [pickedYear, pickedMonth] = value ? value.split("-").map(Number) : [0, 0];
+  const [year, setYear] = useState(pickedYear || thisYear);
+  const label = value ? formatMonth(value, lang) : lang === "zh" ? "选个月份" : "Pick a month";
+  const monthName = (month: number) =>
+    lang === "zh" ? `${month}月` : new Date(Date.UTC(2000, month - 1, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+  return (
+    <div className="-mt-2">
+      <button
+        type="button"
+        className={`profile-field flex items-center justify-between text-left ${value ? "" : "text-slate-400"}`}
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+      >
+        <span>{label}</span>
+        <span className={`text-sky-600 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+          <Icon name="expand_more" />
+        </span>
+      </button>
+      <div className="expand" data-open={open}>
+        <div>
+          <div className="pt-3">
+            <div className="flex items-center justify-between px-1">
+              <button type="button" className="glass-btn grid h-8 w-8 place-items-center rounded-full text-slate-700 transition active:scale-90" onClick={() => setYear(year - 1)} aria-label="Previous year">
+                <Icon name="chevron_left" />
+              </button>
+              <span key={year} className="sheet-up text-lg font-black tracking-[-0.03em] text-slate-900">{year}</span>
+              <button
+                type="button"
+                className="glass-btn grid h-8 w-8 place-items-center rounded-full text-slate-700 transition active:scale-90 disabled:opacity-30"
+                onClick={() => setYear(year + 1)}
+                disabled={year >= thisYear + 1}
+                aria-label="Next year"
+              >
+                <Icon name="chevron_right" />
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
+                const active = pickedYear === year && pickedMonth === month;
+                return (
+                  <button
+                    key={month}
+                    type="button"
+                    className={`rounded-full py-2 text-xs font-bold transition duration-200 active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+                    onClick={() => {
+                      onChange(`${year}-${String(month).padStart(2, "0")}`);
+                      setOpen(false);
+                    }}
+                    aria-pressed={active}
+                  >
+                    {monthName(month)}
+                  </button>
+                );
+              })}
+            </div>
+            {value && (
+              <button
+                type="button"
+                className="mt-2 w-full py-1.5 text-xs font-bold text-slate-400"
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+              >
+                {lang === "zh" ? "清除" : "Clear"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -6867,30 +6937,7 @@ function ProfilePage({
           ))}
         </div>
       </header>
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{c.badgeWall}</h2>
-          <button className="flex items-center text-sm font-bold text-sky-600" onClick={() => setShowAllMedals(true)}>
-            {c.allMedals} <Icon name="chevron_right" />
-          </button>
-        </div>
-        <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
-          {shownMedals.map((achievement) => (
-            <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
-          ))}
-        </div>
-      </section>
-      {quests.some((quest) => quest.done < quest.total) && (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
-          <SectionHeader title={c.weeklyQuest} icon="flag" />
-          <div className="mt-4 space-y-3">
-            {quests.map((quest) => (
-              <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
-            ))}
-          </div>
-        </section>
-      )}
-      <section className="divide-y divide-slate-100 overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-soft">
+      <section className="glass-card divide-y divide-white/60 overflow-hidden rounded-[2rem]">
         {[
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
@@ -6905,9 +6952,32 @@ function ProfilePage({
           </button>
         ))}
       </section>
+      <section className="glass-card rounded-[2rem] p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.badgeWall}</h2>
+          <button className="flex items-center text-sm font-bold text-sky-600" onClick={() => setShowAllMedals(true)}>
+            {c.allMedals} <Icon name="chevron_right" />
+          </button>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
+          {shownMedals.map((achievement) => (
+            <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
+          ))}
+        </div>
+      </section>
+      {quests.some((quest) => quest.done < quest.total) && (
+        <section className="glass-card rounded-[2rem] p-4">
+          <SectionHeader title={c.weeklyQuest} icon="flag" />
+          <div className="mt-4 space-y-3">
+            {quests.map((quest) => (
+              <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
+            ))}
+          </div>
+        </section>
+      )}
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
-      <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+      <section className="glass-card rounded-[2rem] p-4">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
           <Icon name="logout" /> {c.signOut}
         </button>
