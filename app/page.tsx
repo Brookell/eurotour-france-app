@@ -2737,7 +2737,7 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 // Soft grain cloud behind a page, from public/style.
 // One fixed layer of grain behind the page: it always fills the screen, whatever the length of
 // the content, and the content scrolls over it. Kept to the app column on wide screens.
-function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" }) {
+function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" | "home-flow" }) {
   return (
     <div
       className="pointer-events-none fixed inset-y-0 left-1/2 -z-[1] w-full max-w-md -translate-x-1/2"
@@ -3340,10 +3340,13 @@ function DiscoveryPage({
   };
 
   return (
+    // The flowing grain is a fixed layer that fills the screen however long the page is; only
+    // the band behind the title scrolls with the page.
     <div
-      className="space-y-5 bg-no-repeat px-5 pt-4"
-      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 3.5rem, center 36rem", backgroundRepeat: "no-repeat, no-repeat" }}
+      className="relative space-y-5 bg-no-repeat px-5 pt-4"
+      style={{ backgroundImage: "url(/style/home-band.webp)", backgroundSize: "100% auto", backgroundPosition: "center 3.5rem", backgroundRepeat: "no-repeat" }}
     >
+      <PageBackdrop image="home-flow" />
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
           <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
