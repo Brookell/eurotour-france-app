@@ -135,19 +135,33 @@ function CountryChips({ lang, country, setCountry }: { lang: Lang; country: stri
 
 export function ChristmasBanner({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
   const c = copy[lang];
+  const thumbs = christmasItems.filter((item) => item.photo).slice(0, 3);
   return (
     <button
-      className="-mt-2 flex w-full items-center gap-3 rounded-2xl border border-rose-100 bg-white px-4 py-2.5 text-left shadow-soft transition active:scale-[0.99]"
+      className="relative -mt-1 block h-[132px] w-full overflow-hidden rounded-[1.75rem] bg-[#b3122b] text-left text-white shadow-[0_18px_40px_-22px_rgba(140,10,30,0.8)] transition active:scale-[0.99]"
       onClick={onOpen}
+      style={{ backgroundImage: "url(/style/xmas-red.webp)", backgroundSize: "160% auto", backgroundPosition: "30% 40%" }}
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rose-50 text-[20px] text-rose-500">
-        <Icon name="park" filled />
+      <span className="absolute -right-6 -top-10 h-40 w-40 rounded-full bg-[#1f7a4d]/70 blur-2xl" />
+      <span className="absolute inset-y-0 left-5 flex flex-col justify-center">
+        <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-white/75">Special · {christmasItems.length}</span>
+        <span className="mt-1 text-[2.4rem] font-black leading-[0.9] tracking-[-0.05em]">Christmas.</span>
+        <span className="mt-1.5 max-w-[11rem] text-[11px] font-semibold leading-snug text-white/85">{c.bannerHint}</span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-extrabold text-slate-900">{c.title}</span>
-        <span className="block truncate text-xs font-semibold text-slate-500">{c.bannerHint}</span>
+      <span className="absolute bottom-4 right-4 flex items-center">
+        {thumbs.map((item, index) => (
+          <img
+            key={item.id}
+            src={item.photo!}
+            alt=""
+            className="h-11 w-11 rounded-full border-2 border-white/80 object-cover"
+            style={{ marginLeft: index ? -14 : 0, zIndex: 3 - index }}
+          />
+        ))}
       </span>
-      <span className="text-slate-400"><Icon name="chevron_right" /></span>
+      <span className="glass-btn absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-white">
+        <Icon name="arrow_forward" />
+      </span>
     </button>
   );
 }

@@ -3581,8 +3581,8 @@ function YourTrips({
   if (picking || visitedCountries.length === 0) {
     return (
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.tripsPromptTitle} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.tripsPromptTitle}
         </h2>
         <p className="mt-1 text-sm leading-6 text-slate-500">{c.tripsPromptHint}</p>
         {picking ? (
@@ -3606,8 +3606,8 @@ function YourTrips({
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.yourTrips} <span className="text-sky-500"><Icon name="flight_takeoff" /></span>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.yourTrips}
         </h2>
         <button className="flex items-center gap-1 text-sm font-semibold text-sky-600" onClick={() => setPicking(true)}>
           <Icon name="edit" /> {c.editCountries}
@@ -3971,8 +3971,8 @@ function WishList({
   if (picking || wishCountries.length === 0) {
     return (
       <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
-          {c.wishPromptTitle} <span className="text-sky-500"><Icon name="explore" /></span>
+        <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+          {c.wishPromptTitle}
         </h2>
         <p className="mt-1 text-sm leading-6 text-slate-500">{c.wishPromptHint}</p>
         {picking ? (
@@ -4135,6 +4135,51 @@ const localGreetings: Record<string, string> = {
   LV: "Sveiki", LT: "Labas", LU: "Moien", LI: "Hoi", MC: "Bonjour", SM: "Ciao", VA: "Salve", IE: "Dia duit", TR: "Merhaba",
 };
 
+// The country hero: a hello in the local language, stacked in the flag's colours.
+// Shared by the country page (from Home) and the country sheet (from Trips).
+function GreetingHero({ lang, code, top, subtitle }: { lang: Lang; code: string; top: React.ReactNode; subtitle?: React.ReactNode }) {
+  const greeting = localGreetings[code] ?? "Hello";
+  // The greeting is drawn in the flag's other colours, stacked like retro poster lettering.
+  const base = (flagColors[code] ?? defaultFlag).base.toLowerCase();
+  const accents = [...new Set(flagPalette(code).map((part) => part.color.toLowerCase()))].filter((color) => color !== base && color !== "#ffffff");
+  const stack = (accents.length > 0 ? accents : ["rgba(15,23,42,0.35)"]).slice(0, 2);
+  const greetingShadow = stack.map((color, index) => `${(index + 1) * 4}px ${(index + 1) * 4}px 0 ${color}`).join(", ");
+  const greetingLines = greeting.split(" · ");
+  const longest = Math.max(...greetingLines.map((line) => line.length));
+  const greetingSize = longest <= 5 ? "3.75rem" : longest <= 8 ? "3.1rem" : "2.6rem";
+  return (
+    <header className="relative h-[15.5rem] overflow-hidden text-white" style={flagHeader(code)}>
+      {/* Faint outlined rows of the greeting, as a poster-like texture. */}
+      <div className="pointer-events-none absolute -inset-x-10 -top-6 -rotate-6 select-none space-y-1 opacity-90" aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((row) => (
+          <p key={row} className="greeting-outline whitespace-nowrap text-4xl" style={{ marginLeft: `${(row % 2) * -3}rem` }}>
+            {Array.from({ length: 4 }, () => greetingLines[0]).join("  ")}
+          </p>
+        ))}
+      </div>
+      <div className="absolute inset-x-5 top-5 flex items-center justify-between">{top}</div>
+      <p className="greeting-art absolute inset-x-5 top-[4.25rem] -rotate-3" style={{ fontSize: greetingSize, textShadow: greetingShadow }}>
+        {greetingLines.map((line, index) => (
+          <span key={line} className="block">
+            {line}
+            {index === greetingLines.length - 1 ? "!" : ""}
+          </span>
+        ))}
+      </p>
+      <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
+        <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold leading-none">{countryName(code, lang)}</h1>
+          {subtitle && <p className="mt-1 truncate text-xs font-semibold text-white/75">{subtitle}</p>}
+        </div>
+      </div>
+      <span className="absolute inset-x-0 bottom-0">
+        <FlagBand code={code} />
+      </span>
+    </header>
+  );
+}
+
 function CountryPage({
   lang,
   code,
@@ -4164,15 +4209,6 @@ function CountryPage({
   const [city, setCity] = useState("all");
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const inCountry = places.filter((place) => place.country === code);
-  const greeting = localGreetings[code] ?? "Hello";
-  // The greeting is drawn in the flag's other colours, stacked like retro poster lettering.
-  const base = (flagColors[code] ?? defaultFlag).base.toLowerCase();
-  const accents = [...new Set(flagPalette(code).map((part) => part.color.toLowerCase()))].filter((color) => color !== base && color !== "#ffffff");
-  const stack = (accents.length > 0 ? accents : ["rgba(15,23,42,0.35)"]).slice(0, 2);
-  const greetingShadow = stack.map((color, index) => `${(index + 1) * 4}px ${(index + 1) * 4}px 0 ${color}`).join(", ");
-  const greetingLines = greeting.split(" · ");
-  const longest = Math.max(...greetingLines.map((line) => line.length));
-  const greetingSize = longest <= 5 ? "3.75rem" : longest <= 8 ? "3.1rem" : "2.6rem";
   // Cities with the most places first; each chip filters the whole page.
   const cities = [...new Set(inCountry.map((place) => place.city))]
     .map((name) => ({ name, count: inCountry.filter((place) => place.city === name).length }))
@@ -4186,17 +4222,12 @@ function CountryPage({
   const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
     <div className="pb-6">
-      <header className="relative h-[15.5rem] overflow-hidden text-white" style={flagHeader(code)}>
-        {/* Faint outlined rows of the greeting, as a poster-like texture. */}
-        <div className="pointer-events-none absolute -inset-x-10 -top-6 -rotate-6 select-none space-y-1 opacity-90" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <p key={row} className="greeting-outline whitespace-nowrap text-4xl" style={{ marginLeft: `${(row % 2) * -3}rem` }}>
-              {Array.from({ length: 4 }, () => greetingLines[0]).join("  ")}
-            </p>
-          ))}
-        </div>
-        <div className="absolute inset-x-5 top-5 flex items-center justify-between">
-          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onBack} aria-label={c.close}>
+      <GreetingHero
+        lang={lang}
+        code={code}
+        top={
+          <>
+          <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onBack} aria-label={c.close}>
             <Icon name="arrow_back_ios_new" />
           </button>
           <button
@@ -4206,28 +4237,10 @@ function CountryPage({
           >
             <Icon name="favorite" filled={wished} /> {wished ? c.countryWished : c.countryWish}
           </button>
-        </div>
-        <p className="greeting-art absolute inset-x-5 top-[4.25rem] -rotate-3" style={{ fontSize: greetingSize, textShadow: greetingShadow }}>
-          {greetingLines.map((line, index) => (
-            <span key={line} className="block">
-              {line}
-              {index === greetingLines.length - 1 ? "!" : ""}
-            </span>
-          ))}
-        </p>
-        <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
-          <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold leading-none">{name}</h1>
-            <p className="mt-1 truncate text-xs font-semibold text-white/75">
-              {otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}
-            </p>
-          </div>
-        </div>
-        <span className="absolute inset-x-0 bottom-0">
-          <FlagBand code={code} />
-        </span>
-      </header>
+          </>
+        }
+        subtitle={<>{otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}</>}
+      />
 
       {cities.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto px-5 pt-5 no-scrollbar">
@@ -4251,8 +4264,8 @@ function CountryPage({
       <div className="space-y-7 px-5 pt-5">
         {highlights.length > 0 && (
           <section>
-            <h2 className="flex items-center gap-1.5 text-lg font-bold">
-              {c.countryHighlights} <span className="text-amber-400"><Icon name="star" filled /></span>
+            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+              {c.countryHighlights}
             </h2>
             <div className="-mx-5 -mb-4 mt-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-6 no-scrollbar">
               {highlights.map((place) => (
@@ -4271,8 +4284,8 @@ function CountryPage({
         )}
 
         <section>
-          <h2 className="flex items-center gap-1.5 text-lg font-bold">
-            {c.countryStudentSays} <span className="text-sky-500"><Icon name="forum" /></span>
+          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+            {c.countryStudentSays}
           </h2>
           {studentShares.length > 0 ? (
             <div className="mt-3 space-y-3">
@@ -4378,8 +4391,8 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   ].filter((item) => places.some((place) => place.country === item.code));
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.exploreByCountry} <span className="text-sky-500"><Icon name="public" /></span>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+        {c.exploreByCountry}
       </h2>
       <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 no-scrollbar">
         {ordered.map((item) => (
@@ -4504,8 +4517,8 @@ function Collections({
   const open = lists.find((item) => item.id === openId);
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.collectionsTitle} <span className="text-sky-500"><Icon name="auto_awesome" /></span>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
+        {c.collectionsTitle}
       </h2>
       <div className="grid grid-cols-2 gap-3">
         {lists.map((item) => (
@@ -6001,63 +6014,38 @@ function CountrySheet({
     { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
     { value: checkedIn.length, label: c.sheetCheckIns, icon: "where_to_vote" },
   ].filter((stat) => stat.value > 0);
-  // The country's top place doubles as the cover photo; the rest are the picks below it.
-  const [cover, ...picks] = places;
-  const [featured, ...more] = picks.slice(0, 5);
+  const [featured, ...more] = places.slice(0, 5);
   const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#eef6ff]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md pb-12">
-        <header className="relative h-72 overflow-hidden text-white" style={flagHeader(code)}>
-          {cover && <PlaceImage place={localizePlace(cover, lang)} className="absolute inset-0 h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/30" />
-          <button className="absolute left-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-white/20 backdrop-blur" onClick={onClose} aria-label={c.close}>
-            <Icon name="arrow_back_ios_new" />
-          </button>
-          {cover && (
-            <button
-              className="absolute right-5 top-6 flex max-w-[55%] items-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-bold text-white/90 backdrop-blur"
-              onClick={() => onOpenPlace(cover)}
-            >
-              <Icon name="photo_camera" />
-              <span className="truncate">{localizePlace(cover, lang).name}</span>
-            </button>
-          )}
-          <div className="absolute inset-x-5 bottom-6">
-            <div className="flex items-center gap-3">
-              <Flag code={code} className="h-11 w-11 ring-2 ring-white/70" round />
-              <h1 className="text-3xl font-extrabold drop-shadow">{countryName(code, lang)}</h1>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
-              {cityNames.length > 0 ? (
-                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name="location_on" /> {cityNames.slice(0, 3).join(lang === "zh" ? "、" : ", ")}
-                  {cityNames.length > 3 ? ` +${cityNames.length - 3}` : ""}
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name="flag" /> {c.litUp}
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
+      <div className="sheet-up mx-auto min-h-full w-full max-w-md pb-12" style={pageBackdrop("bg-trips")}>
+        <GreetingHero
+          lang={lang}
+          code={code}
+          top={
+            <>
+              <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
+                <Icon name="arrow_back_ios_new" />
+              </button>
+              {(cityNames.length > 0 || stats.length > 0) && (
+                <span className="glass-btn flex max-w-[60%] items-center gap-1 truncate rounded-full px-3 py-1.5 text-[11px] font-bold text-white">
+                  {[cityNames.slice(0, 2).join(lang === "zh" ? "、" : ", ") + (cityNames.length > 2 ? ` +${cityNames.length - 2}` : ""), ...stats.map((stat) => stat.label.replace("{n}", String(stat.value)))]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               )}
-              {stats.map((stat) => (
-                <span key={stat.label} className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">
-                  <Icon name={stat.icon} /> {stat.label.replace("{n}", String(stat.value))}
-                </span>
-              ))}
-            </div>
-          </div>
-          <span className="absolute inset-x-0 bottom-0">
-            <FlagBand code={code} />
-          </span>
-        </header>
+            </>
+          }
+          subtitle={cityNames.length === 0 && stats.length === 0 ? c.litUp : undefined}
+        />
 
         <div className="space-y-7 px-5 pt-6">
           {hasRecords ? (
             <section>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">{c.myFootprints}</h2>
+                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.myFootprints}</h2>
                 <button
-                  className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-95"
+                  className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-95"
                   onClick={onAddTrip}
                   aria-label={c.addTrip}
                   title={c.addTrip}
@@ -6066,11 +6054,11 @@ function CountrySheet({
                 </button>
               </div>
               {trips.length > 0 && (
-                <ol className="mt-3 border-l-2 border-dashed border-sky-200 pl-5">
+                <ol className="mt-3 border-l-[1.5px] border-slate-900/20 pl-5">
                   {trips.map((trip) => (
                     <li key={trip.id} className="relative pb-4 last:pb-0">
                       <span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow" />
-                      <button className="block w-full rounded-[1.25rem] bg-white p-3.5 text-left shadow-soft transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
+                      <button className="glass-card block w-full rounded-[1.25rem] p-3.5 text-left transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
                         <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{trip.month ? formatMonth(trip.month, lang) : c.myFootprints}</span>
                         <span className="mt-0.5 flex items-center gap-2 text-base font-bold text-slate-800">
                           {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
@@ -6103,7 +6091,7 @@ function CountrySheet({
             </section>
           ) : (
             <button
-              className="flex w-full items-center gap-4 rounded-[1.75rem] border-2 border-dashed border-sky-200 bg-white/60 p-4 text-left transition active:scale-[0.99]"
+              className="glass-card flex w-full items-center gap-4 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
               onClick={onAddTrip}
             >
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
@@ -6119,22 +6107,22 @@ function CountrySheet({
           {featured && (
             <section>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">{c.worthVisiting}</h2>
+                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.worthVisiting}</h2>
                 <button className="flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
                   {c.seeAllPlaces.replace("{n}", String(places.length))} <Icon name="chevron_right" />
                 </button>
               </div>
-              <button className="relative mt-3 block h-48 w-full overflow-hidden rounded-[1.75rem] text-left shadow-soft transition active:scale-[0.99]" onClick={() => onOpenPlace(featured)}>
-                <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                <span className="absolute inset-x-4 bottom-4 text-white">
-                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold backdrop-blur">{placeCategory(featured, lang)}</span>
-                  <span className="mt-1.5 block text-xl font-extrabold leading-tight">{localizePlace(featured, lang).name}</span>
-                  <span className="block text-xs font-semibold text-white/80">{placeSubtitle(localizePlace(featured, lang), lang)}</span>
+              <button className="mt-2 block w-full text-left" onClick={() => onOpenPlace(featured)}>
+                <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                  <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
+                </span>
+                <span className="relative -mt-8 block">
+                  <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(featured, lang).name}</span>
+                  <span className="mt-1 block text-xs font-semibold text-slate-500">{placeCategory(featured, lang)} · {placeSubtitle(localizePlace(featured, lang), lang)}</span>
                 </span>
               </button>
               {more.length > 0 && (
-                <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white shadow-soft">
+                <ul className="glass-card mt-5 divide-y divide-white/60 overflow-hidden rounded-[1.5rem]">
                   {more.map((place) => {
                     const displayPlace = localizePlace(place, lang);
                     return (
@@ -6145,7 +6133,7 @@ function CountrySheet({
                             <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
                             <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
+                          <span className="shrink-0 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
                         </button>
                       </li>
                     );
@@ -6156,7 +6144,7 @@ function CountrySheet({
           )}
 
           <button
-            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-3 text-sm font-bold text-sky-700 shadow-soft transition active:scale-95"
+            className="glass-btn flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-sm font-bold text-sky-700 transition active:scale-95"
             onClick={onShare}
           >
             <Icon name="add_location_alt" /> {c.shareFromCountry}
@@ -6985,12 +6973,11 @@ function SearchBox({
   );
 }
 
-function SectionHeader({ title, icon, action, badge }: { title: string; icon?: string; action?: string; badge?: string }) {
+function SectionHeader({ title, action, badge }: { title: string; icon?: string; action?: string; badge?: string }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
         {title}
-        {icon && <span className="text-sky-500"><Icon name={icon} /></span>}
       </h2>
       {action && <button className="font-sans text-sm font-semibold text-sky-600">{action}</button>}
       {badge && <span className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-sky-600 shadow-soft">{badge}</span>}
