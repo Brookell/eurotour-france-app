@@ -2496,6 +2496,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     <main className={mainBackground}>
       {/* Room for the bottom nav, which only exists after setup. */}
       <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
+        <BackdropStack page={onboarded ? page : null} />
+        <PageVeil key={`veil-${onboarded ? (page === "detail" ? `detail-${selected.id}` : page) : welcomed ? "onboarding" : "welcome"}`} page={onboarded ? page : null} />
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
           {!onboarded && !welcomed && (
             <WelcomeScreen lang={lang} setLang={setLang} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
@@ -2735,6 +2737,55 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 }
 
 // Soft grain cloud behind a page, from public/style.
+// The background for each page, shared by the whole app: every picture sits in its own fixed
+// layer and the current page's one is faded in, so switching pages cross-fades the grain
+// instead of swapping it in one frame. Pages without one (place, search…) show plain grey.
+const pageBackdropImage: Partial<Record<Page, "home-flow" | "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile">> = {
+  home: "home-flow",
+  feed: "bg-feed",
+  share: "bg-feed",
+  trips: "bg-trips",
+  tripEdit: "bg-trips",
+  saved: "bg-saved",
+  profile: "bg-profile",
+};
+const stackedBackdrops = ["home-flow", "bg-feed", "bg-trips", "bg-saved", "bg-profile"] as const;
+
+function BackdropStack({ page }: { page: Page | null }) {
+  const active = page ? pageBackdropImage[page] : undefined;
+  return (
+    <div className="pointer-events-none fixed inset-y-0 left-1/2 -z-[1] w-full max-w-md -translate-x-1/2" aria-hidden="true">
+      {stackedBackdrops.map((image) => (
+        <div
+          key={image}
+          className="absolute inset-0 transition-opacity duration-700 ease-out"
+          style={{
+            opacity: image === active ? 1 : 0,
+            backgroundImage: `url(/style/${image}.webp)`,
+            backgroundSize: "cover",
+            backgroundPosition: "center top",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// When a page opens, a sheet of its own background covers it and fades away, so the content
+// emerges gradually instead of appearing all at once. The veil is a separate layer above the
+// page (not a wrapper around it), so frosted glass underneath keeps working while it fades.
+function PageVeil({ page }: { page: Page | null }) {
+  const image = page ? pageBackdropImage[page] : undefined;
+  return (
+    <div
+      className="page-veil pointer-events-none fixed inset-y-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 bg-[#ecebe8]"
+      style={image ? { backgroundImage: `url(/style/${image}.webp)`, backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" } : undefined}
+      aria-hidden="true"
+    />
+  );
+}
+
 // One fixed layer of grain behind the page: it always fills the screen, whatever the length of
 // the content, and the content scrolls over it. Kept to the app column on wide screens.
 function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" | "home-flow" }) {
@@ -2822,8 +2873,8 @@ function InstallGuide({
   const oneTap = platform === "android" && installPrompt;
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => close("later")} aria-label={c.installLater} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav backdrop-blur-2xl" role="dialog" aria-modal="true" aria-label={c.installTitle}>
+      <button className="absolute inset-0 bg-slate-950/35" onClick={() => close("later")} aria-label={c.installLater} />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.installTitle}>
         <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-900/15" aria-hidden="true" />
         <div className="flex items-center gap-3.5">
           <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-soft" />
@@ -3160,8 +3211,8 @@ function UpdatesButton({ lang }: { lang: Lang }) {
       </button>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
+          <button className="absolute inset-0 bg-slate-950/35" onClick={() => setOpen(false)} aria-label={c.close} />
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
             <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
             <ul className="mt-4 space-y-3">
               {appUpdates.map((item) => (
@@ -3224,8 +3275,8 @@ function NoticesButton({
       </button>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
+          <button className="absolute inset-0 bg-slate-950/35" onClick={() => setOpen(false)} aria-label={c.close} />
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
             <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
             {shown.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">{c.noticesEmpty}</p>
@@ -3346,7 +3397,6 @@ function DiscoveryPage({
       className="relative space-y-5 bg-no-repeat px-5 pt-4"
       style={{ backgroundImage: "url(/style/home-band.webp)", backgroundSize: "100% auto", backgroundPosition: "center 3.5rem", backgroundRepeat: "no-repeat" }}
     >
-      <PageBackdrop image="home-flow" />
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
           <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
@@ -3480,7 +3530,6 @@ function FeedPage({
   useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
     <div className="relative min-h-screen space-y-4 px-5 pb-8 pt-5">
-      <PageBackdrop image="bg-feed" />
       <PosterHeader
         title="Latest."
         action={
@@ -4575,7 +4624,7 @@ function Collections({
       </div>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-          <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpenId(null)} aria-label={c.close} />
+          <button className="absolute inset-0 bg-slate-950/35" onClick={() => setOpenId(null)} aria-label={c.close} />
           <section
             ref={sheetRef}
             className="sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[2.25rem] bg-[#ecebe8] pb-10 shadow-nav no-scrollbar sm:rounded-[2.25rem]"
@@ -5390,7 +5439,6 @@ function SavedPage({
   useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
     <div className="relative space-y-5 px-5 pt-5">
-      <PageBackdrop image="bg-saved" />
       <div>
         <PosterHeader title="Saved." />
       </div>
@@ -5782,7 +5830,6 @@ function SharePage({
 
   return (
     <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
-      <PageBackdrop image="bg-feed" />
       <div className="flex items-center gap-3">
         <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
@@ -6403,7 +6450,6 @@ function TripsPage({
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
     <div className="relative space-y-5 px-5 pt-5">
-      <PageBackdrop image="bg-trips" />
       <PosterHeader
         title="Trips."
         action={
@@ -6532,7 +6578,6 @@ function TripEditor({
 
   return (
     <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
-      <PageBackdrop image="bg-trips" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -6793,7 +6838,6 @@ function ProfileEditor({
   };
   return (
     <div className="relative page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
-      <PageBackdrop image="bg-profile" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -7073,7 +7117,6 @@ function ProfilePage({
 
   return (
     <div className="relative space-y-5 px-5 pt-5">
-      <PageBackdrop image="bg-profile" />
       <header>
         <div className="flex items-center gap-3 pt-2">
           <button
@@ -7170,7 +7213,7 @@ function ProfilePage({
       {moreOpen && <MoreSheet lang={lang} onClaim={onClaim} onClose={() => setMoreOpen(false)} />}
       {confirmingSignOut && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
-          <button className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
+          <button className="absolute inset-0 bg-slate-950/40" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
           <section
             className="picker-popover relative w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-nav"
             role="alertdialog"
@@ -7349,7 +7392,7 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   };
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
       <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
         {status === "done" ? (
           <div className="py-4 text-center">
@@ -7413,8 +7456,8 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   const claimMessage = { idle: "", busy: "", done: c.claimDone, invalid: c.claimInvalid, wrong: c.claimWrong, network: c.claimNetwork }[claimState];
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
         <h2 className="text-lg font-extrabold">{c.moreTitle}</h2>
         <p className="mt-1 text-sm text-slate-500">{c.moreHint}</p>
         <form
@@ -7693,10 +7736,10 @@ function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   ];
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
       <section
         ref={sheetRef}
-        className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl no-scrollbar sm:rounded-[2rem]"
+        className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav no-scrollbar sm:rounded-[2rem]"
         role="dialog"
         aria-modal="true"
         aria-label={c.privacyTitle}
@@ -8370,7 +8413,7 @@ function AchievementDetailSheet({
 }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={copy.close} />
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={copy.close} />
       <section
         className="picker-popover relative w-full max-w-md rounded-[2rem] border border-white/80 bg-white/95 p-5 shadow-nav"
         role="dialog"
