@@ -1856,7 +1856,7 @@ function googleMapsSearchUrl(place: Place) {
 
 const storageKey = "eurotour:v1";
 const mainBackground =
-  "min-h-screen bg-[radial-gradient(circle_at_top_left,#d6ecff,transparent_32%),linear-gradient(180deg,#eef8ff_0%,#f8fbff_48%,#eaf4ff_100%)] text-slate-900";
+  "min-h-screen bg-[#ecebe8] text-slate-900";
 
 const defaultState: StoredState = {
   onboarded: false,
@@ -3230,7 +3230,7 @@ function NoticesButton({
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-sky-600 shadow-soft transition active:scale-90"
+        className="relative grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/70 text-slate-900 transition active:scale-90"
         onClick={() => {
           setUnreadAtOpen(seenUpTo);
           setOpen(true);
@@ -4898,9 +4898,9 @@ function DetailPage({
           </span>
         </div>
       )}
-      <section className="relative h-[360px] overflow-hidden rounded-b-[2.5rem]">
+      <section className="relative h-[360px] overflow-hidden">
         <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-transparent to-slate-950/75" />
+        <div className="absolute inset-x-0 -bottom-px top-0 bg-[linear-gradient(to_bottom,rgba(15,23,42,0.35)_0%,transparent_30%,transparent_50%,#ecebe8_82%)]" />
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
           <button className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
@@ -4923,17 +4923,20 @@ function DetailPage({
             </button>
           </div>
         </div>
-        <div className="absolute bottom-6 left-5 right-5 text-white">
-          <h1 className="text-3xl font-bold leading-tight">{displayPlace.name}</h1>
-          <p className="mt-1 text-sm font-semibold text-sky-50">{placeSubtitle(displayPlace, lang)}</p>
-          {isPrivate && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold backdrop-blur">
-              <Icon name="lock" /> {c.privateBadge}
-            </span>
-          )}
-          {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-white/80">{reviewSummary(detailStats, lang)}</p>}
-        </div>
       </section>
+      <header className="relative -mt-12 px-5">
+        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-slate-900 pb-2 text-[11px] font-semibold">
+          <span>EUROTOUR · PLACE</span>
+          {reviewsStatus === "ready" && !isPrivate && <span className="truncate">{reviewSummary(detailStats, lang)}</span>}
+        </div>
+        <h1 className="mt-4 break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
+        <p className="mt-2 text-sm font-medium text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
+        {isPrivate && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
+            <Icon name="lock" /> {c.privateBadge}
+          </span>
+        )}
+      </header>
       <div className="space-y-5 px-5 pt-5">
         {isOwner && (
           <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
@@ -5235,7 +5238,7 @@ function SavedPage({
     onSave(place.id);
   };
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tl")}>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
       <div>
         <PosterHeader label={`${c.navSaved} · SAVED`} meta={c.savedList} title="Saved." />
         <p className="mt-3 text-sm font-light text-slate-600">{c.savedListHint}</p>
