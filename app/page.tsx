@@ -571,14 +571,11 @@ const copy = {
   en: {
     exchangeCity: "Your city",
     onboardingTitle: "Set up your exchange in Europe",
-    onboardingSubtitle: "A few quick questions so the app starts with what matters to you.",
-    onboardingStep: "Step",
     yourName: "Your name",
     nameQuestion: "What should we call you?",
     schoolPlaceholder: "Your exchange school",
     cityQuestion: "Which city do you live in?",
     wishQuestion: "Which countries do you want to explore?",
-    wishHint: "We'll show you what other students shared there.",
     next: "Next",
     back: "Back",
     startExploring: "Start exploring",
@@ -685,7 +682,6 @@ const copy = {
     feedbackTitle: "Send feedback",
     feedbackThanks: "Thanks! Every message gets read.",
     privacyTitle: "Privacy",
-    privacyIntro: "Your journal and saved places stay on your phone.",
     privacyPoints: [
       { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
@@ -697,7 +693,6 @@ const copy = {
     teamPickAuthor: "EuroTour team",
     teamPickBadge: "Team pick",
     installTitle: "Add EuroTour to your home screen",
-    installHint: "It opens full screen like an app, and you won't need to find the link again.",
     installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
     installStepsIos: [
       { icon: "ios_share", text: "Tap the Share button (bottom of Safari, top right in Chrome)" },
@@ -716,7 +711,6 @@ const copy = {
     ],
     installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, setup done in the browser doesn't carry over.",
     welcomeInstallTitle: "Add to home screen first",
-    welcomeInstallHint: "Opens full screen like an app",
     installLater: "Maybe later",
     installDone: "I've added it",
     installGotIt: "Got it",
@@ -729,7 +723,6 @@ const copy = {
     addCity: "Add my city",
     addCityPlaceholder: "Your city",
     addCityConfirm: "Add",
-    welcomeSetupHint: "30 seconds to set up. Change it anytime.",
     fillMissing: "Almost there. Still needed: {list}",
     tipTooShort: "your review",
     claimDone: "Claimed! You can now edit your share.",
@@ -942,7 +935,6 @@ const copy = {
     wishPromptHint: "Pick countries and we'll show what other students shared there.",
     wishEmpty: "No one has shared places in these countries yet.",
     visitedQuestion: "Where have you already traveled?",
-    visitedHint: "Pick every country you've visited during your exchange. We'll help you share what you found.",
     visitedNone: "Not yet, skip",
     yourTrips: "Your trips",
     editCountries: "Edit",
@@ -1041,14 +1033,11 @@ const copy = {
   zh: {
     exchangeCity: "所在城市",
     onboardingTitle: "设置你的欧洲交换旅程",
-    onboardingSubtitle: "回答几个小问题，让首页从一开始就更贴近你。",
-    onboardingStep: "步骤",
     yourName: "你的名字",
     nameQuestion: "我们应该怎么称呼你？",
     schoolPlaceholder: "你的交换学校",
     cityQuestion: "你住在哪个城市？",
     wishQuestion: "你想探索哪些国家？",
-    wishHint: "我们会把同学在这些国家分享的地点推荐给你。",
     next: "下一步",
     back: "上一步",
     startExploring: "开始探索",
@@ -1155,7 +1144,6 @@ const copy = {
     feedbackTitle: "意见反馈",
     feedbackThanks: "谢谢！每条反馈我们都会看。",
     privacyTitle: "隐私说明",
-    privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
     privacyPoints: [
       { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
@@ -1167,7 +1155,6 @@ const copy = {
     teamPickAuthor: "EuroTour 小编",
     teamPickBadge: "小编推荐",
     installTitle: "把 EuroTour 添加到主屏幕",
-    installHint: "像 App 一样全屏打开，下次不用再到处找链接。",
     installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
     installStepsIos: [
       { icon: "ios_share", text: "点「分享」按钮（Safari 在底部，Chrome 在右上角）" },
@@ -1186,7 +1173,6 @@ const copy = {
     ],
     installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里填的设置不会带到桌面 App 里。",
     welcomeInstallTitle: "先添加到桌面",
-    welcomeInstallHint: "像 App 一样全屏打开，用起来更顺手",
     installLater: "以后再说",
     installDone: "我已添加",
     installGotIt: "知道了",
@@ -1199,7 +1185,6 @@ const copy = {
     addCity: "添加我的城市",
     addCityPlaceholder: "输入城市名",
     addCityConfirm: "添加",
-    welcomeSetupHint: "30 秒设置好，之后随时可以改",
     fillMissing: "还差一点：{list}",
     tipTooShort: "你的评价",
     claimDone: "认领成功！现在可以编辑你的分享了。",
@@ -1412,7 +1397,6 @@ const copy = {
     wishPromptHint: "选几个想去的国家，这里会推荐同学们在那里的分享。",
     wishEmpty: "这些国家还没有同学分享地点。",
     visitedQuestion: "你已经去过哪些国家？",
-    visitedHint: "选出交换期间去过的所有国家，我们会帮你把经验分享出来。",
     visitedNone: "还没去过，跳过",
     yourTrips: "你的旅行",
     editCountries: "修改",
@@ -1843,7 +1827,8 @@ const mainBackground =
 
 const defaultState: StoredState = {
   onboarded: false,
-  lang: "en",
+  // New visitors start in Chinese; the toggle switches to English.
+  lang: "zh",
   profileName: "",
   exchangeSchool: "",
   exchangeCity: "Paris",
@@ -1890,7 +1875,7 @@ function loadStoredState(): StoredState {
     }
     return {
       onboarded: stored.onboarded === true,
-      lang: stored.lang === "zh" ? "zh" : "en",
+      lang: stored.lang === "en" ? "en" : "zh",
       profileName: typeof stored.profileName === "string" ? stored.profileName : "",
       exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
       exchangeCity:
@@ -2801,25 +2786,25 @@ function InstallGuide({
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => close("later")} aria-label={c.installLater} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.installTitle}>
-        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-200" aria-hidden="true" />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav backdrop-blur-2xl" role="dialog" aria-modal="true" aria-label={c.installTitle}>
+        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-900/15" aria-hidden="true" />
         <div className="flex items-center gap-3.5">
-          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-blue" />
+          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-soft" />
           <div>
-            <h2 className="text-lg font-extrabold">{c.installTitle}</h2>
-            <p className="text-sm leading-5 text-slate-500">{platform === "wechat" ? c.installWechatHint : c.installHint}</p>
+            <h2 className="text-[1.5rem] font-black leading-tight tracking-[-0.04em]">{c.installTitle}</h2>
+            {platform === "wechat" && <p className="mt-1 text-sm leading-5 text-slate-500">{c.installWechatHint}</p>}
           </div>
         </div>
         {beforeSetup && platform !== "wechat" && (
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-800">
+          <p className="glass-card mt-4 flex items-start gap-2 rounded-2xl p-3 text-xs font-semibold leading-5 text-slate-700">
             <Icon name="tips_and_updates" /> {c.installBeforeSetup}
           </p>
         )}
         {!oneTap && (
           <ol className="mt-5 space-y-2.5">
             {steps.map((step, index) => (
-              <li key={step.text} className="flex items-center gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm font-semibold leading-5 text-slate-700">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
+              <li key={step.text} className="flex items-center gap-3 py-1 text-sm font-semibold leading-5 text-slate-800">
+                <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                 <span className="flex-1">{step.text}</span>
                 <span className="text-sky-500">
                   <Icon name={step.icon} />
@@ -2829,7 +2814,7 @@ function InstallGuide({
           </ol>
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
+          <button className="glass-btn rounded-full py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
             {c.installLater}
           </button>
           {oneTap ? (
@@ -2878,11 +2863,14 @@ function WelcomeScreen({
     { icon: "public", label: c.welcomeFeatureMap },
   ];
   return (
-    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
-      <header className="welcome-rise flex items-center justify-between">
-        <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
-          <img src="/apple-touch-icon.png" alt="" className="h-7 w-7 rounded-full" />
-          EuroTour
+    <div
+      className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5"
+      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 6rem, center 30rem", backgroundRepeat: "no-repeat, no-repeat" }}
+    >
+      <header className="welcome-rise flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
+        <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em]">
+          <img src="/apple-touch-icon.png" alt="" className="h-6 w-6 rounded-md" />
+          EUROTOUR
         </span>
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
@@ -2890,11 +2878,11 @@ function WelcomeScreen({
       {/* Postcards from three trips, with a plane flying the route above them. */}
       <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
         <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
-          <path className="welcome-route" d={welcomeRoute} stroke="#5f74ff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
-          <circle cx="12" cy="100" r="5" fill="#2340ff" />
-          <circle cx="308" cy="22" r="5" fill="#2340ff" />
+          <path className="welcome-route" d={welcomeRoute} stroke="#141414" strokeOpacity="0.5" strokeWidth="2" strokeLinecap="round" strokeDasharray="2 9" />
+          <circle cx="12" cy="100" r="4.5" fill="#141414" />
+          <circle cx="308" cy="22" r="4.5" fill="#141414" />
         </svg>
-        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
+        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-slate-900" style={{ offsetPath: `path("${welcomeRoute}")` }}>
           <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
             flight
           </span>
@@ -2906,11 +2894,11 @@ function WelcomeScreen({
           return (
             <div key={card.id} className={`absolute ${card.className}`}>
               <div
-                className="welcome-postcard w-[150px] rounded-[1.25rem] bg-white p-2 pb-2.5 shadow-nav"
+                className="welcome-postcard glass-card w-[150px] rounded-[1.4rem] p-2 pb-2.5"
                 style={{ "--r": `${card.rotate}deg`, animationDelay: `${card.delay}s` } as React.CSSProperties}
               >
-                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[0.9rem] object-cover" />
-                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-700">
+                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[1rem] object-cover" />
+                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-800">
                   <Flag code={place.country} className="h-3.5 w-3.5" round />
                   <span className="truncate">{displayPlace.city}</span>
                 </span>
@@ -2921,48 +2909,42 @@ function WelcomeScreen({
       </div>
 
       <div className="mt-auto">
-        <h1 className="welcome-rise text-[2.75rem] font-extrabold leading-none tracking-tight" style={{ animationDelay: "120ms" }}>
-          Euro<span className="bg-gradient-to-r from-sky-500 to-blue-600 bg-clip-text text-transparent">Tour</span>
+        <h1 className="welcome-rise text-[4rem] font-black leading-[0.84] tracking-[-0.06em]" style={{ animationDelay: "120ms" }}>
+          Hello,
+          <br />
+          Europe.
         </h1>
-        <p className="welcome-rise mt-3 text-lg font-bold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
+        <p className="welcome-rise mt-4 text-[0.95rem] font-semibold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
           {c.welcomeTagline}
         </p>
-        <ul className="welcome-rise mt-5 space-y-2" style={{ animationDelay: "320ms" }}>
-          {features.map((feature) => (
-            <li key={feature.icon} className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sky-500 shadow-soft">
-                <Icon name={feature.icon} />
-              </span>
+        <ol className="welcome-rise mt-5 space-y-2.5" style={{ animationDelay: "320ms" }}>
+          {features.map((feature, index) => (
+            <li key={feature.icon} className="flex items-baseline gap-3 text-sm font-semibold text-slate-700">
+              <span className="w-7 shrink-0 text-lg font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
               {feature.label}
             </li>
           ))}
-        </ul>
+        </ol>
         {canInstall && (
           <button
-            className="welcome-rise mt-6 flex w-full items-center gap-3 rounded-[1.5rem] border border-sky-100 bg-white/90 p-3 text-left shadow-soft transition active:scale-[0.99]"
+            className="welcome-rise glass-card mt-6 flex w-full items-center gap-3 rounded-[1.5rem] p-3 text-left transition active:scale-[0.99]"
             style={{ animationDelay: "380ms" }}
             onClick={onShowInstall}
           >
             <img src="/apple-touch-icon.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
-              <span className="block text-xs text-slate-500">{c.welcomeInstallHint}</span>
-            </span>
-            <span className="text-sky-500">
+            <span className="min-w-0 flex-1 text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
+            <span className="text-sky-600">
               <Icon name="add_to_home_screen" />
             </span>
           </button>
         )}
         <button
-          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"`}
+          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-sky-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]`}
           style={{ animationDelay: "420ms" }}
           onClick={onStart}
         >
           {c.welcomeStart} <Icon name="arrow_forward" />
         </button>
-        <p className="welcome-rise mt-3 text-center text-xs font-semibold text-slate-400" style={{ animationDelay: "480ms" }}>
-          {c.welcomeSetupHint}
-        </p>
       </div>
     </div>
   );
@@ -3011,72 +2993,55 @@ function OnboardingPage({
     setStep((current) => Math.max(0, current - 1));
   };
 
+  const questions = [c.nameQuestion, c.cityQuestion, c.visitedQuestion, c.wishQuestion];
   return (
-    <div className="min-h-screen px-5 pb-8 pt-5">
-      <header className="flex items-center justify-between">
-        <img src="/apple-touch-icon.png" alt="EuroTour" className="h-11 w-11 rounded-xl shadow-soft" />
+    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5" style={pageBackdrop("bg-trips")}>
+      <header className="flex items-center gap-3">
+        <button
+          className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-0"
+          disabled={step === 0}
+          onClick={goBack}
+          aria-label={c.back}
+        >
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/50">
+          <div className="h-full rounded-full bg-sky-500 transition-all duration-500 ease-out" style={{ width: `${((step + 1) / totalSteps) * 100}%` }} />
+        </div>
+        <span className="shrink-0 text-sm font-black tabular-nums text-slate-900">
+          {step + 1}/{totalSteps}
+        </span>
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
-      <section className="mt-8 rounded-[2.2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-600">EuroTour</p>
-        <div className="mt-3 flex gap-1.5">
-          {Array.from({ length: totalSteps }).map((_, index) => (
-            <span key={index} className="h-1.5 flex-1 overflow-hidden rounded-full bg-sky-100">
-              <span className={`block h-full rounded-full bg-sky-500 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${index <= step ? "translate-x-0" : "-translate-x-full"}`} />
-            </span>
-          ))}
-        </div>
-        <div key={`heading-${step}`} className={`onboarding-copy ${stepDirection === "forward" ? "onboarding-copy-forward" : "onboarding-copy-back"}`}>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">{c.onboardingStep} {step + 1}/{totalSteps}</p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight">
-            {step === 0 && c.nameQuestion}
-            {step === 1 && c.cityQuestion}
-            {step === 2 && c.visitedQuestion}
-            {step === 3 && c.wishQuestion}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500">{step === 2 ? c.visitedHint : step === 3 ? c.wishHint : c.onboardingSubtitle}</p>
-        </div>
-        <div key={`step-${step}`} className={`onboarding-step mt-7 min-h-[245px] ${stepDirection === "forward" ? "onboarding-step-forward" : "onboarding-step-back"}`}>
-          {step === 0 && (
-            <label className="block text-xs font-bold text-slate-500">
-              {c.yourName}
-              <input className="profile-field mt-3 text-lg" placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
-              <span className="mt-4 block text-xs font-semibold leading-5 text-slate-400">
-                {c.privacyIntro}{" "}
-                <button type="button" className="font-bold text-sky-600 underline" onClick={() => setPrivacyOpen(true)}>
-                  {c.privacyTitle}
-                </button>
-              </span>
-            </label>
-          )}
-          {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
-          {step === 1 && (
-            <div>
-              <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
-              <div className="mt-3 max-h-[300px] overflow-y-auto pr-1">
-                <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
-              </div>
-            </div>
-          )}
-          {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
-          {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
-        </div>
-        <div className="mt-5 grid grid-cols-[0.75fr_1fr] gap-3">
-          <button
-            className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-500 disabled:opacity-40"
-            disabled={step === 0}
-            onClick={goBack}
-          >
-            {c.back}
-          </button>
-          <button className="rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-3 text-sm font-bold text-white" onClick={goNext}>
-            {step === totalSteps - 1 ? c.startExploring : c.next}
-          </button>
-        </div>
-        <button className="mt-3 w-full rounded-full bg-white/70 py-3 text-sm font-bold text-slate-400" onClick={onDone}>
+      <div key={`heading-${step}`} className={`onboarding-copy ${stepDirection === "forward" ? "onboarding-copy-forward" : "onboarding-copy-back"}`}>
+        <h1 className="mt-10 text-[2.1rem] font-black leading-[1.05] tracking-[-0.04em]">{questions[step]}</h1>
+      </div>
+      <div key={`step-${step}`} className={`onboarding-step mt-6 ${stepDirection === "forward" ? "onboarding-step-forward" : "onboarding-step-back"}`}>
+        {step === 0 && (
+          <div>
+            <input className="profile-field text-lg" aria-label={c.yourName} placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+            <button type="button" className="mt-4 text-xs font-bold text-slate-500 underline underline-offset-2" onClick={() => setPrivacyOpen(true)}>
+              {c.privacyTitle}
+            </button>
+          </div>
+        )}
+        {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
+        {step === 1 && (
+          <div className="max-h-[52vh] overflow-y-auto pr-1 no-scrollbar">
+            <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
+          </div>
+        )}
+        {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
+        {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
+      </div>
+      <div className="mt-auto pt-8">
+        <button className="w-full rounded-full bg-sky-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={goNext}>
+          {step === totalSteps - 1 ? c.startExploring : c.next}
+        </button>
+        <button className="mt-2 w-full py-2.5 text-sm font-bold text-slate-400" onClick={onDone}>
           {c.skipForNow}
         </button>
-      </section>
+      </div>
     </div>
   );
 }
