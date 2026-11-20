@@ -447,6 +447,21 @@ html:has(input:focus, textarea:focus) *::after {
   }
 }
 
+/* "More below" arrow: a gentle bob. */
+.scroll-hint {
+  animation: scroll-hint 1.6s ease-in-out infinite;
+}
+
+@keyframes scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
 @keyframes page-fade-in {
   from {
     transform: translateY(6px);
@@ -523,6 +538,7 @@ html:has(input:focus, textarea:focus) *::after {
   .picker-popover,
   .page-fade,
   .detail-hero,
+  .scroll-hint,
   .detail-rise,
   .page-expand,
   .page-slide,

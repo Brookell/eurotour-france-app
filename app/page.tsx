@@ -3607,7 +3607,9 @@ function YourTrips({
   visitedCountries,
   setVisitedCountries,
   places,
-  onShare,
+  trips,
+  visitedPlaceIds,
+  onAdd,
   onOpenPlace,
   onOpenCountry,
 }: {
@@ -3615,7 +3617,9 @@ function YourTrips({
   visitedCountries: string[];
   setVisitedCountries: (codes: string[]) => void;
   places: Place[];
-  onShare: (countryCode?: CountryCode) => void;
+  trips: Trip[];
+  visitedPlaceIds: string[];
+  onAdd: (countryCode?: string) => void;
   onOpenPlace: (place: Place) => void;
   onOpenCountry: (countryCode: string) => void;
 }) {
@@ -3661,9 +3665,33 @@ function YourTrips({
         {countries
           .filter((item) => visitedCountries.includes(item.code))
           .map((item) => {
-            const countryPlaces = places.filter((place) => place.country === item.code);
+            // What you yourself recorded in this country, newest trip first, no repeats.
+            const countryTrips = trips.filter((trip) => trip.country === item.code);
+            const seen = new Set<string>();
+            const mine: { key: string; place?: Place; name?: string }[] = [];
+            for (const trip of countryTrips) {
+              for (const id of trip.placeIds) {
+                const place = places.find((entry) => entry.id === id);
+                if (place && !seen.has(id)) {
+                  seen.add(id);
+                  mine.push({ key: id, place });
+                }
+              }
+              for (const name of trip.customPlaces) {
+                if (!seen.has(`custom:${name}`)) {
+                  seen.add(`custom:${name}`);
+                  mine.push({ key: `custom:${name}`, name: sightName(name, lang) });
+                }
+              }
+            }
+            for (const place of places) {
+              if (place.country === item.code && visitedPlaceIds.includes(place.id) && !seen.has(place.id)) {
+                seen.add(place.id);
+                mine.push({ key: place.id, place });
+              }
+            }
             return (
-              <article key={item.code} className="flex w-[72%] max-w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] bg-white shadow-soft">
+              <article key={item.code} className="glass-card flex w-[72%] max-w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem]">
                 <button
                   className="flex items-center justify-between px-4 py-4 text-left text-white"
                   style={flagHeader(item.code)}
@@ -3677,26 +3705,49 @@ function YourTrips({
                 </button>
                 <FlagBand code={item.code} />
                 <div className="flex flex-1 flex-col gap-1 p-3">
-                  {countryPlaces.slice(0, 2).map((place) => {
-                    const displayPlace = localizePlace(place, lang);
-                    return (
-                      <button key={place.id} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition hover:bg-sky-50 active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
-                        <PlaceImage place={displayPlace} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold">{displayPlace.name}</span>
-                          <span className="block truncate text-[11px] text-slate-500">{lang === "zh" && place.nameZh ? place.nameZh : displayPlace.city}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {/* Only places you added yourself: ones in your trips here, and ones you checked in at. */}
+                  {mine.length === 0 ? (
+                    <button
+                      className="flex flex-1 items-center gap-2 rounded-2xl p-2 text-left text-sm font-bold text-sky-600 transition active:scale-[0.98]"
+                      onClick={() => onAdd(item.code)}
+                    >
+                      <Icon name="add" /> {lang === "zh" ? "加上你在这里去过的地方" : "Add places you went here"}
+                    </button>
+                  ) : (
+                    <>
+                      {mine.slice(0, 3).map((entry) =>
+                        entry.place ? (
+                          <button key={entry.key} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(entry.place!)}>
+                            <PlaceImage place={localizePlace(entry.place, lang)} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold">{localizePlace(entry.place, lang).name}</span>
+                              <span className="block truncate text-[11px] text-slate-500">{localizePlace(entry.place, lang).city}</span>
+                            </span>
+                          </button>
+                        ) : (
+                          <span key={entry.key} className="flex items-center gap-2 p-1.5">
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/60 text-slate-400">
+                              <Icon name="place" />
+                            </span>
+                            <span className="min-w-0 truncate text-sm font-bold">{entry.name}</span>
+                          </span>
+                        ),
+                      )}
+                      {mine.length > 3 && (
+                        <button className="px-1.5 text-left text-xs font-bold text-slate-500" onClick={() => onOpenCountry(item.code)}>
+                          {lang === "zh" ? `还有 ${mine.length - 3} 个` : `${mine.length - 3} more`}
+                        </button>
+                      )}
+                    </>
+                  )}
                   <div className="mt-auto flex justify-end pt-1">
                     <button
-                      className="grid h-8 w-8 place-items-center rounded-full bg-sky-50 text-sky-600 transition hover:bg-sky-100 active:scale-95"
-                      onClick={() => onShare(item.code)}
-                      aria-label={`${c.shareFromCountry} · ${item[lang]}`}
-                      title={c.shareFromCountry}
+                      className="glass-btn grid h-8 w-8 place-items-center rounded-full text-sky-600 transition active:scale-95"
+                      onClick={() => onAdd(item.code)}
+                      aria-label={`${c.addTrip} · ${item[lang]}`}
+                      title={c.addTrip}
                     >
-                      <Icon name="add_location_alt" />
+                      <Icon name="add" />
                     </button>
                   </div>
                 </div>
@@ -4600,6 +4651,13 @@ function Collections({
   const sheetRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
   useBatchReveal(listRef, open?.id, sheetRef);
+  // A bouncing arrow at the bottom says there's more below, until the reader starts scrolling.
+  const [showMore, setShowMore] = useState(true);
+  const [openedId, setOpenedId] = useState(open?.id);
+  if (openedId !== open?.id) {
+    setOpenedId(open?.id);
+    setShowMore(true);
+  }
   return (
     <section className="space-y-3">
       <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
@@ -4631,6 +4689,9 @@ function Collections({
             role="dialog"
             aria-modal="true"
             aria-label={open.title[lang]}
+            onScroll={(event) => {
+              if (event.currentTarget.scrollTop > 40 && showMore) setShowMore(false);
+            }}
           >
             {/* Cover photo that feathers into the sheet, then the big word over its lower edge. */}
             <div className="relative h-56">
@@ -4672,6 +4733,17 @@ function Collections({
                 );
               })}
             </ol>
+            {showMore && (
+              <div className="pointer-events-none sticky bottom-4 flex justify-center">
+                <button
+                  className="glass-btn scroll-hint pointer-events-auto grid h-11 w-11 place-items-center rounded-full text-slate-900"
+                  onClick={() => sheetRef.current?.scrollBy({ top: sheetRef.current.clientHeight * 0.6, behavior: "smooth" })}
+                  aria-label={lang === "zh" ? "往下看更多" : "Scroll for more"}
+                >
+                  <Icon name="keyboard_arrow_down" />
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -6156,6 +6228,79 @@ function EuropeMap({
 }) {
   const c = copy[lang];
   const [hover, setHover] = useState<{ code: string; x: number; y: number } | null>(null);
+  // Zoom and pan, in map units: pinch with two fingers (or the + / − buttons), drag with one
+  // finger once zoomed in. A drag never counts as a tap on a country.
+  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ startView: typeof view; startDistance: number; startMid: { x: number; y: number }; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const [mapWidth, mapHeight] = europeMapViewBox.split(" ").slice(2).map(Number);
+  const clampView = (next: typeof view) => {
+    const scale = Math.min(5, Math.max(1, next.scale));
+    return {
+      scale,
+      x: Math.min(0, Math.max(mapWidth - mapWidth * scale, next.x)),
+      y: Math.min(0, Math.max(mapHeight - mapHeight * scale, next.y)),
+    };
+  };
+  // Screen point → map units, so a pinch zooms around the fingers.
+  const toMap = (clientX: number, clientY: number) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
+    return { x: ((clientX - box.left) / box.width) * mapWidth, y: ((clientY - box.top) / box.height) * mapHeight };
+  };
+  const zoomBy = (factor: number, around = { x: mapWidth / 2, y: mapHeight / 2 }) =>
+    setView((current) => {
+      const scale = Math.min(5, Math.max(1, current.scale * factor));
+      const ratio = scale / current.scale;
+      return clampView({ scale, x: around.x - (around.x - current.x) * ratio, y: around.y - (around.y - current.y) * ratio });
+    });
+  const startGesture = () => {
+    const points = [...pointers.current.values()];
+    const mid = points.length === 2 ? { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 } : points[0];
+    const distance = points.length === 2 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0;
+    gesture.current = { startView: view, startDistance: distance, startMid: mid, moved: gesture.current?.moved ?? false };
+  };
+  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (pointers.current.size === 0) dragged.current = false;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    startGesture();
+  };
+  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (!pointers.current.has(event.pointerId) || !gesture.current) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...pointers.current.values()];
+    const { startView, startDistance, startMid } = gesture.current;
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const unitsPerPixel = mapWidth / box.width;
+    if (points.length === 2 && startDistance > 0) {
+      const mid = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+      const scale = Math.min(5, Math.max(1, startView.scale * (Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) / startDistance)));
+      const anchor = toMap(startMid.x, startMid.y);
+      const ratio = scale / startView.scale;
+      dragged.current = true;
+      setView(
+        clampView({
+          scale,
+          x: anchor.x - (anchor.x - startView.x) * ratio + (mid.x - startMid.x) * unitsPerPixel,
+          y: anchor.y - (anchor.y - startView.y) * ratio + (mid.y - startMid.y) * unitsPerPixel,
+        }),
+      );
+    } else if (points.length === 1 && startView.scale > 1) {
+      const dx = points[0].x - startMid.x;
+      const dy = points[0].y - startMid.y;
+      if (Math.hypot(dx, dy) > 6) dragged.current = true;
+      if (dragged.current) setView(clampView({ ...startView, x: startView.x + dx * unitsPerPixel, y: startView.y + dy * unitsPerPixel }));
+    }
+  };
+  const onPointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size > 0) startGesture();
+    else gesture.current = null;
+  };
+  const zoomed = view.scale > 1.01;
   const toggle = (code: string) =>
     setVisitedCountries(visitedCountries.includes(code) ? visitedCountries.filter((item) => item !== code) : [...visitedCountries, code]);
   // Cities come from the trip journal, e.g. two UK trips to London and Edinburgh.
@@ -6184,6 +6329,8 @@ function EuropeMap({
     "aria-pressed": visitedCountries.includes(code),
     className: "cursor-pointer outline-none transition-[fill] duration-300 hover:opacity-80 focus-visible:opacity-70",
     onClick: (event: React.MouseEvent<SVGElement>) => {
+      // The end of a drag or pinch isn't a tap.
+      if (dragged.current) return;
       toggle(code);
       showAt(code, event);
     },
@@ -6202,19 +6349,51 @@ function EuropeMap({
       <h2 className="text-lg font-bold">{c.europeMap}</h2>
       <p className="mt-1 text-xs font-semibold text-slate-400">{c.europeMapHint}</p>
       <div className="relative mt-3">
-      <svg className="w-full overflow-hidden rounded-[1.25rem] bg-sky-50/60" viewBox={europeMapViewBox} role="group" aria-label={c.europeMap}>
-        {europeMapShapes.map((shape, index) =>
-          shape.code ? (
-            <path key={shape.code} d={shape.d} fill={fillFor(shape.code)} stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" {...interactive(shape.code)} />
-          ) : (
-            <path key={`n${index}`} d={shape.d} fill="#eef2f7" stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" aria-hidden="true" />
-          ),
-        )}
-        {microstateDots.map((dot) => {
-          const point = projectToMap(dot.lon, dot.lat);
-          return <circle key={dot.code} cx={point.x} cy={point.y} r={7} fill={fillFor(dot.code)} stroke="#ffffff" strokeWidth={2} {...interactive(dot.code)} />;
-        })}
+      <svg
+        ref={svgRef}
+        className="w-full overflow-hidden rounded-[1.25rem] bg-sky-50/60"
+        // Not zoomed: one-finger vertical swipes still scroll the page. Zoomed: the map takes them.
+        style={{ touchAction: zoomed ? "none" : "pan-y" }}
+        viewBox={europeMapViewBox}
+        role="group"
+        aria-label={c.europeMap}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+          {europeMapShapes.map((shape, index) =>
+            shape.code ? (
+              <path key={shape.code} d={shape.d} fill={fillFor(shape.code)} stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" {...interactive(shape.code)} />
+            ) : (
+              <path key={`n${index}`} d={shape.d} fill="#eef2f7" stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" aria-hidden="true" />
+            ),
+          )}
+          {microstateDots.map((dot) => {
+            const point = projectToMap(dot.lon, dot.lat);
+            return <circle key={dot.code} cx={point.x} cy={point.y} r={7 / Math.sqrt(view.scale)} fill={fillFor(dot.code)} stroke="#ffffff" strokeWidth={2} vectorEffect="non-scaling-stroke" {...interactive(dot.code)} />;
+          })}
+        </g>
       </svg>
+      <div className="absolute right-2 top-2 flex flex-col gap-1.5">
+        <button className="glass-ghost grid h-8 w-8 place-items-center rounded-full text-slate-800 transition active:scale-90" onClick={() => zoomBy(1.6)} aria-label={lang === "zh" ? "放大" : "Zoom in"}>
+          <Icon name="add" />
+        </button>
+        <button
+          className="glass-ghost grid h-8 w-8 place-items-center rounded-full text-slate-800 transition active:scale-90 disabled:opacity-40"
+          onClick={() => zoomBy(1 / 1.6)}
+          disabled={!zoomed}
+          aria-label={lang === "zh" ? "缩小" : "Zoom out"}
+        >
+          <Icon name="remove" />
+        </button>
+        {zoomed && (
+          <button className="glass-ghost grid h-8 w-8 place-items-center rounded-full text-slate-800 transition active:scale-90" onClick={() => setView({ scale: 1, x: 0, y: 0 })} aria-label={lang === "zh" ? "还原" : "Reset"}>
+            <Icon name="zoom_out_map" />
+          </button>
+        )}
+      </div>
       {hover && (
         <span
           className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[130%] whitespace-nowrap rounded-full bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-white shadow-soft"
@@ -6474,7 +6653,9 @@ function TripsPage({
         visitedCountries={visitedCountries}
         setVisitedCountries={setVisitedCountries}
         places={places}
-        onShare={onShare}
+        trips={sorted}
+        visitedPlaceIds={visitedPlaceIds}
+        onAdd={onAdd}
         onOpenPlace={onOpenPlace}
         onOpenCountry={setOpenCountry}
       />
