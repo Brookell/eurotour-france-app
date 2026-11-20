@@ -56,6 +56,25 @@ body {
   padding-top: env(safe-area-inset-top);
 }
 
+/* Typing guard. On iPhone, a text field on top of or inside a frosted-glass layer
+   (backdrop-filter) can take the tap but never draw what you type, and paste doesn't work, so
+   it looks like you can't type at all. So: fields are always selectable, and while any field
+   has focus every frosted-glass effect on the page is switched off. Pop-up sheets also use a
+   plain dark backing instead of a blurred one. tests/typing-guard.test.mjs checks all of this. */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: auto;
+}
+
+html:has(input:focus, textarea:focus) *,
+html:has(input:focus, textarea:focus) *::before,
+html:has(input:focus, textarea:focus) *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 /* iPhone zooms the whole page in when you tap a text field smaller than 16px.
    On touch screens, every field is at least 16px so that never happens. */
 @media (pointer: coarse) {
@@ -412,6 +431,22 @@ body {
   }
 }
 
+/* The veil over a page that has just opened: starts as the page's own background and fades
+   out, so the page appears gradually. */
+.page-veil {
+  animation: page-veil-out 560ms cubic-bezier(0.33, 0, 0.2, 1) forwards;
+}
+
+@keyframes page-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @keyframes page-fade-in {
   from {
     transform: translateY(6px);
@@ -466,6 +501,14 @@ body {
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+/* With reduced motion there is no fade, so there is no veil at all (it would stay covering
+   the page). */
+@media (prefers-reduced-motion: reduce) {
+  .page-veil {
+    display: none;
   }
 }
 

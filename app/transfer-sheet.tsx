@@ -164,7 +164,7 @@ export function TransferSheet({ lang, startWith = "send", onClose }: { lang: Lan
 
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center">
-      <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
       <section
         className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-nav sm:rounded-[2rem]"
         role="dialog"
