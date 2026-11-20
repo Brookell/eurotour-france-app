@@ -538,7 +538,6 @@ const exchangeCities: { name: string; country: CountryCode; lat: number; lng: nu
   { name: "Ankara", country: "TR", lat: 39.9334, lng: 32.8597 },
   { name: "Izmir", country: "TR", lat: 38.4237, lng: 27.1428 },
 ];
-const cities = exchangeCities.map((city) => city.name);
 
 // Cities people typed in themselves because theirs wasn't listed. Kept in this browser,
 // next to the rest of the profile.
@@ -559,18 +558,6 @@ function allExchangeCities(): ExchangeCity[] {
   return [...exchangeCities, ...customExchangeCities()];
 }
 
-// Adds a typed city under a country and returns the name to use: an existing city with the
-// same name (any case) wins, so "berlin" picks Berlin rather than adding a duplicate.
-function addCustomExchangeCity(name: string, country: string) {
-  const existing = allExchangeCities().find((city) => city.name.toLowerCase() === name.toLowerCase());
-  if (existing) return existing.name;
-  try {
-    window.localStorage.setItem(customCitiesKey, JSON.stringify([...customExchangeCities(), { name, country }]));
-  } catch {
-    // Still usable for this session even if it can't be saved.
-  }
-  return name;
-}
 const copy = {
   en: {
     exchangeCity: "Your city",
@@ -714,7 +701,8 @@ const copy = {
       { icon: "open_in_browser", text: "Choose “Open in browser”" },
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
-    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself; if you've already used it, get a transfer code from Profile → Move to another device.",
+    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself.",
+    installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, get a transfer code from Profile → Move devices to bring what you have here.",
     welcomeInstallTitle: "Add to home screen first",
     installLater: "Maybe later",
     installDone: "I've added it",
@@ -846,7 +834,7 @@ const copy = {
     quests: {
       saveTwo: "Save 2 new places",
       reviewOne: "Write your first review",
-      checkOne: "Check in at 1 place",
+      checkOne: "Tap I've been here on a place",
     },
     titleDetails: {
       starter: "Your exchange adventure starts with the first place you want to see.",
@@ -1177,7 +1165,8 @@ const copy = {
       { icon: "open_in_browser", text: "选「在浏览器中打开」" },
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
-    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里；已经用过的话，在「我的 → 搬家」生成迁移码带过去。",
+    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里。",
+    installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在「我的 → 搬家」生成迁移码，把现在的数据带过去。",
     welcomeInstallTitle: "先添加到桌面",
     installLater: "以后再说",
     installDone: "我已添加",
@@ -1309,7 +1298,7 @@ const copy = {
     quests: {
       saveTwo: "收藏 2 个新地点",
       reviewOne: "写下第一条点评",
-      checkOne: "完成 1 次地点打卡",
+      checkOne: "在地点页点一次「我去过」",
     },
     titleDetails: {
       starter: "从第一个想去的地方开始你的交换旅程。",
@@ -1654,111 +1643,8 @@ function sendEvent(event: { type: "visit" | "join"; city?: string; name?: string
   }).catch(() => {});
 }
 
-function homeCityLabel(city: string, lang: Lang) {
-  const country = allExchangeCities().find((item) => item.name === city)?.country;
-  const cityName = localizeCity(city, lang);
-  if (!country) return cityName;
-  return lang === "zh" ? `${cityName}，${countryName(country, lang)}` : `${cityName}, ${countryName(country, lang)}`;
-}
-
 // The "add my city" field appears because someone tapped to add one, so put the cursor there.
 const focusOnMount = (node: HTMLInputElement | null) => node?.focus();
-
-// Countries first; tap one to see its cities. Opens on the country of the current city.
-function ExchangeCityPicker({ lang, value, onChange }: { lang: Lang; value: string; onChange: (city: string) => void }) {
-  const c = copy[lang];
-  const known = allExchangeCities();
-  const currentCountry = known.find((city) => city.name === value)?.country ?? null;
-  const [openCountry, setOpenCountry] = useState<string | null>(currentCountry);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
-  const groups = countries.map((item) => ({ code: item.code, names: known.filter((city) => city.country === item.code).map((city) => city.name) }));
-  const addCity = (country: string) => {
-    const name = draft.trim().replace(/\s+/g, " ");
-    if (name.length < 2) return;
-    onChange(addCustomExchangeCity(name.slice(0, 40), country));
-    setDraft("");
-    setAdding(false);
-  };
-  return (
-    <div className="glass-card divide-y divide-white/60 overflow-hidden rounded-2xl">
-      {groups.map((group) => {
-        const open = openCountry === group.code;
-        const picked = currentCountry === group.code;
-        return (
-          <div key={group.code}>
-            <button
-              type="button"
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${open ? "bg-white/40" : ""}`}
-              onClick={() => {
-                setOpenCountry(open ? null : group.code);
-                setAdding(false);
-              }}
-              aria-expanded={open}
-            >
-              <Flag code={group.code} className="h-6 w-6" round />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-slate-800">{countryName(group.code, lang)}</span>
-                {picked && !open && <span className="block truncate text-xs font-semibold text-sky-600">{localizeCity(value, lang)}</span>}
-              </span>
-              <span className="text-xs font-semibold text-slate-400">{group.names.length}</span>
-              <span className={`text-slate-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
-                <Icon name="expand_more" />
-              </span>
-            </button>
-            <div className="expand" data-open={open}>
-              <div>
-                <div className="flex flex-wrap gap-1.5 px-3 pb-3 pt-1">
-                  {group.names.map((cityName) => (
-                    <button
-                      key={cityName}
-                      type="button"
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${value === cityName ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
-                      onClick={() => onChange(cityName)}
-                      aria-pressed={value === cityName}
-                    >
-                      {localizeCity(cityName, lang)}
-                    </button>
-                  ))}
-                  {adding && open ? (
-                    <form
-                      className="flex w-full items-center gap-1.5"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        addCity(group.code);
-                      }}
-                    >
-                      <input
-                        ref={focusOnMount}
-                        className="min-w-0 flex-1 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-sky-400"
-                        maxLength={40}
-                        placeholder={c.addCityPlaceholder}
-                        value={draft}
-                        onChange={(event) => setDraft(event.target.value)}
-                      />
-                      <button type="submit" className="shrink-0 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40" disabled={draft.trim().length < 2}>
-                        {c.addCityConfirm}
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      type="button"
-                      className="flex items-center gap-0.5 rounded-full border border-dashed border-sky-300 px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95"
-                      onClick={() => setAdding(true)}
-                    >
-                      <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>add</span>
-                      {c.addCity}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 // Second line under a place's name: "罗马斗兽场 · 罗马 · 意大利" in Chinese, "Rome · Italy" in English.
 // Expects a place already passed through localizePlace so the city is translated.
@@ -1805,17 +1691,6 @@ function averageAspects(reviews: SharedReview[]): AspectRatings {
   return Object.fromEntries(
     Object.entries(totals).map(([aspect, scores]) => [aspect, Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10]),
   ) as AspectRatings;
-}
-
-function nearestCity(lat: number, lng: number) {
-  return cities.reduce(
-    (closest, cityName) => {
-      const point = exchangeCities.find((city) => city.name === cityName) ?? exchangeCities[0];
-      const distance = Math.hypot(point.lat - lat, point.lng - lng);
-      return distance < closest.distance ? { city: cityName, distance } : closest;
-    },
-    { city: cities[0], distance: Number.POSITIVE_INFINITY },
-  ).city;
 }
 
 // "Name, address or city, Country": what Google Maps needs to find a place without coordinates.
@@ -2099,7 +1974,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // The country page opened from the home flag strip.
   const [countryPage, setCountryPage] = useState<CountryCode>("FR");
   const [searchQuery, setSearchQuery] = useState("");
-  const [exchangeCity, setExchangeCity] = useState(initial.exchangeCity);
+  const [exchangeCity] = useState(initial.exchangeCity);
   const [profileName, setProfileName] = useState(initial.profileName);
   const [exchangeSchool, setExchangeSchool] = useState(initial.exchangeSchool);
   const [wishCountries, setWishCountries] = useState<string[]>(initial.wishCountries);
@@ -2120,16 +1995,15 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  // Suggest adding EuroTour to the home screen right on the welcome screen. On iPhone the
-  // home-screen app keeps its own storage, so adding it before setup means setup isn't lost.
-  // Anyone who skipped it then gets asked again on Home.
+  // Suggest adding EuroTour to the home screen only once someone has set up and had a few
+  // seconds on Home: asking before they've seen anything is a wall, not a welcome. (The
+  // welcome page still has its own "add to home screen" card for anyone who wants it first.)
+  // On iPhone the home-screen app has its own storage, so the guide points to the transfer code.
   useEffect(() => {
-    const onWelcome = !onboarded && !welcomed;
-    const onHome = onboarded && page === "home";
-    if ((!onWelcome && !onHome) || !shouldSuggestInstall()) return;
-    const timer = setTimeout(() => setInstallOpen(true), onWelcome ? 1200 : 1500);
+    if (!onboarded || page !== "home" || !shouldSuggestInstall()) return;
+    const timer = setTimeout(() => setInstallOpen(true), 4000);
     return () => clearTimeout(timer);
-  }, [onboarded, welcomed, page]);
+  }, [onboarded, page]);
 
   // Anonymous usage counts (see /api/events): one "visit" per browser per day.
   useEffect(() => {
@@ -2511,15 +2385,13 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setLang={setLang}
               profileName={profileName}
               setProfileName={setProfileName}
-              exchangeCity={exchangeCity}
-              setExchangeCity={setExchangeCity}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               visitedCountries={visitedCountries}
               setVisitedCountries={setVisitedCountries}
               onDone={() => {
                 setOnboarded(true);
-                sendEvent({ type: "join", city: exchangeCity, name: profileName.trim(), lang });
+                sendEvent({ type: "join", city: "", name: profileName.trim(), lang });
               }}
             />
           )}
@@ -2527,8 +2399,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
             <DiscoveryPage
               lang={lang}
               setLang={setLang}
-              exchangeCity={exchangeCity}
-              setExchangeCity={setExchangeCity}
+              profileName={profileName}
+              litCount={visitedCountries.length}
+              onOpenTrips={() => navigateTo("trips")}
               onBrowseCountry={(code) => {
                 setCountryPage(code as CountryCode);
                 navigateTo("country");
@@ -2588,6 +2461,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               notices={knownNotices}
               noticesSeen={noticesSeen}
               onNoticesOpened={markNoticesRead}
+              onOpenChristmas={() => navigateTo("christmas")}
             />
           )}
           {onboarded && page === "search" && (
@@ -2611,11 +2485,10 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
             <SavedPage
               lang={lang}
               wanted={wanted}
-              visited={visited}
               allPlaces={places}
               onOpenPlace={openPlace}
               onSave={toggleSaved}
-              onToggleVisited={toggleQuickVisited}
+              onGoHome={() => navigateTo("home")}
               priorityCountries={[...wishCountries, ...visitedCountries]}
             />
           )}
@@ -2626,6 +2499,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               place={selected}
               saved={wanted.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
+              visited={visited.includes(selected.id)}
+              onToggleVisited={() => toggleQuickVisited(selected)}
               isOwner={selected.source === "private" || Boolean(editKeys[selected.id])}
               onEdit={() => openEdit(selected)}
               onDelete={() => deleteOwnPlace(selected)}
@@ -2704,8 +2579,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setProfileName={setProfileName}
               exchangeSchool={exchangeSchool}
               setExchangeSchool={setExchangeSchool}
-              profileCity={exchangeCity}
-              setProfileCity={setExchangeCity}
               avatar={avatar}
               setAvatar={updateAvatar}
               onOpenCountries={() => navigateTo("trips")}
@@ -2961,9 +2834,9 @@ function InstallGuide({
             {platform === "wechat" && <p className="mt-1 text-sm leading-5 text-slate-500">{c.installWechatHint}</p>}
           </div>
         </div>
-        {beforeSetup && platform !== "wechat" && (
+        {platform !== "wechat" && (
           <p className="glass-card mt-4 flex items-start gap-2 rounded-2xl p-3 text-xs font-semibold leading-5 text-slate-700">
-            <Icon name="tips_and_updates" /> {c.installBeforeSetup}
+            <Icon name="tips_and_updates" /> {beforeSetup ? c.installBeforeSetup : c.installAfterSetup}
           </p>
         )}
         {!oneTap && (
@@ -3109,8 +2982,6 @@ function OnboardingPage({
   setLang,
   profileName,
   setProfileName,
-  exchangeCity,
-  setExchangeCity,
   wishCountries,
   setWishCountries,
   visitedCountries,
@@ -3121,8 +2992,6 @@ function OnboardingPage({
   setLang: (lang: Lang) => void;
   profileName: string;
   setProfileName: (value: string) => void;
-  exchangeCity: string;
-  setExchangeCity: (value: string) => void;
   wishCountries: string[];
   setWishCountries: (value: string[]) => void;
   visitedCountries: string[];
@@ -3133,7 +3002,7 @@ function OnboardingPage({
   const [step, setStep] = useState(0);
   const [stepDirection, setStepDirection] = useState<"forward" | "back">("forward");
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const totalSteps = 4;
+  const totalSteps = 3;
   const goNext = () => {
     if (step === totalSteps - 1) {
       onDone();
@@ -3147,7 +3016,7 @@ function OnboardingPage({
     setStep((current) => Math.max(0, current - 1));
   };
 
-  const questions = [c.nameQuestion, c.cityQuestion, c.visitedQuestion, c.wishQuestion];
+  const questions = [c.nameQuestion, c.visitedQuestion, c.wishQuestion];
   return (
     <div className="relative flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
       <PageBackdrop image="bg-trips" />
@@ -3182,13 +3051,8 @@ function OnboardingPage({
           </div>
         )}
         {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
-        {step === 1 && (
-          <div className="max-h-[52vh] overflow-y-auto pr-1 no-scrollbar">
-            <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
-          </div>
-        )}
-        {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
-        {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
+        {step === 1 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
+        {step === 2 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
       </div>
       <div className="mt-auto pt-8">
         <button className="w-full rounded-full bg-sky-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={goNext}>
@@ -3402,11 +3266,14 @@ function NoticesButton({
   );
 }
 
+const posterTipKey = "eurotour:poster-tip";
+
 function DiscoveryPage({
   lang,
   setLang,
-  exchangeCity,
-  setExchangeCity,
+  profileName,
+  litCount,
+  onOpenTrips,
   onBrowseCountry,
   allPlaces,
   onOpenSearch,
@@ -3422,8 +3289,9 @@ function DiscoveryPage({
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  exchangeCity: string;
-  setExchangeCity: (city: string) => void;
+  profileName: string;
+  litCount: number;
+  onOpenTrips: () => void;
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
   onOpenSearch: () => void;
@@ -3438,35 +3306,22 @@ function DiscoveryPage({
   onOpenChristmas: () => void;
 }) {
   const c = copy[lang];
-  const [cityPickerOpen, setCityPickerOpen] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
-  const [locationError, setLocationError] = useState(false);
-
-  const selectExchangeCity = (cityName: string) => {
-    setExchangeCity(cityName);
-    setCityPickerOpen(false);
-    setLocationError(false);
-  };
-
-  const useCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationError(true);
-      return;
+  const name = profileName.trim();
+  // A one-time pointer to the trip posters; gone for good once tapped or closed.
+  const [showPosterTip, setShowPosterTip] = useState(() => {
+    try {
+      return window.localStorage.getItem(posterTipKey) !== "seen";
+    } catch {
+      return false;
     }
-
-    setIsLocating(true);
-    setLocationError(false);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        selectExchangeCity(nearestCity(position.coords.latitude, position.coords.longitude));
-        setIsLocating(false);
-      },
-      () => {
-        setIsLocating(false);
-        setLocationError(true);
-      },
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+  });
+  const hidePosterTip = () => {
+    setShowPosterTip(false);
+    try {
+      window.localStorage.setItem(posterTipKey, "seen");
+    } catch {
+      // Then it shows again next time; harmless.
+    }
   };
 
   return (
@@ -3480,36 +3335,6 @@ function DiscoveryPage({
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
           <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
           <div className="flex items-center gap-2">
-            <div className="relative">
-              <button
-                className="glass-btn flex h-9 items-center gap-0.5 rounded-full pl-2 pr-2.5 text-xs font-bold text-slate-900 transition active:scale-95"
-                onClick={() => setCityPickerOpen((open) => !open)}
-                aria-label={c.exchangeCity}
-                aria-expanded={cityPickerOpen}
-              >
-                <Icon name="location_on" />
-                {homeCityLabel(exchangeCity, lang)}
-                <Icon name="expand_more" />
-              </button>
-              {cityPickerOpen && (
-                <div className="picker-popover absolute right-0 top-9 z-30 w-72 origin-top-right glass-card rounded-[1.75rem] !bg-white/75 p-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="col-span-2 max-h-72 overflow-y-auto px-1 pb-1">
-                      <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={selectExchangeCity} />
-                    </div>
-                    <button
-                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition duration-300 active:scale-95 disabled:opacity-60"
-                      disabled={isLocating}
-                      onClick={useCurrentLocation}
-                    >
-                      <Icon name="my_location" />
-                      {isLocating ? c.locating : c.useLocation}
-                    </button>
-                    {locationError && <p className="col-span-2 px-2 text-center text-xs font-bold text-rose-500">{c.locationUnavailable}</p>}
-                  </div>
-                </div>
-              )}
-            </div>
             <UpdatesButton lang={lang} />
             <LanguageToggle lang={lang} setLang={setLang} />
           </div>
@@ -3519,6 +3344,14 @@ function DiscoveryPage({
           <br />
           next.
         </h1>
+        {/* A small personal line: who you are and how far you've got. */}
+        {(name || litCount > 0) && (
+          <p className="mt-3 text-sm font-semibold text-slate-600">
+            {lang === "zh"
+              ? [name, litCount > 0 ? `已点亮 ${litCount} 个国家` : "下一站去哪？"].filter(Boolean).join("，")
+              : [name, litCount > 0 ? `${litCount} ${litCount === 1 ? "country" : "countries"} lit up` : "where to first?"].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </header>
 
       <button
@@ -3528,6 +3361,21 @@ function DiscoveryPage({
         <span className="text-sky-500"><Icon name="search" /></span>
         {c.searchPlaceholder}
       </button>
+
+      {showPosterTip && (
+        <div className="glass-card flex items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-2">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-500 text-white">
+            <Icon name="ios_share" />
+          </span>
+          <button className="min-w-0 flex-1 text-left" onClick={() => { hidePosterTip(); onOpenTrips(); }}>
+            <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sky-600">{lang === "zh" ? "新功能" : "New"}</span>
+            <span className="block truncate text-sm font-bold text-slate-900">{lang === "zh" ? "生成你的 Been there. 旅途海报 →" : "Make your Been there. trip poster →"}</span>
+          </button>
+          <button className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400" onClick={hidePosterTip} aria-label={c.close}>
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
 
       {showChristmas() && <ChristmasBanner lang={lang} onOpen={onOpenChristmas} />}
 
@@ -3568,8 +3416,10 @@ function FeedPage({
   notices,
   noticesSeen,
   onNoticesOpened,
+  onOpenChristmas,
 }: {
   lang: Lang;
+  onOpenChristmas: () => void;
   sharedPlaces: Place[];
   allPlaces: Place[];
   sharedStatus: LoadStatus;
@@ -3636,6 +3486,8 @@ function FeedPage({
         </div>
         }
       />
+      {/* Something fresh at the top while the season lasts, so the feed never feels stale. */}
+      {showChristmas() && <ChristmasBanner lang={lang} onOpen={onOpenChristmas} />}
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
@@ -5205,6 +5057,8 @@ function DetailPage({
   place,
   saved,
   onSave,
+  visited,
+  onToggleVisited,
   isOwner,
   onEdit,
   onDelete,
@@ -5218,6 +5072,9 @@ function DetailPage({
   lang: Lang;
   place: Place;
   saved: boolean;
+  // "Been here": shows on Trips (My trips and the map) and counts as a check-in.
+  visited: boolean;
+  onToggleVisited: () => void;
   onSave: () => void;
   // True on places this phone created: private ones, or public ones it holds the edit key for.
   isOwner: boolean;
@@ -5310,6 +5167,14 @@ function DetailPage({
             <Icon name="location_on" />
           </a>
         </p>
+        {/* A quiet toggle: tap when you've been here. */}
+        <button
+          className={`mt-3 inline-flex items-center gap-1 rounded-full py-1.5 pl-2.5 pr-3.5 text-xs font-bold transition active:scale-95 ${visited ? "bg-sky-500 text-white shadow-blue" : "glass-btn text-slate-700"}`}
+          onClick={onToggleVisited}
+          aria-pressed={visited}
+        >
+          <Icon name={visited ? "check" : "add"} /> {visited ? (lang === "zh" ? "去过了" : "Been here") : lang === "zh" ? "我去过" : "I've been here"}
+        </button>
         {displayPlace.hours && (
           <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-400">
             <Icon name="schedule" /> {displayPlace.hours}
@@ -5560,29 +5425,24 @@ function QuickPicks({
 function SavedPage({
   lang,
   wanted,
-  visited,
   allPlaces,
   onOpenPlace,
   onSave,
-  onToggleVisited,
+  onGoHome,
   priorityCountries,
 }: {
   lang: Lang;
   wanted: string[];
-  visited: string[];
   allPlaces: Place[];
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
-  onToggleVisited: (place: Place) => void;
+  onGoHome: () => void;
   priorityCountries: string[];
 }) {
   const c = copy[lang];
-  const [activeList, setActiveList] = useState<"want" | "visited">("want");
-  const listTabs: { id: "want" | "visited"; label: string; icon: string; count: number }[] = [
-    { id: "want", label: c.wantToGo, icon: "favorite", count: wanted.length },
-    { id: "visited", label: c.beenThere, icon: "where_to_vote", count: visited.length },
-  ];
-  const activeIds = activeList === "want" ? wanted : visited;
+  // Saved is only "want to go"; where you've been lives in Trips (My trips and the map).
+  const activeList = "want";
+  const activeIds = wanted;
   const savedPlaces = allPlaces.filter((place) => activeIds.includes(place.id));
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
   // Countries folded shut; tap a country's header to fold or unfold it.
@@ -5615,35 +5475,21 @@ function SavedPage({
       <div>
         <PosterHeader title="Saved." />
       </div>
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
-        {listTabs.map((tab) => (
-          <button
-            key={tab.id}
-            className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 text-sm font-bold transition duration-300 ${activeList === tab.id ? "bg-sky-500 text-white" : "text-slate-500"}`}
-            onClick={() => setActiveList(tab.id)}
-            aria-pressed={activeList === tab.id}
-          >
-            <Icon name={tab.icon} filled={activeList === tab.id} />
-            {tab.label} · {tab.count}
-          </button>
-        ))}
-      </div>
-
       <QuickPicks
-        key={activeList}
         lang={lang}
-        mode={activeList === "want" ? "want" : "visited"}
+        mode="want"
         places={allPlaces}
-        selectedIds={activeList === "want" ? wanted : visited}
+        selectedIds={wanted}
         priorityCountries={priorityCountries}
-        onToggle={(place) => (activeList === "want" ? onSave(place.id) : onToggleVisited(place))}
+        onToggle={(place) => onSave(place.id)}
       />
 
       {savedPlaces.length === 0 ? (
         <EmptyState
-          icon={activeList === "want" ? "bookmark_add" : "where_to_vote"}
-          title={activeList === "want" ? c.emptySaved : c.emptyVisited}
-          hint={activeList === "want" ? c.emptySavedHint : c.emptyVisitedHint}
+          icon="bookmark_add"
+          title={c.emptySaved}
+          hint={c.emptySavedHint}
+          action={{ label: lang === "zh" ? "去首页看推荐" : "See picks on Home", onClick: onGoHome }}
         />
       ) : (
         <div ref={savedListRef} className="space-y-5">
@@ -7234,13 +7080,7 @@ function ProfileEditor({
           <input className="profile-field" placeholder={c.schoolPlaceholder} value={draft.school} onChange={(event) => update({ school: event.target.value })} />
         </label>
       </section>
-      <section className="glass-card rounded-[2rem] p-4">
-        <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
-        <div className="mt-3 max-h-[320px] overflow-y-auto pr-1">
-          <ExchangeCityPicker lang={lang} value={draft.city} onChange={(city) => update({ city })} />
-        </div>
-      </section>
-      <button className="w-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 font-bold text-white" onClick={() => onSave({ ...draft, name: draft.name.trim(), school: draft.school.trim() })}>
+      <button className="w-full rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={() => onSave({ ...draft, name: draft.name.trim(), school: draft.school.trim() })}>
         {c.saveChanges}
       </button>
     </div>
@@ -7364,8 +7204,6 @@ function ProfilePage({
   setProfileName,
   exchangeSchool,
   setExchangeSchool,
-  profileCity,
-  setProfileCity,
   avatar,
   setAvatar,
   onOpenCountries,
@@ -7387,8 +7225,6 @@ function ProfilePage({
   setProfileName: (value: string) => void;
   exchangeSchool: string;
   setExchangeSchool: (value: string) => void;
-  profileCity: string;
-  setProfileCity: (value: string) => void;
   avatar: string;
   setAvatar: (value: string) => void;
   onOpenCountries: () => void;
@@ -7462,12 +7298,11 @@ function ProfilePage({
     return (
       <ProfileEditor
         lang={lang}
-        initial={{ name: profileName, school: exchangeSchool, city: profileCity, avatar }}
+        initial={{ name: profileName, school: exchangeSchool, city: "", avatar }}
         initials={initials}
         onSave={(draft) => {
           setProfileName(draft.name);
           setExchangeSchool(draft.school);
-          setProfileCity(draft.city);
           setAvatar(draft.avatar);
           setEditing(false);
         }}
@@ -7487,11 +7322,7 @@ function ProfilePage({
           >
             {avatar ? <img alt="" className="h-full w-full object-cover" src={avatar} /> : initials}
           </button>
-          <span className="flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
-            <Icon name="location_on" />
-            {homeCityLabel(profileCity, lang)}
-          </span>
-          <button className="ml-auto grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/60" onClick={() => setEditing(true)} aria-label={c.editProfile}>
+          <button className="glass-ghost ml-auto grid h-9 w-9 place-items-center rounded-full text-slate-900" onClick={() => setEditing(true)} aria-label={c.editProfile}>
             <Icon name="settings" />
           </button>
         </div>
@@ -7548,7 +7379,7 @@ function ProfilePage({
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
-          { icon: "move_up", label: lang === "zh" ? "搬家：换设备或添加到桌面" : "Move to another device", onClick: () => setTransferOpen(true) },
+          { icon: "move_up", label: lang === "zh" ? "搬家：把数据带到新设备" : "Move my data to another device", onClick: () => setTransferOpen(true) },
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (
@@ -8554,7 +8385,7 @@ function PlaceImage({ place, className }: { place: Place; className: string }) {
   );
 }
 
-function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: string }) {
+function EmptyState({ icon, title, hint, action }: { icon: string; title: string; hint: string; action?: { label: string; onClick: () => void } }) {
   return (
     <section className="glass-card rounded-[2rem] p-7 text-center">
       <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
@@ -8562,6 +8393,12 @@ function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: 
       </span>
       <h2 className="mt-4 text-lg font-bold">{title}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-500">{hint}</p>
+      {/* An empty page should say what to do next, not just that it's empty. */}
+      {action && (
+        <button className="mt-4 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-white shadow-blue transition active:scale-95" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )}
     </section>
   );
 }
