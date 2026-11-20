@@ -236,7 +236,7 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
       style={{ backgroundImage: "url(/style/xmas-red.webp)", backgroundSize: "100% auto", backgroundRepeat: "no-repeat", backgroundPosition: "center 1rem" }}
     >
       <header className="text-white">
-        <button className="grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-white/80 bg-white/15 backdrop-blur" onClick={onBack} aria-label={c.back}>
+        <button data-back className="grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-white/80 bg-white/15 backdrop-blur" onClick={onBack} aria-label={c.back}>
           <Icon name="arrow_back" />
         </button>
         <h1 className="mt-6 whitespace-nowrap text-[3.4rem] font-black leading-[0.84] tracking-[-0.06em]">Christmas.</h1>

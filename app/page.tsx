@@ -2496,6 +2496,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     <main className={mainBackground}>
       {/* Room for the bottom nav, which only exists after setup. */}
       <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
+        <SwipeBack />
         <BackdropStack page={onboarded ? page : null} />
         <PageVeil key={`veil-${onboarded ? (page === "detail" ? `detail-${selected.id}` : page) : welcomed ? "onboarding" : "welcome"}`} page={onboarded ? page : null} />
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
@@ -2738,6 +2739,79 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 }
 
 // Soft grain cloud behind a page, from public/style.
+// Swipe back: put a finger on the left edge of the screen and pull right. An arrow follows the
+// finger; let go far enough (or flick) and it presses the back button of whatever is on top
+// (the page, or a full-screen sheet), so every page keeps its own idea of "back" (the share
+// form goes back a step, the trip editor cancels, a sheet closes). Back buttons opt in with
+// `data-back`; on pages without one the gesture does nothing.
+function SwipeBack() {
+  const [drag, setDrag] = useState<{ y: number; dx: number } | null>(null);
+  useEffect(() => {
+    const edge = 24;
+    const distance = 90;
+    let start: { x: number; y: number; time: number } | null = null;
+    let active = false;
+    let last = 0;
+    const backButton = () =>
+      [...document.querySelectorAll<HTMLButtonElement>("[data-back]")].filter((button) => !button.disabled && button.getClientRects().length > 0).at(-1) ?? null;
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || touch.clientX > edge || !backButton()) return;
+      start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+      active = false;
+      last = 0;
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!start) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (!active) {
+        // Mostly vertical: it's a scroll, not a swipe back.
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+          start = null;
+          return;
+        }
+        if (dx < 10) return;
+        active = true;
+      }
+      event.preventDefault();
+      last = dx;
+      setDrag({ y: touch.clientY, dx });
+    };
+    const onEnd = () => {
+      if (start && active) {
+        const flick = last > 40 && Date.now() - start.time < 250;
+        if (last > distance || flick) backButton()?.click();
+      }
+      start = null;
+      active = false;
+      setDrag(null);
+    };
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", onEnd);
+    document.addEventListener("touchcancel", onEnd);
+    return () => {
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onEnd);
+    };
+  }, []);
+  if (!drag) return null;
+  const progress = Math.min(1, drag.dx / 90);
+  return (
+    <div
+      className={`pointer-events-none fixed left-0 z-[90] grid h-11 w-11 place-items-center rounded-full shadow-nav transition-colors ${progress >= 1 ? "bg-sky-500 text-white" : "bg-white/90 text-slate-900"}`}
+      style={{ top: drag.y - 22, transform: `translateX(${progress * 36 - 8}px) scale(${0.7 + progress * 0.3})`, opacity: 0.35 + progress * 0.65 }}
+      aria-hidden="true"
+    >
+      <Icon name="arrow_back_ios_new" />
+    </div>
+  );
+}
+
 // The background for each page, shared by the whole app: every picture sits in its own fixed
 // layer and the current page's one is faded in, so switching pages cross-fades the grain
 // instead of swapping it in one frame. Pages without one (place, search…) show plain grey.
@@ -3076,6 +3150,7 @@ function OnboardingPage({
       <PageBackdrop image="bg-trips" />
       <header className="flex items-center gap-3">
         <button
+          data-back
           className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-0"
           disabled={step === 0}
           onClick={goBack}
@@ -4379,7 +4454,7 @@ function CountryPage({
         code={code}
         top={
           <>
-          <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onBack} aria-label={c.close}>
+          <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onBack} aria-label={c.close}>
             <Icon name="arrow_back_ios_new" />
           </button>
           <button
@@ -4941,7 +5016,7 @@ function SearchPage({
   return (
     <div className="space-y-5 px-5 pt-5">
       <div className="flex items-center gap-2">
-        <button className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-sky-600 shadow-soft" onClick={onBack} aria-label="Back">
+        <button data-back className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-sky-600 shadow-soft" onClick={onBack} aria-label="Back">
           <Icon name="arrow_back_ios_new" />
         </button>
         <div className="min-w-0 flex-1">
@@ -5214,7 +5289,7 @@ function DetailPage({
           <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
         </span>
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
-          <button className="glass-icon" onClick={onBack} aria-label="Back">
+          <button data-back className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
           </button>
           <div className="flex gap-2">
@@ -5934,7 +6009,7 @@ function SharePage({
   return (
     <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
       <div className="flex items-center gap-3">
-        <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
+        <button data-back className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
         </button>
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/50">
@@ -6489,7 +6564,7 @@ function CountrySheet({
           code={code}
           top={
             <>
-              <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
+              <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
                 <Icon name="arrow_back_ios_new" />
               </button>
               {(cityNames.length > 0 || stats.length > 0) && (
@@ -6794,7 +6869,7 @@ function TripEditor({
 
   return (
     <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
-      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+      <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
       <PosterHeader title={trip ? "Edit trip." : "New trip."} />
@@ -7054,7 +7129,7 @@ function ProfileEditor({
   };
   return (
     <div className="relative page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
-      <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
+      <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
       <PosterHeader title="Edit." />
@@ -7141,7 +7216,7 @@ function MyReviewsPage({
   return (
     <div className="space-y-5 px-5 pt-5">
       <header className="flex items-center gap-3">
-        <button className="glass-icon shrink-0" onClick={onBack} aria-label={c.close}>
+        <button data-back className="glass-icon shrink-0" onClick={onBack} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
         </button>
         <div>
@@ -8506,7 +8581,7 @@ function MedalsSheet({
     <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
       <div className="relative sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
         <PageBackdrop image="bg-profile" />
-        <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
+        <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
         </button>
         <PosterHeader title="Honours." />
