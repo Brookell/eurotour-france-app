@@ -3,8 +3,8 @@ import { transfers } from "../../../db/schema";
 import { clientHash, getReadyDb, isRateLimited, routeError } from "../../../db/request";
 
 // Moving your data to another device. "create" parks this phone's local data under a short
-// code; "claim" hands it to the new phone once and deletes it. Nothing is kept longer than
-// 15 minutes, and no account or contact detail is involved.
+// code; "claim" hands it to the new phone once and deletes it. A move code lasts 15 minutes
+// (recovery codes made in the admin page last longer), and no account or contact detail is involved.
 
 const codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
 const codeLength = 8;
@@ -33,7 +33,7 @@ function isValidPayload(payload: string) {
 
 async function dropExpired() {
   const db = await getReadyDb();
-  await db.delete(transfers).where(lt(transfers.createdAt, sql`datetime('now', '-15 minutes')`));
+  await db.delete(transfers).where(lt(transfers.createdAt, sql`datetime('now', '-' || ${transfers.ttlMinutes} || ' minutes')`));
   return db;
 }
 

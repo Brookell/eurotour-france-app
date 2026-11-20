@@ -134,13 +134,16 @@ export const spotAvatars = sqliteTable("spot_avatars", {
 });
 
 // Moving to another device (or from Safari to the home-screen app): one phone parks its local
-// data under a short random code; the other phone claims it once. Rows expire after 15 minutes
-// and are deleted when claimed. `clientHash` limits how often one network can make codes.
+// data under a short random code; the other phone claims it once. Rows expire after
+// `ttlMinutes` and are deleted when claimed. `clientHash` limits how often one network can make codes.
 export const transfers = sqliteTable(
   "transfers",
   {
     code: text("code").primaryKey(),
     payload: text("payload").notNull(),
+    // How long the code works: 15 minutes for a phone-to-phone move, longer for a recovery
+    // code made by the EuroTour team.
+    ttlMinutes: integer("ttl_minutes").notNull().default(15),
     clientHash: text("client_hash").notNull(),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },

@@ -18,7 +18,7 @@ const copy = {
     copy: "复制",
     copied: "已复制",
     codeLabel: "迁移码",
-    replaceNote: "会替换这台设备上现在的数据。",
+    replaceNote: "迁移码会替换这台设备上现在的数据；EuroTour 团队给的找回码会合并进来，不会覆盖。",
     move: "搬过来",
     moving: "搬家中…",
     close: "关闭",
@@ -39,7 +39,7 @@ const copy = {
     copy: "Copy",
     copied: "Copied",
     codeLabel: "Transfer code",
-    replaceNote: "This replaces the data on this device.",
+    replaceNote: "A transfer code replaces the data on this device; a recovery code from the EuroTour team is added to it instead.",
     move: "Move it here",
     moving: "Moving…",
     close: "Close",
@@ -75,6 +75,28 @@ function replaceLocalData(data: Record<string, string>) {
   Object.entries(data).forEach(([key, value]) => {
     if (key.startsWith("eurotour:")) window.localStorage.setItem(key, value);
   });
+}
+
+// A recovery code from the EuroTour team carries only what the server knows (edit keys for
+// your places, your review ids, your nickname). It is added to this device's data instead of
+// replacing it, so anything you've done since stays.
+function mergeRestore(raw: string) {
+  const restore = JSON.parse(raw) as { name?: string; editKeys?: Record<string, string>; reviewIds?: string[] };
+  const read = (key: string, fallback: string) => {
+    try {
+      return JSON.parse(window.localStorage.getItem(key) ?? fallback) as Record<string, unknown>;
+    } catch {
+      return JSON.parse(fallback) as Record<string, unknown>;
+    }
+  };
+  const keys = { ...read("eurotour:edit-keys", "{}"), ...(restore.editKeys ?? {}) };
+  window.localStorage.setItem("eurotour:edit-keys", JSON.stringify(keys));
+  const state = read("eurotour:v1", "{}");
+  const list = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+  state.myReviewIds = [...new Set([...list(state.myReviewIds), ...(restore.reviewIds ?? [])])];
+  state.mySpotIds = [...new Set([...list(state.mySpotIds), ...Object.keys(restore.editKeys ?? {})])];
+  if (restore.name && !(typeof state.profileName === "string" && state.profileName.trim())) state.profileName = restore.name;
+  window.localStorage.setItem("eurotour:v1", JSON.stringify(state));
 }
 
 async function post(body: unknown) {
@@ -116,7 +138,9 @@ export function TransferSheet({ lang, startWith = "send", onClose }: { lang: Lan
       return;
     }
     try {
-      replaceLocalData(JSON.parse(result.payload) as Record<string, string>);
+      const data = JSON.parse(result.payload) as Record<string, string>;
+      if (data["eurotour:restore"]) mergeRestore(data["eurotour:restore"]);
+      else replaceLocalData(data);
       window.location.reload();
     } catch {
       setBusy(false);

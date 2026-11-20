@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "817ceb5b-cd41-40fb-a63c-11ba04f08136",
+  "id": "4c9e3551-dd8b-481b-aeef-c2c0f3eb11e5",
   "prevId": "91c67288-27ec-425d-8b41-1b65f26d99f1",
   "tables": {
     "events": {
@@ -656,6 +656,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "ttl_minutes": {
+          "name": "ttl_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 15
         },
         "client_hash": {
           "name": "client_hash",
