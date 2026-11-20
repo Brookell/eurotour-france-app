@@ -2685,14 +2685,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 }
 
 // Poster-style page header: a big English title with an optional action beside it.
-// Feed scrolls long, so after the top shape the home grain repeats down the page.
-const feedBackdrop: React.CSSProperties = {
-  backgroundImage: "url(/style/bg-feed.webp), url(/style/home-flow.webp), url(/style/bg-saved.webp)",
-  backgroundSize: "100% auto, 100% auto, 100% auto",
-  backgroundPosition: "center top, center 30rem, center 70rem",
-  backgroundRepeat: "no-repeat, repeat-y, repeat-y",
-};
-
 function PosterHeader({ title, action, light = false }: { title: string; action?: React.ReactNode; light?: boolean }) {
   return (
     <header className={`flex items-end justify-between gap-3 pt-2 ${light ? "text-white" : "text-slate-900"}`}>
@@ -2703,12 +2695,17 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 }
 
 // Soft grain cloud behind a page, from public/style.
-const pageBackdrop = (image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile") => ({
-  backgroundImage: `url(/style/${image}.webp)`,
-  backgroundSize: "100% auto",
-  backgroundRepeat: "no-repeat",
-  backgroundPosition: "center top",
-});
+// One fixed layer of grain behind the page: it always fills the screen, whatever the length of
+// the content, and the content scrolls over it. Kept to the app column on wide screens.
+function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" }) {
+  return (
+    <div
+      className="pointer-events-none fixed inset-y-0 left-1/2 -z-[1] w-full max-w-md -translate-x-1/2"
+      style={{ backgroundImage: `url(/style/${image}.webp)`, backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }}
+      aria-hidden="true"
+    />
+  );
+}
 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
@@ -2995,7 +2992,8 @@ function OnboardingPage({
 
   const questions = [c.nameQuestion, c.cityQuestion, c.visitedQuestion, c.wishQuestion];
   return (
-    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5" style={pageBackdrop("bg-trips")}>
+    <div className="relative isolate flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-trips" />
       <header className="flex items-center gap-3">
         <button
           className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-0"
@@ -3121,7 +3119,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
   return (
     <>
       <button
-        className="glass-btn relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
+        className="glass-ghost relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
         onClick={openSheet}
         aria-label={c.updatesTitle}
         title={c.updatesTitle}
@@ -3135,7 +3133,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
             <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
             <ul className="mt-4 space-y-3">
               {appUpdates.map((item) => (
@@ -3184,7 +3182,7 @@ function NoticesButton({
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90"
+        className="relative glass-ghost grid h-9 w-9 place-items-center rounded-full text-slate-900 transition active:scale-90"
         onClick={() => {
           setUnreadAtOpen(seenUpTo);
           setOpen(true);
@@ -3199,7 +3197,7 @@ function NoticesButton({
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
             <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
             {shown.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">{c.noticesEmpty}</p>
@@ -3449,13 +3447,14 @@ function FeedPage({
   const feedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
-    <div className="-mb-32 min-h-screen space-y-4 px-5 pb-32 pt-5" style={feedBackdrop}>
+    <div className="relative isolate min-h-screen space-y-4 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-feed" />
       <PosterHeader
         title="Latest."
         action={
         <div className="flex shrink-0 items-center gap-2 pb-1">
           <button
-            className="grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90 disabled:opacity-60"
+            className="glass-ghost grid h-9 w-9 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-60"
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={c.refresh}
@@ -3467,7 +3466,7 @@ function FeedPage({
           </button>
           <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
           <button
-            className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
+            className="glass-ghost grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
             onClick={() => onShare()}
             aria-label={c.shareShort}
             title={c.shareShort}
@@ -3480,7 +3479,7 @@ function FeedPage({
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-6 text-center shadow-soft">
+        <section className="glass-card rounded-[2rem] p-6 text-center">
           <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
           <button className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue" onClick={onRetry}>
             {c.retry}
@@ -3985,7 +3984,7 @@ function WishList({
         </button>
       </div>
       {wishPlaces.length === 0 ? (
-        <p className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.wishEmpty}</p>
+        <p className="glass-card rounded-[1.7rem] p-4 text-sm font-semibold text-slate-500">{c.wishEmpty}</p>
       ) : (
         <div className="-mx-5 -mb-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
           {wishPlaces.slice(0, 10).map((place) => (
@@ -5064,12 +5063,10 @@ function DetailPage({
         aria-hidden="true"
       />
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
-      <section className="detail-hero relative h-[360px]">
-        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
-        <span
-          className="absolute inset-0 block"
-          style={detailPhotoFeather}
-        >
+      <section className="relative h-[360px]">
+        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends.
+            Only the photo animates in; the glass buttons above it stay still. */}
+        <span className="detail-hero absolute inset-0 block" style={detailPhotoFeather}>
           <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
           <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
         </span>
@@ -5114,7 +5111,7 @@ function DetailPage({
       </header>
       <div className="detail-rise space-y-5 px-5 pt-5" style={{ "--d": "220ms" } as React.CSSProperties}>
         {isOwner && (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+          <div className="glass-card rounded-[1.5rem] p-3">
             {confirmingDelete ? (
               <div>
                 <p className="px-1 text-sm font-bold text-slate-700">{isPrivate ? c.deletePlaceAsk : c.deleteSharedAsk}</p>
@@ -5155,7 +5152,7 @@ function DetailPage({
         ) : (
           <>
           {ratedReviews.length > 0 && (
-            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+            <section className="glass-card rounded-[2rem] p-4">
               <SectionHeader title={c.ratingSummary} icon="star" />
               <div className="mt-3 space-y-2.5">
                 {placeAspects(place)
@@ -5188,7 +5185,7 @@ function DetailPage({
           {reviewsStatus === "loading" ? (
             <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
           ) : reviewsStatus === "error" ? (
-            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
+            <section className="glass-card rounded-[2rem] p-5 text-center">
               <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
               <button
                 className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
@@ -5298,7 +5295,7 @@ function QuickPicks({
   };
   const icon = mode === "visited" ? "where_to_vote" : "favorite";
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold">{mode === "visited" ? c.quickVisitedTitle : c.quickWantTitle}</h2>
@@ -5401,7 +5398,8 @@ function SavedPage({
   const savedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
+    <div className="relative isolate space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-saved" />
       <div>
         <PosterHeader title="Saved." />
       </div>
@@ -5786,7 +5784,8 @@ function SharePage({
   };
 
   return (
-    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-feed")}>
+    <div className="relative isolate min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-feed" />
       <div className="flex items-center gap-3">
         <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
@@ -6150,7 +6149,7 @@ function EuropeMap({
     },
   });
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-4">
       <h2 className="text-lg font-bold">{c.europeMap}</h2>
       <p className="mt-1 text-xs font-semibold text-slate-400">{c.europeMapHint}</p>
       <div className="relative mt-3">
@@ -6401,7 +6400,8 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-trips")}>
+    <div className="relative isolate space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-trips" />
       <PosterHeader
         title="Trips."
         action={
@@ -6529,7 +6529,8 @@ function TripEditor({
   };
 
   return (
-    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-trips")}>
+    <div className="relative isolate min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-trips" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -6789,7 +6790,8 @@ function ProfileEditor({
     }
   };
   return (
-    <div className="page-slide -mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-profile")}>
+    <div className="relative isolate page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-profile" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -7067,7 +7069,8 @@ function ProfilePage({
   }
 
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-profile")}>
+    <div className="relative isolate space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-profile" />
       <header>
         <div className="flex items-center gap-3 pt-2">
           <button
@@ -7406,7 +7409,7 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
+      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
         <h2 className="text-lg font-extrabold">{c.moreTitle}</h2>
         <p className="mt-1 text-sm text-slate-500">{c.moreHint}</p>
         <form
@@ -7903,7 +7906,7 @@ function Comment({
     setReplying(false);
   };
   return (
-    <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.7rem] p-4">
       <div className="flex gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-sky-100 font-bold text-sky-700">{name[0]}</span>
         <div>
@@ -8133,7 +8136,7 @@ function PlaceImage({ place, className }: { place: Place; className: string }) {
 
 function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: string }) {
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
+    <section className="glass-card rounded-[2rem] p-7 text-center">
       <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
         <Icon name={icon} />
       </span>
@@ -8145,7 +8148,7 @@ function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: 
 
 function LoadingState({ title, hint }: { title: string; hint: string }) {
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-5">
       <div className="flex items-center gap-3">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-sky-50 text-sky-500">
           <Icon name="travel_explore" />
@@ -8236,7 +8239,8 @@ function MedalsSheet({
   useBatchReveal(groupsRef, "medals", scrollRef);
   return (
     <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5" style={pageBackdrop("bg-profile")}>
+      <div className="relative isolate sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
+        <PageBackdrop image="bg-profile" />
         <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
         </button>

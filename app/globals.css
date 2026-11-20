@@ -106,6 +106,13 @@ body {
     0 8px 20px -12px rgba(15, 26, 102, 0.45);
 }
 
+/* Icon buttons that sit on the grain: no rim or highlight, just a faint frosted disc. */
+.glass-ghost {
+  background: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -132,9 +139,7 @@ body {
   width: 100%;
   border-radius: 1.25rem;
   border: 1px solid rgba(15, 26, 102, 0.14);
-  background: rgba(255, 255, 255, 0.66);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: rgba(255, 255, 255, 0.72);
   padding: 0.7rem 0.9rem;
   color: #1e293b;
   font-size: 0.9rem;
@@ -158,9 +163,7 @@ body {
 /* Glass text boxes (reviews, trip notes). */
 .glass-field {
   border: 1px solid rgba(15, 26, 102, 0.14);
-  background: rgba(255, 255, 255, 0.66);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: rgba(255, 255, 255, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   outline: none;
   transition: background 0.2s ease, box-shadow 0.2s ease;
@@ -257,25 +260,23 @@ body {
   transform-origin: top left;
 }
 
-.onboarding-copy,
-.onboarding-step {
-  will-change: transform, opacity, filter;
-}
+/* No lasting will-change or filter here: a filter left on the step's container keeps inputs
+   inside it from taking focus on iOS Safari. */
 
 .onboarding-copy-forward {
-  animation: onboarding-copy-forward 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-copy-forward 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-copy-back {
-  animation: onboarding-copy-back 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-copy-back 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-step-forward {
-  animation: onboarding-step-forward 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-step-forward 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-step-back {
-  animation: onboarding-step-back 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-step-back 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes picker-pop {
@@ -343,9 +344,10 @@ body {
   }
 }
 
-/* Page transitions. Only transform and opacity animate, so the browser can keep them on the
-   GPU; "backwards" leaves no transform behind once the animation ends, so fixed overlays
-   inside a page still position against the viewport. */
+/* Page transitions. Only transform animates, never opacity: a part-transparent page switches
+   off the glass blur inside it, so glass cards would flash their raw colour. Transform stays on
+   the GPU, and "backwards" leaves no transform behind once the animation ends, so fixed
+   overlays inside a page still position against the viewport. */
 .page-fade {
   animation: page-fade-in 220ms ease-out backwards;
 }
@@ -385,42 +387,36 @@ body {
 
 @keyframes detail-rise-in {
   from {
-    opacity: 0;
     transform: translateY(24px);
   }
 }
 
 @keyframes page-fade-in {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
 
 @keyframes page-expand-in {
   from {
-    opacity: 0;
     transform: translateY(28px);
   }
 }
 
 @keyframes page-slide-in {
   from {
-    opacity: 0;
     transform: translateX(28px);
   }
 }
 
 @keyframes page-back-in {
   from {
-    opacity: 0;
     transform: translateX(-20px);
   }
 }
 
 @keyframes sheet-up-in {
   from {
-    opacity: 0.4;
     transform: translateY(100%);
   }
 }
