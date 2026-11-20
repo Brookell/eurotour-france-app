@@ -602,7 +602,6 @@ const copy = {
     noResultsHint: "Try another keyword, city, or category.",
     reviewOne: "review",
     reviewMany: "reviews",
-    noReviewsYet: "No reviews yet",
     publicNotice: "Everyone using the app can see what you post. Please don't include personal details.",
     beFirstReview: "Been here? Be the first to leave a tip.",
     loadingReviews: "Loading reviews...",
@@ -1078,7 +1077,6 @@ const copy = {
     noResultsHint: "可以换一个关键词、城市或分类试试。",
     reviewOne: "条点评",
     reviewMany: "条点评",
-    noReviewsYet: "暂无点评",
     publicNotice: "你发布的内容所有用户都能看到，请不要填写个人信息。",
     beFirstReview: "去过这里？来写第一条点评吧。",
     loadingReviews: "正在加载点评...",
@@ -1806,7 +1804,8 @@ function timeAgo(value: string, lang: Lang) {
 
 function reviewSummary(stats: ReviewStats | undefined, lang: Lang) {
   const count = stats?.count ?? 0;
-  if (count === 0) return copy[lang].noReviewsYet;
+  // No reviews yet: say nothing rather than "no reviews".
+  if (count === 0) return "";
   const reviews = `${count} ${count === 1 ? copy[lang].reviewOne : copy[lang].reviewMany}`;
   return stats?.rating ? `★ ${stats.rating.toFixed(1)} · ${reviews}` : reviews;
 }
@@ -3163,12 +3162,15 @@ function UpdatesButton({ lang }: { lang: Lang }) {
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full bg-white/80 text-slate-600 shadow-soft transition active:scale-90"
+        className="glass-btn relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
         onClick={openSheet}
         aria-label={c.updatesTitle}
         title={c.updatesTitle}
       >
-        <Icon name="campaign" filled={hasNew} />
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" fill={hasNew ? "currentColor" : "none"} fillOpacity={hasNew ? 0.15 : 0} />
+          <path d="M10 20.5a2 2 0 0 0 4 0" />
+        </svg>
         {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
       </button>
       {open && (
@@ -4423,8 +4425,8 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
       <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 no-scrollbar">
         {ordered.map((item) => (
           <button key={item.code} className="flex w-12 shrink-0 flex-col items-center gap-1 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-soft">
-              <Flag code={item.code} className="h-9 w-9" round />
+            <span className="grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_22px_-12px_rgba(15,26,102,0.55)]">
+              <Flag code={item.code} className="h-12 w-12 opacity-95 !ring-0" round />
             </span>
             <span className="w-full truncate text-center text-[11px] font-bold text-slate-600">{item[lang]}</span>
           </button>
@@ -4553,6 +4555,36 @@ function Collections({
   }));
   const lists = [...builtIn, ...madeByStudents];
   const open = lists.find((item) => item.id === openId);
+  // Rows fade in and rise as they reach 85% of the sheet, in staggered batches (GSAP ScrollTrigger.batch).
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const openKey = open?.id;
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!openKey || !sheet) return;
+    let cleanup = () => {};
+    let cancelled = false;
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ gsap }, { ScrollTrigger }]) => {
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const rows = sheet.querySelectorAll<HTMLElement>("[data-batch]");
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.set(rows, { autoAlpha: 0, y: 28 });
+      const triggers = ScrollTrigger.batch(rows, {
+        scroller: sheet,
+        start: "top 85%",
+        once: true,
+        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
+      });
+      cleanup = () => {
+        triggers.forEach((trigger) => trigger.kill());
+        gsap.set(rows, { clearProps: "all" });
+      };
+    });
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [openKey]);
   return (
     <section className="space-y-3">
       <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
@@ -4579,6 +4611,7 @@ function Collections({
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpenId(null)} aria-label={c.close} />
           <section
+            ref={sheetRef}
             className="sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[2.25rem] bg-[#ecebe8] pb-10 shadow-nav no-scrollbar sm:rounded-[2.25rem]"
             role="dialog"
             aria-modal="true"
@@ -4609,7 +4642,7 @@ function Collections({
               {open.places.map((place, index) => {
                 const shown = localizePlace(place, lang);
                 return (
-                  <li key={place.id}>
+                  <li key={place.id} data-batch>
                     <button className="flex w-full items-center gap-3.5 py-3 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
                       <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1">
@@ -4693,7 +4726,7 @@ function SharePost({
             <span className="truncate">{displayPlace.name}</span>
           </span>
           <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">
-            {placeSubtitle(displayPlace, lang)} · {reviewLabel}
+            {[placeSubtitle(displayPlace, lang), reviewLabel].filter(Boolean).join(" · ")}
           </span>
         </span>
         <PlaceImage place={displayPlace} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
@@ -5008,7 +5041,7 @@ function DetailPage({
             <Icon name="schedule" /> {displayPlace.hours}
           </p>
         )}
-        {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-sky-600">{reviewSummary(detailStats, lang)}</p>}
+        {reviewsStatus === "ready" && !isPrivate && detailStats.count > 0 && <p className="mt-1 text-xs font-semibold text-sky-600">{reviewSummary(detailStats, lang)}</p>}
         {isPrivate && (
           <span className="mt-2 inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
             <Icon name="lock" /> {c.privateBadge}
