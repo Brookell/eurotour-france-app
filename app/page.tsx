@@ -2512,7 +2512,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setLang={setLang}
               exchangeCity={exchangeCity}
               setExchangeCity={setExchangeCity}
-              profileName={profileName}
               onBrowseCountry={(code) => {
                 setCountryPage(code as CountryCode);
                 navigateTo("country");
@@ -3224,7 +3223,7 @@ function NoticesButton({
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/70 text-slate-900 transition active:scale-90"
+        className="relative grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90"
         onClick={() => {
           setUnreadAtOpen(seenUpTo);
           setOpen(true);
@@ -3291,7 +3290,6 @@ function DiscoveryPage({
   setLang,
   exchangeCity,
   setExchangeCity,
-  profileName,
   onBrowseCountry,
   allPlaces,
   onOpenSearch,
@@ -3309,7 +3307,6 @@ function DiscoveryPage({
   setLang: (lang: Lang) => void;
   exchangeCity: string;
   setExchangeCity: (city: string) => void;
-  profileName: string;
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
   onOpenSearch: () => void;
@@ -3403,10 +3400,6 @@ function DiscoveryPage({
           <br />
           next.
         </h1>
-        <p className="mt-3 text-[0.95rem] font-light leading-snug">
-          {profileName.trim() ? c.greeting.replace("{name}", profileName.trim()) : c.greetingNoName}{" "}
-          <b className="font-extrabold">{c.heroQuestion}</b>
-        </p>
       </header>
 
       <button
@@ -3498,7 +3491,7 @@ function FeedPage({
         action={
         <div className="flex shrink-0 items-center gap-2 pb-1">
           <button
-            className="grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/70 text-slate-900 transition active:scale-90 disabled:opacity-60"
+            className="grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90 disabled:opacity-60"
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={c.refresh}
@@ -3510,7 +3503,7 @@ function FeedPage({
           </button>
           <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
           <button
-            className="grid h-9 w-9 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
             onClick={() => onShare()}
             aria-label={c.shareShort}
             title={c.shareShort}
@@ -4002,16 +3995,14 @@ function WishList({
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-1.5 text-lg font-bold">
-        {c.wishTitle} <span className="text-sky-500"><Icon name="explore" /></span>
-      </h2>
+      <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.wishTitle}</h2>
       <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 no-scrollbar">
         {["all", ...countries.filter((item) => wishCountries.includes(item.code)).map((item) => item.code)].map((code) => {
           const active = tabCountry === code;
           return (
             <button
               key={code}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white" : "bg-white/80 text-slate-600 shadow-soft"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
               onClick={() => setActiveCountry(code)}
               aria-pressed={active}
             >
@@ -4021,7 +4012,7 @@ function WishList({
           );
         })}
         <button
-          className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-white/80 text-sky-600 shadow-soft transition active:scale-95"
+          className="glass-btn grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-95"
           onClick={() => setPicking(true)}
           aria-label={c.editCountries}
           title={c.editCountries}
@@ -4035,6 +4026,7 @@ function WishList({
         <div className="-mx-5 -mb-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
           {wishPlaces.slice(0, 10).map((place) => (
             <FeatureCard
+              soft
               key={place.id}
               lang={lang}
               place={place}
@@ -4050,6 +4042,13 @@ function WishList({
   );
 }
 
+const softPhotoFeather: React.CSSProperties = {
+  WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 98%)",
+  maskImage: "linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 98%)",
+  WebkitMaskComposite: "source-in",
+  maskComposite: "intersect",
+};
+
 // Magazine-style card: the photo fills the card and the text sits on a dark gradient.
 function FeatureCard({
   lang,
@@ -4058,6 +4057,7 @@ function FeatureCard({
   reviewLabel,
   onOpen,
   onSave,
+  soft = false,
 }: {
   lang: Lang;
   place: Place;
@@ -4065,8 +4065,37 @@ function FeatureCard({
   reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
+  soft?: boolean;
 }) {
   const displayPlace = localizePlace(place, lang);
+  if (soft) {
+    // Home picks: the photo feathers into the page and the text sits on the background, no card box.
+    return (
+      <article className="relative w-[62%] max-w-[250px] shrink-0 snap-start">
+        <button className="block w-full text-left" onClick={onOpen} aria-label={displayPlace.name}>
+          <span className="block h-[170px]" style={softPhotoFeather}>
+            <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
+          </span>
+          <span className="relative -mt-7 block px-1 text-slate-900">
+            <span className="block truncate text-[1.35rem] font-black leading-tight tracking-[-0.03em]">{displayPlace.name}</span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <Flag code={place.country} className="h-3 w-3" round />
+              <span className="truncate">
+                {[`${displayPlace.city} · ${countryName(place.country, lang)}`, placeCategory(place, lang), reviewLabel].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </span>
+        </button>
+        <button
+          className={`glass-btn absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full ${saved ? "text-rose-500" : "text-slate-700"}`}
+          onClick={onSave}
+          aria-label="Save"
+        >
+          <Icon name="favorite" filled={saved} />
+        </button>
+      </article>
+    );
+  }
   return (
     <article className="relative h-[176px] w-[62%] max-w-[250px] shrink-0 snap-start overflow-hidden rounded-[1.5rem] bg-slate-200 shadow-soft">
       <button className="absolute inset-0 text-left" onClick={onOpen} aria-label={displayPlace.name}>
