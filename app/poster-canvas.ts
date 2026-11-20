@@ -293,12 +293,15 @@ function drawMap(ctx: Ctx, data: PosterData, x: number, y: number, w: number, h:
 
 // ---------- templates ----------
 
-const statList = (data: PosterData) => [
-  { value: pad(data.countryCount), label: plural(data.countryCount, "country", "countries") },
-  { value: pad(data.cityCount), label: plural(data.cityCount, "city", "cities") },
-  { value: pad(data.placeCount), label: plural(data.placeCount, "place", "places") },
-  { value: pad(data.tripCount), label: plural(data.tripCount, "trip", "trips") },
-];
+// The numbers to show. Zeros are left out (a poster saying "00 trips" says nothing), except
+// the country count, which is always at least one when the poster can be opened.
+const statList = (data: PosterData) =>
+  [
+    { n: data.countryCount, value: pad(data.countryCount), label: plural(data.countryCount, "country", "countries") },
+    { n: data.cityCount, value: pad(data.cityCount), label: plural(data.cityCount, "city", "cities") },
+    { n: data.placeCount, value: pad(data.placeCount), label: plural(data.placeCount, "place", "places") },
+    { n: data.tripCount, value: pad(data.tripCount), label: plural(data.tripCount, "trip", "trips") },
+  ].filter((stat, index) => index === 0 || stat.n > 0);
 
 function gridTemplate(ctx: Ctx, data: PosterData) {
   const ink = "#a9c6e3";
@@ -320,7 +323,7 @@ function gridTemplate(ctx: Ctx, data: PosterData) {
   text(ctx, posterSubtitle(data), W - 34, 52, ink, "right");
   text(ctx, [data.name.toUpperCase(), data.periodShort.toUpperCase()].filter(Boolean).join(" · "), W - 34, 68, ink, "right", 230);
   const stats = statList(data).slice(0, 3);
-  const colW = (W - 68 - 32) / 3;
+  const colW = (W - 68 - 16 * (stats.length - 1)) / stats.length;
   stats.forEach((stat, index) => {
     const x = 34 + index * (colW + 16);
     line(ctx, x, 96, x + colW, 96, "rgba(169,198,227,.35)");
@@ -377,8 +380,9 @@ function beamsTemplate(ctx: Ctx, data: PosterData) {
   line(ctx, 500, 100, 500, 144, "#fff", 4);
   setFont(ctx, 600, 13);
   text(ctx, [posterSubtitle(data), data.name, data.periodShort.replace(" — ", " → ")].filter(Boolean).join(" · "), 40, 250, "rgba(255,255,255,.8)", "left", 460);
-  const tileW = (460 - 30) / 4;
-  statList(data).forEach((stat, index) => {
+  const tiles = statList(data);
+  const tileW = (460 - 10 * (tiles.length - 1)) / tiles.length;
+  tiles.forEach((stat, index) => {
     const x = 40 + index * (tileW + 10);
     roundRect(ctx, x, 272, tileW, 96, 16);
     ctx.fillStyle = "rgba(255,255,255,.1)";
@@ -481,7 +485,7 @@ function paleTemplate(ctx: Ctx, data: PosterData) {
   text(ctx, pad(data.countryCount), 40, 362, ink);
   const bigW = ctx.measureText(pad(data.countryCount)).width;
   setFont(ctx, 700, 15);
-  [plural(data.countryCount, "country", "countries"), `${pad(data.cityCount)} ${plural(data.cityCount, "city", "cities")}`, `${pad(data.placeCount)} ${plural(data.placeCount, "place", "places")}`].forEach((entry, index) =>
+  [plural(data.countryCount, "country", "countries"), data.cityCount ? `${pad(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${pad(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).forEach((entry, index) =>
     text(ctx, entry, 40 + bigW + 14, 306 + index * 20, ink),
   );
   drawMap(ctx, data, 150, 300, 380, 320, { on: ink, off: "rgba(27,42,160,.06)", stroke: "rgba(27,42,160,.35)", dot: "#ffffff" });
@@ -526,8 +530,9 @@ function glowTemplate(ctx: Ctx, data: PosterData) {
   text(ctx, posterSubtitle(data), W / 2, 296, ink, "center");
   drawMap(ctx, data, 65, 320, 410, 350, { on: "#ffffff", off: "rgba(255,255,255,.18)", stroke: "rgba(26,63,209,.25)", dot: ink });
   const stats = statList(data);
+  const slot = (W - 100) / stats.length;
   stats.forEach((stat, index) => {
-    const cx = 92 + index * 118.7;
+    const cx = 50 + slot * (index + 0.5);
     setFont(ctx, 300, 54);
     text(ctx, stat.value, cx, 748, ink, "center");
     setFont(ctx, 600, 11);
@@ -561,7 +566,8 @@ function serifTemplate(ctx: Ctx, data: PosterData) {
   setFont(ctx, 400, 64, serif);
   text(ctx, "Been there.", W / 2, 262, "#fff", "center");
   setFont(ctx, 400, 21, serif, "italic");
-  wrap(ctx, `${posterSubtitle(data)} — ${word(data.cityCount)} ${plural(data.cityCount, "city", "cities")}, ${word(data.placeCount)} ${plural(data.placeCount, "place", "places")}`, W / 2, 300, W - 70, 26, 2, "#fff", "center");
+  const extra = [data.cityCount ? `${word(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${word(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).join(", ");
+  wrap(ctx, extra ? `${posterSubtitle(data)} — ${extra}` : posterSubtitle(data), W / 2, 300, W - 70, 26, 2, "#fff", "center");
   drawMap(ctx, data, 80, 388, 380, 330, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.1)", stroke: "rgba(255,255,255,.35)", dot: "#1f5ef0" });
   let y = 752;
   for (const country of data.countries.slice(0, 5)) {
@@ -598,7 +604,8 @@ function notesTemplate(ctx: Ctx, data: PosterData) {
   ctx.fillRect(56, 300, labelW + 20, 46);
   text(ctx, label, 66, 338, "#1678c2");
   setFont(ctx, 500, 17, mono);
-  [`${lower(posterSubtitle(data))}.`, `${data.countryCount} ${plural(data.countryCount, "country", "countries")}. ${data.cityCount} ${plural(data.cityCount, "city", "cities")}.`, `${data.placeCount} ${plural(data.placeCount, "place", "places")}. ${data.tripCount} ${plural(data.tripCount, "trip", "trips")}.`].forEach(
+  const facts = statList(data).map((stat) => `${stat.n} ${stat.label}.`);
+  [`${lower(posterSubtitle(data))}.`, facts.slice(0, 2).join(" "), facts.slice(2).join(" ")].filter(Boolean).forEach(
     (entry, index) => text(ctx, entry, 56, 382 + index * 27, "#fff"),
   );
   drawMap(ctx, data, 150, 470, 360, 300, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.12)", stroke: "rgba(255,255,255,.4)", dot: "#1678c2" });

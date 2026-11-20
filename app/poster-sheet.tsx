@@ -7,8 +7,8 @@ import { drawPoster, loadPosterFonts, posterTemplates, type PosterData, type Pos
 type Lang = "en" | "zh";
 
 const copy = {
-  zh: { title: "我的旅途海报", save: "保存或分享", saving: "生成中…", close: "关闭", failed: "没存成功，再试一次。", template: "模板" },
-  en: { title: "My trip poster", save: "Save or share", saving: "Making it…", close: "Close", failed: "That didn't save. Try again.", template: "Template" },
+  zh: { title: "我的旅途海报", save: "保存或分享", saving: "生成中…", close: "关闭", failed: "没存成功，再试一次。" },
+  en: { title: "My trip poster", save: "Save or share", saving: "Making it…", close: "Close", failed: "That didn't save. Try again." },
 };
 
 export function PosterSheet({ lang, data, onClose }: { lang: Lang; data: PosterData; onClose: () => void }) {
@@ -82,16 +82,17 @@ export function PosterSheet({ lang, data, onClose }: { lang: Lang; data: PosterD
       </div>
 
       <div className="mx-auto w-full max-w-md px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <p className="mb-2 text-xs font-bold text-slate-500">{c.template}</p>
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
-          {posterTemplates.map((item) => (
+        <div className="flex justify-between gap-1">
+          {/* Just numbers: pick 1–7 and see. */}
+          {posterTemplates.map((item, index) => (
             <button
               key={item.id}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition active:scale-95 ${template === item.id ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-black transition active:scale-95 ${template === item.id ? "bg-slate-900 text-white" : "glass-btn text-slate-700"}`}
               onClick={() => setTemplate(item.id)}
               aria-pressed={template === item.id}
+              aria-label={String(index + 1)}
             >
-              {item[lang]}
+              {index + 1}
             </button>
           ))}
         </div>

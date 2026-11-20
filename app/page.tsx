@@ -3209,6 +3209,7 @@ const minimumFeedPosts = 4;
 // What's new, newest first: a short title and a few words each. Add an entry at the top for
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
+  { id: "2026-11-21-posters", icon: "ios_share", title: { zh: "旅途海报", en: "Trip posters" }, body: { zh: "在「旅途」右上角点分享按钮，生成你的 Been there. 海报，有 7 种样式可选。", en: "Tap the share button at the top of Trips to make your Been there. poster, in 7 styles." } },
   { id: "2026-11-05-arts-sports", icon: "menu_book", title: { zh: "文艺合集和体育合集", en: "Bookish and sports collections" }, body: { zh: "最美书店、老图书馆和传奇球场。", en: "Beautiful bookshops, old libraries and famous stadiums." } },
   { id: "2026-11-05-feed-option", icon: "visibility_off", title: { zh: "评论可以不进动态", en: "Keep reviews off the Feed" }, body: { zh: "写评论时可以关掉「发到动态」。", en: "Turn off \"Post to Feed\" when writing a review." } },
   { id: "2026-11-05", icon: "reply", title: { zh: "回复评论", en: "Reply to reviews" }, body: { zh: "在评论下面点「回复」。", en: "Tap Reply under any review." } },
@@ -6809,6 +6810,17 @@ function TripsPage({
           <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
             <Icon name="lock" />
           </span>
+          {/* Make a "Been there." poster of your trips. */}
+          {visitedCountries.length > 0 && (
+            <button
+              className="glass-btn grid h-12 w-12 shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-90"
+              onClick={() => setPosterOpen(true)}
+              aria-label={lang === "zh" ? "生成旅途海报" : "Make a trip poster"}
+              title={lang === "zh" ? "生成旅途海报" : "Make a trip poster"}
+            >
+              <Icon name="ios_share" />
+            </button>
+          )}
           <button
             className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
             onClick={() => onAdd()}
@@ -6821,21 +6833,6 @@ function TripsPage({
         }
       />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
-      {visitedCountries.length > 0 && (
-        <button
-          className="glass-card flex w-full items-center gap-3 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
-          onClick={() => setPosterOpen(true)}
-        >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
-            <Icon name="photo_library" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[1.15rem] font-black leading-tight tracking-[-0.03em] text-slate-900">Been there.</span>
-            <span className="block text-xs font-semibold text-slate-500">{lang === "zh" ? "生成我的旅途海报" : "Make my trip poster"}</span>
-          </span>
-          <span className="text-slate-400"><Icon name="chevron_right" /></span>
-        </button>
-      )}
       {posterOpen && (
         <PosterSheet lang={lang} data={buildPosterData(profileName, visitedCountries, trips, places, visitedPlaceIds)} onClose={() => setPosterOpen(false)} />
       )}
