@@ -120,7 +120,7 @@ const usedCountries = Array.from(new Set(christmasItems.map((item) => item.count
   .filter((item) => item !== undefined);
 
 function CountryChips({ lang, country, setCountry }: { lang: Lang; country: string; setCountry: (country: string) => void }) {
-  const tab = (active: boolean) => `shrink-0 border-b-2 pb-0.5 text-sm font-extrabold transition ${active ? "border-sky-500 text-sky-500" : "border-transparent text-slate-900"}`;
+  const tab = (active: boolean) => `shrink-0 border-b-2 pb-0.5 text-sm font-extrabold transition ${active ? "border-white text-white" : "border-transparent text-white/75"}`;
   return (
     <div className="-mx-5 flex gap-4 overflow-x-auto px-5 py-1 no-scrollbar">
       <button className={tab(country === "all")} onClick={() => setCountry("all")} aria-pressed={country === "all"}>{copy[lang].allCountries}</button>
@@ -183,7 +183,7 @@ function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: Christm
           }
         }}
       >
-        <div className="relative -mx-5 h-56 overflow-hidden bg-sky-200">
+        <div className="relative -mx-5 h-56 overflow-hidden bg-[#1f7a4d]">
           {item.photo ? (
             <img src={item.photo} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
           ) : (
@@ -196,11 +196,11 @@ function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: Christm
         </div>
         <h2 className={`relative break-words font-black leading-[0.9] tracking-[-0.05em] text-slate-900 ${item.name.length > 18 ? "-mt-5 text-[1.75rem]" : "-mt-7 text-[2.4rem]"}`}>{item.name}</h2>
         <div className="mt-2 flex items-baseline justify-between gap-3">
-          <span className="text-[11px] font-extrabold text-sky-500">
+          <span className="text-[11px] font-extrabold text-[#1f7a4d]">
             {String(index + 1).padStart(2, "0")} · {c.types[item.type]} · {countryLabel}
             {ended && ` · ${c.ended}`}
           </span>
-          <span className="shrink-0 text-base font-black tracking-[-0.03em] text-sky-500">{dateRange(item, lang)}</span>
+          <span className="shrink-0 text-base font-black tracking-[-0.03em] text-[#c8102e]">{dateRange(item, lang)}</span>
         </div>
         {zhTitle && <p className="mt-1 text-sm font-bold">{zhTitle} · {cityLabel(item, lang)}</p>}
         {note && <p className="mt-1 text-sm leading-6 text-slate-600">{note}</p>}
@@ -214,19 +214,19 @@ function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: Christm
                 <dt className="text-slate-400"><Icon name="location_on" /></dt>
                 <dd className="min-w-0">
                   {item.address}
-                  {mapUrl && <a className="ml-1.5 font-bold text-sky-600" href={mapUrl} target="_blank" rel="noreferrer" onClick={stop}>{c.map}</a>}
+                  {mapUrl && <a className="ml-1.5 font-bold text-[#1f7a4d]" href={mapUrl} target="_blank" rel="noreferrer" onClick={stop}>{c.map}</a>}
                 </dd>
               </div>
             )}
             <p className="pt-1 text-xs font-medium text-slate-400">
               {c.source}：
-              <a className="text-sky-600" href={item.officialUrl} target="_blank" rel="noreferrer" onClick={stop}>{hostOf(item.officialUrl)}</a>
+              <a className="text-[#1f7a4d]" href={item.officialUrl} target="_blank" rel="noreferrer" onClick={stop}>{hostOf(item.officialUrl)}</a>
               {" · "}
               {c.checkedOn.replace("{date}", item.lastVerified)}
             </p>
           </dl>
         )}
-        <p className="mt-2 text-xs font-bold text-sky-500">{open ? c.flipBack : c.flipHint}</p>
+        <p className="mt-2 text-xs font-bold text-[#1f7a4d]">{open ? c.flipBack : c.flipHint}</p>
       </div>
     </li>
   );
@@ -244,26 +244,22 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
   return (
     <div
       className="space-y-4 px-5 pt-5 pb-8"
-      style={{ backgroundImage: "url(/style/xmas-head.webp)", backgroundSize: "100% auto", backgroundRepeat: "no-repeat", backgroundPosition: "center top" }}
+      style={{ backgroundImage: "url(/style/xmas-red.webp)", backgroundSize: "100% auto", backgroundRepeat: "no-repeat", backgroundPosition: "center 1rem" }}
     >
       <header className="text-white">
         <button className="grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-white/80 bg-white/15 backdrop-blur" onClick={onBack} aria-label={c.back}>
           <Icon name="arrow_back" />
         </button>
-        <h1 className="mt-5 text-[4rem] font-black leading-[0.84] tracking-[-0.06em]">
-          christ
-          <br />
-          mas.
-        </h1>
+        <h1 className="mt-6 whitespace-nowrap text-[3.4rem] font-black leading-[0.84] tracking-[-0.06em]">christmas.</h1>
       </header>
 
       <CountryChips lang={lang} country={country} setCountry={setCountry} />
 
-      <p className="px-1 text-xs font-bold text-slate-400">{c.count.replace("{n}", String(shown.length))}</p>
+      <p className="px-1 text-xs font-bold text-white/80">{c.count.replace("{n}", String(shown.length))}</p>
 
       {shown.length === 0 ? (
         <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500"><Icon name="park" /></span>
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#f6dfe2] text-[#c8102e]"><Icon name="park" /></span>
           <h2 className="mt-4 text-lg font-bold">{c.empty}</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">{c.emptyHint}</p>
         </section>
@@ -276,11 +272,11 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
       {(endedCount > 0 || showEnded) && (
         <p className="text-center text-sm font-semibold text-slate-500">
           {showEnded ? (
-            <button className="font-bold text-sky-600" onClick={() => setShowEnded(false)}>{c.hideEnded}</button>
+            <button className="font-bold text-[#1f7a4d]" onClick={() => setShowEnded(false)}>{c.hideEnded}</button>
           ) : (
             <>
               {c.endedHidden.replace("{n}", String(endedCount))} ·{" "}
-              <button className="font-bold text-sky-600" onClick={() => setShowEnded(true)}>{c.showEnded}</button>
+              <button className="font-bold text-[#1f7a4d]" onClick={() => setShowEnded(true)}>{c.showEnded}</button>
             </>
           )}
         </p>

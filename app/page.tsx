@@ -3358,7 +3358,7 @@ function DiscoveryPage({
   return (
     <div
       className="space-y-5 bg-no-repeat px-5 pt-4"
-      style={{ backgroundImage: "url(/style/home-band.webp)", backgroundSize: "100% auto", backgroundPosition: "center 3.5rem" }}
+      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 3.5rem, center 36rem", backgroundRepeat: "no-repeat, no-repeat" }}
     >
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
