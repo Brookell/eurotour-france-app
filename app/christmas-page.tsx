@@ -302,14 +302,10 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
       style={{ backgroundImage: "url(/style/xmas-head.webp)", backgroundSize: "100% auto", backgroundRepeat: "no-repeat", backgroundPosition: "center top" }}
     >
       <header className="text-white">
-        <div className="flex items-center justify-between border-b-[1.5px] border-white pb-2 text-[11px] font-semibold">
-          <button className="flex items-center gap-1" onClick={onBack} aria-label={c.back}>
-            <Icon name="arrow_back" />
-            {c.title}
-          </button>
-          <span>{c.count.replace("{n}", String(christmasItems.length))}</span>
-        </div>
-        <h1 className="mt-6 text-[4rem] font-black leading-[0.84] tracking-[-0.06em]">
+        <button className="grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-white/80 bg-white/15 backdrop-blur" onClick={onBack} aria-label={c.back}>
+          <Icon name="arrow_back" />
+        </button>
+        <h1 className="mt-5 text-[4rem] font-black leading-[0.84] tracking-[-0.06em]">
           christ
           <br />
           mas.

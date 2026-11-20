@@ -2715,24 +2715,18 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   );
 }
 
-// Poster-style page header: a small label row over a rule, then a big English title.
-function PosterHeader({ label, meta, title, action, light = false }: { label: string; meta?: React.ReactNode; title: string; action?: React.ReactNode; light?: boolean }) {
+// Poster-style page header: a big English title with an optional action beside it.
+function PosterHeader({ title, action, light = false }: { title: string; action?: React.ReactNode; light?: boolean }) {
   return (
-    <header className={light ? "text-white" : "text-slate-900"}>
-      <div className={`flex items-center justify-between border-b-[1.5px] pb-2 text-[11px] font-semibold ${light ? "border-white" : "border-slate-900"}`}>
-        <span>{label}</span>
-        {meta !== undefined && <span>{meta}</span>}
-      </div>
-      <div className="mt-5 flex items-end justify-between gap-3">
-        <h1 className="min-w-0 text-[3.6rem] font-black leading-[0.84] tracking-[-0.06em]">{title}</h1>
-        {action}
-      </div>
+    <header className={`flex items-end justify-between gap-3 pt-2 ${light ? "text-white" : "text-slate-900"}`}>
+      <h1 className="min-w-0 text-[3.6rem] font-black leading-[0.84] tracking-[-0.06em]">{title}</h1>
+      {action}
     </header>
   );
 }
 
 // Soft grain cloud behind a page, from public/style.
-const pageBackdrop = (image: "corner-tr" | "corner-tl" | "xmas-head") => ({
+const pageBackdrop = (image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile") => ({
   backgroundImage: `url(/style/${image}.webp)`,
   backgroundSize: "100% auto",
   backgroundRepeat: "no-repeat",
@@ -3498,10 +3492,8 @@ function FeedPage({
     .filter((place): place is Place => Boolean(place))
     .slice(0, Math.max(0, minimumFeedPosts - feed.length));
   return (
-    <div className="space-y-4 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+    <div className="space-y-4 px-5 pt-5" style={pageBackdrop("bg-feed")}>
       <PosterHeader
-        label={`${c.navFeed} · FEED`}
-        meta={c.latestShared}
         title="Latest."
         action={
         <div className="flex shrink-0 items-center gap-2 pb-1">
@@ -4572,7 +4564,7 @@ function SharePost({
   // A stable color per author so the same person always looks the same.
   const hue = [...author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
-    <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.75rem] p-4">
       <div className="flex items-center gap-2.5">
         {teamPick ? (
           <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-full" />
@@ -4622,7 +4614,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
   const displayPlace = localizePlace(place, lang);
   const hue = [...review.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
   return (
-    <article className="rounded-[1.75rem] border border-white/70 bg-white/95 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.75rem] p-4">
       <div className="flex items-center gap-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: `hsl(${hue} 70% 55%)` }}>
           {review.author.trim().slice(0, 1).toUpperCase() || "?"}
@@ -4925,12 +4917,9 @@ function DetailPage({
         </div>
       </section>
       <header className="relative -mt-12 px-5">
-        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-slate-900 pb-2 text-[11px] font-semibold">
-          <span>EUROTOUR · PLACE</span>
-          {reviewsStatus === "ready" && !isPrivate && <span className="truncate">{reviewSummary(detailStats, lang)}</span>}
-        </div>
-        <h1 className="mt-4 break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
+        <h1 className="break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
         <p className="mt-2 text-sm font-medium text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
+        {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-sky-600">{reviewSummary(detailStats, lang)}</p>}
         {isPrivate && (
           <span className="mt-2 inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
             <Icon name="lock" /> {c.privateBadge}
@@ -5238,9 +5227,9 @@ function SavedPage({
     onSave(place.id);
   };
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
       <div>
-        <PosterHeader label={`${c.navSaved} · SAVED`} meta={c.savedList} title="Saved." />
+        <PosterHeader title="Saved." />
         <p className="mt-3 text-sm font-light text-slate-600">{c.savedListHint}</p>
       </div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/80 p-1 shadow-soft">
@@ -6189,26 +6178,23 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-trips")}>
       <PosterHeader
-        label={`${c.navTrips} · TRIPS`}
-        meta={
-          /* The journal never leaves the phone; the lock says so without a paragraph. */
-          <span className="flex items-center gap-1" title={c.privateNote} aria-label={c.privateNote}>
-            <Icon name="lock" />
-            {c.myTrips}
-          </span>
-        }
         title="Trips."
         action={
+          <div className="flex items-center gap-2 pb-1">
+          <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
+            <Icon name="lock" />
+          </span>
           <button
-            className="mb-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue transition active:scale-90"
             onClick={() => onAdd()}
             aria-label={c.addTrip}
             title={c.addTrip}
           >
             <Icon name="add" />
           </button>
+          </div>
         }
       />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
@@ -6774,15 +6760,9 @@ function ProfilePage({
   }
 
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("corner-tr")}>
+    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-profile")}>
       <header>
-        <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2 text-[11px] font-semibold">
-          <span>{c.navProfile} · PROFILE</span>
-          <button className="flex items-center gap-1" onClick={() => setEditing(true)} aria-label={c.editProfile}>
-            <Icon name="settings" />
-          </button>
-        </div>
-        <div className="mt-5 flex items-center gap-3">
+        <div className="flex items-center gap-3 pt-2">
           <button
             className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-xl font-black text-white transition duration-300 active:scale-95"
             onClick={() => setEditing(true)}
@@ -6794,6 +6774,9 @@ function ProfilePage({
             <Icon name="location_on" />
             {homeCityLabel(profileCity, lang)}
           </span>
+          <button className="ml-auto grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-slate-900 bg-white/60" onClick={() => setEditing(true)} aria-label={c.editProfile}>
+            <Icon name="settings" />
+          </button>
         </div>
         <h1 className="mt-4 break-words text-[3.4rem] font-black leading-[0.86] tracking-[-0.06em]">
           {(profileName.trim() || c.unnamedStudent) + "."}
