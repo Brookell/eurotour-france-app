@@ -2602,9 +2602,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               lang={lang}
               place={selected}
               saved={wanted.includes(selected.id)}
-              visited={visited.includes(selected.id)}
               onSave={() => toggleSaved(selected.id)}
-              onToggleVisited={() => toggleVisited(selected.id)}
               isOwner={selected.source === "private" || Boolean(editKeys[selected.id])}
               onEdit={() => openEdit(selected)}
               onDelete={() => deleteOwnPlace(selected)}
@@ -4580,39 +4578,53 @@ function Collections({
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpenId(null)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={open.title[lang]}>
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white" style={{ background: open.color }}>
-                <Icon name={open.icon} filled />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-lg font-extrabold">{open.title[lang]}</h2>
-                <p className="text-sm text-slate-500">{open.hint[lang]}</p>
-              </div>
+          <section
+            className="sheet-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[2.25rem] bg-[#ecebe8] pb-10 shadow-nav no-scrollbar sm:rounded-[2.25rem]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={open.title[lang]}
+          >
+            {/* Cover photo that feathers into the sheet, then the big word over its lower edge. */}
+            <div className="relative h-56">
+              {(() => {
+                const cover = (open.cover && placeById.get(open.cover)) || open.places[0];
+                return cover ? (
+                  <span className="absolute inset-0 block" style={softPhotoFeather}>
+                    <PlaceImage place={localizePlace(cover, lang)} className="h-full w-full object-cover" />
+                  </span>
+                ) : null;
+              })()}
+              <button className="glass-btn absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-slate-900" onClick={() => setOpenId(null)} aria-label={c.close}>
+                <Icon name="close" />
+              </button>
             </div>
-            <ul className="mt-4 space-y-2">
-              {open.places.map((place) => {
+            <div className="relative -mt-12 px-5">
+              <h2 className="text-[3rem] font-black leading-[0.9] tracking-[-0.06em] text-slate-900">{open.word}</h2>
+              <p className="mt-2 text-xs font-bold text-slate-500">
+                {open.title[lang]} · {c.collectionCount.replace("{n}", String(open.places.length))}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{open.hint[lang]}</p>
+            </div>
+            <ol className="mt-4 px-5">
+              {open.places.map((place, index) => {
                 const shown = localizePlace(place, lang);
                 return (
                   <li key={place.id}>
-                    <button
-                      className="flex w-full items-center gap-3 rounded-2xl bg-sky-50/60 p-2 text-left transition active:scale-[0.98]"
-                      onClick={() => onOpenPlace(place)}
-                    >
-                      <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                    <button className="flex w-full items-center gap-3.5 py-3 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(place)}>
+                      <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-slate-800">{shown.name}</span>
+                        <span className="block truncate text-base font-extrabold tracking-[-0.02em] text-slate-900">{shown.name}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
                           <Flag code={place.country} className="h-3 w-3" round />
                           <span className="truncate">{placeSubtitle(shown, lang)}</span>
                         </span>
                       </span>
-                      <span className="text-slate-300"><Icon name="chevron_right" /></span>
+                      <PlaceImage place={shown} className="h-14 w-14 shrink-0 rounded-full object-cover" />
                     </button>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
           </section>
         </div>
       )}
@@ -4893,9 +4905,7 @@ function DetailPage({
   lang,
   place,
   saved,
-  visited,
   onSave,
-  onToggleVisited,
   isOwner,
   onEdit,
   onDelete,
@@ -4909,9 +4919,7 @@ function DetailPage({
   lang: Lang;
   place: Place;
   saved: boolean;
-  visited: boolean;
   onSave: () => void;
-  onToggleVisited: () => void;
   // True on places this phone created: private ones, or public ones it holds the edit key for.
   isOwner: boolean;
   onEdit: () => void;
@@ -4948,13 +4956,7 @@ function DetailPage({
       cancelled = true;
     };
   }, [place.id, reviewsKey]);
-  const [checkInToast, setCheckInToast] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  useEffect(() => {
-    if (!checkInToast) return;
-    const timer = setTimeout(() => setCheckInToast(false), 2000);
-    return () => clearTimeout(timer);
-  }, [checkInToast]);
   const aspectAverages = averageAspects(reviews);
   const ratedReviews = reviews.filter((review) => review.rating !== null);
   const detailStats: ReviewStats = {
@@ -4965,33 +4967,20 @@ function DetailPage({
   return (
     <div className="pb-6">
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
-      {checkInToast && (
-        <div className="page-fade pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center" role="status">
-          <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2 text-sm font-bold text-white shadow-nav">
-            <Icon name="where_to_vote" filled /> {c.checkedInToast}
-          </span>
-        </div>
-      )}
-      <section className="relative h-[360px] overflow-hidden">
-        <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
-        <div className="absolute inset-x-0 -bottom-px top-0 bg-[linear-gradient(to_bottom,rgba(15,23,42,0.35)_0%,transparent_30%,transparent_50%,#ecebe8_82%)]" />
+      <section className="relative h-[360px]">
+        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
+        <span
+          className="absolute inset-0 block"
+          style={{ WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 88%)", maskImage: "linear-gradient(to bottom, #000 45%, transparent 88%)" }}
+        >
+          <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
+          <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
+        </span>
         <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
           <button className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
           </button>
           <div className="flex gap-2">
-            <button
-              className={`glass-icon transition active:scale-90 ${visited ? "!border-sky-400 !bg-sky-500 !text-white" : "text-slate-700"}`}
-              onClick={() => {
-                if (!visited) setCheckInToast(true);
-                onToggleVisited();
-              }}
-              aria-label={visited ? c.checkedIn : c.checkIn}
-              aria-pressed={visited}
-              title={visited ? c.checkedIn : c.checkIn}
-            >
-              <Icon name={visited ? "where_to_vote" : "add_location_alt"} filled={visited} />
-            </button>
             <button className={`glass-icon ${saved ? "text-rose-500" : "text-slate-700"}`} onClick={() => onSave()} aria-label="Save">
               <Icon name="favorite" filled={saved} />
             </button>
@@ -5000,7 +4989,25 @@ function DetailPage({
       </section>
       <header className="relative -mt-12 px-5">
         <h1 className="break-words text-[2.6rem] font-black leading-[0.9] tracking-[-0.05em]">{displayPlace.name}</h1>
-        <p className="mt-2 text-sm font-medium text-slate-500">{placeSubtitle(displayPlace, lang)}</p>
+        <p className="mt-2 flex items-center gap-1 text-sm font-medium text-slate-500">
+          <span className="min-w-0 truncate">{placeSubtitle(displayPlace, lang)}</span>
+          <a
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-90"
+            style={{ fontSize: 18 }}
+            href={googleMapsSearchUrl(place)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={c.openMap}
+            title={displayPlace.address || c.openMap}
+          >
+            <Icon name="location_on" />
+          </a>
+        </p>
+        {displayPlace.hours && (
+          <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-400">
+            <Icon name="schedule" /> {displayPlace.hours}
+          </p>
+        )}
         {reviewsStatus === "ready" && !isPrivate && <p className="mt-1 text-xs font-semibold text-sky-600">{reviewSummary(detailStats, lang)}</p>}
         {isPrivate && (
           <span className="mt-2 inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 px-2.5 py-0.5 text-xs font-semibold">
@@ -5045,21 +5052,7 @@ function DetailPage({
             )}
           </div>
         )}
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-          <h2 className="mb-2 text-lg font-bold">{c.whyGo}</h2>
-          <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{displayPlace.summary}</p>
-          {displayPlace.tip && <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-700">{displayPlace.tip}</p>}
-        </section>
-        <section className="grid gap-3">
-          <InfoRow
-            icon="pin_drop"
-            title={c.address}
-            value={displayPlace.address || `${displayPlace.city}, ${displayPlace.area}`}
-            action={c.openMap}
-            actionHref={googleMapsSearchUrl(place)}
-          />
-          {displayPlace.hours && <InfoRow icon="schedule" title={c.openingHours} value={displayPlace.hours} />}
-        </section>
+        {displayPlace.summary && <p className="whitespace-pre-line px-1 text-[0.95rem] leading-7 text-slate-700">{displayPlace.summary}</p>}
         {isPrivate ? (
           <p className="px-1 text-xs font-semibold leading-5 text-slate-400">{c.privatePlaceNote}</p>
         ) : (
@@ -5090,7 +5083,6 @@ function DetailPage({
             setText={setReviewText}
             profileName={profileName}
             setProfileName={setProfileName}
-            first={reviewsStatus === "ready" && reviews.length === 0}
             onPublished={(review) => {
               setReviews((current) => [review, ...current]);
               onReviewed(review);
@@ -5970,13 +5962,20 @@ function SharePage({
         )}
       </div>
       {error && <p className="px-1 text-sm font-bold text-rose-500" role="alert">{error}</p>}
-      <button
-        className="w-full rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98] disabled:opacity-50"
-        disabled={submitting}
-        onClick={step < steps.length - 1 ? goNext : submit}
-      >
-        {step < steps.length - 1 ? (lang === "zh" ? "下一步" : "Next") : submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
-      </button>
+      <div className="flex gap-2">
+        {step > 0 && (
+          <button className="glass-btn shrink-0 rounded-full px-6 py-4 font-bold text-slate-700 transition active:scale-[0.98]" onClick={goBack}>
+            {lang === "zh" ? "上一步" : "Back"}
+          </button>
+        )}
+        <button
+          className="min-w-0 flex-1 rounded-full bg-sky-500 py-4 font-bold text-white shadow-blue transition active:scale-[0.98] disabled:opacity-50"
+          disabled={submitting}
+          onClick={step < steps.length - 1 ? goNext : submit}
+        >
+          {step < steps.length - 1 ? (lang === "zh" ? "下一步" : "Next") : submitting ? c.publishing : editing ? c.saveChanges : isPublic ? c.publishSpot : c.savePrivateSpot}
+        </button>
+      </div>
     </div>
   );
 }
@@ -7230,31 +7229,6 @@ function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
-function InfoRow({ icon, title, value, action, actionHref }: { icon: string; title: string; value: string; action?: string; actionHref?: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-3xl border border-white/70 bg-white/90 p-4 shadow-soft">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-sky-50 text-sky-500">
-        <Icon name={icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-bold">{title}</h3>
-        <p className="text-sm text-slate-500">{value}</p>
-      </div>
-      {action && actionHref && (
-        <a
-          className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-white"
-          href={actionHref}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {action}
-        </a>
-      )}
-      {action && !actionHref && <button className="rounded-full bg-sky-500 px-3 py-2 text-xs font-bold text-white">{action}</button>}
-    </div>
-  );
-}
-
 type ReportTarget = { type: "spot" | "review" | "reply" | "app"; id: string };
 
 // Report a place or review, or (for target "app") send feedback about the app itself.
@@ -7649,7 +7623,6 @@ function ReviewComposer({
   setText,
   profileName,
   setProfileName,
-  first,
   onPublished,
 }: {
   lang: Lang;
@@ -7658,7 +7631,6 @@ function ReviewComposer({
   setText: (value: string) => void;
   profileName: string;
   setProfileName: (value: string) => void;
-  first: boolean;
   onPublished: (review: SharedReview) => void;
 }) {
   const c = copy[lang];
@@ -7684,11 +7656,10 @@ function ReviewComposer({
     onPublished(result.data.review);
   };
   return (
-    <section className="rounded-[1.7rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+    <section className="glass-card rounded-[1.7rem] p-3">
       <textarea
-        className="min-h-20 w-full resize-none rounded-2xl bg-sky-50/60 p-3 text-sm outline-none focus:bg-sky-50"
+        className="glass-field min-h-24 w-full resize-none rounded-2xl p-3 text-sm"
         maxLength={limits.review}
-        placeholder={first ? c.beFirstReview : c.reviewPlaceholder}
         value={text}
         onChange={(event) => setText(event.target.value)}
         aria-label={c.writeReview}
