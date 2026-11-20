@@ -25,6 +25,8 @@ import { localizeCity } from "./cities";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
+import { loadGsap, useBatchReveal } from "./batch-reveal";
+import { TransferSheet } from "./transfer-sheet";
 
 type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
@@ -571,14 +573,11 @@ const copy = {
   en: {
     exchangeCity: "Your city",
     onboardingTitle: "Set up your exchange in Europe",
-    onboardingSubtitle: "A few quick questions so the app starts with what matters to you.",
-    onboardingStep: "Step",
     yourName: "Your name",
     nameQuestion: "What should we call you?",
     schoolPlaceholder: "Your exchange school",
     cityQuestion: "Which city do you live in?",
     wishQuestion: "Which countries do you want to explore?",
-    wishHint: "We'll show you what other students shared there.",
     next: "Next",
     back: "Back",
     startExploring: "Start exploring",
@@ -685,10 +684,10 @@ const copy = {
     feedbackTitle: "Send feedback",
     feedbackThanks: "Thanks! Every message gets read.",
     privacyTitle: "Privacy",
-    privacyIntro: "Your journal and saved places stay on your phone.",
     privacyPoints: [
       { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
+      { title: "Moving devices (transfer code)", body: "When you get a transfer code, this browser's EuroTour data is parked on our server for at most 15 minutes. It is deleted as soon as the code is used on the new device, or when it expires. No account, and it isn't tied to your name or device." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
       { title: "Usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the EuroTour team can see. No saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
@@ -697,7 +696,6 @@ const copy = {
     teamPickAuthor: "EuroTour team",
     teamPickBadge: "Team pick",
     installTitle: "Add EuroTour to your home screen",
-    installHint: "It opens full screen like an app, and you won't need to find the link again.",
     installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
     installStepsIos: [
       { icon: "ios_share", text: "Tap the Share button (bottom of Safari, top right in Chrome)" },
@@ -714,22 +712,20 @@ const copy = {
       { icon: "open_in_browser", text: "Choose “Open in browser”" },
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
-    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, setup done in the browser doesn't carry over.",
+    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself; if you've already used it, get a transfer code from Profile → Move to another device.",
     welcomeInstallTitle: "Add to home screen first",
-    welcomeInstallHint: "Opens full screen like an app",
     installLater: "Maybe later",
     installDone: "I've added it",
     installGotIt: "Got it",
     installNow: "Add now",
     welcomeTagline: "Where exchange students swap their best European weekends.",
     welcomeFeatureDiscover: "Places other students actually loved",
-    welcomeFeaturePlan: "Save spots and plan the route",
+    welcomeFeaturePlan: "Save places and keep a trip journal",
     welcomeFeatureMap: "Light up every country you visit",
     welcomeStart: "Get started",
     addCity: "Add my city",
     addCityPlaceholder: "Your city",
     addCityConfirm: "Add",
-    welcomeSetupHint: "30 seconds to set up. Change it anytime.",
     fillMissing: "Almost there. Still needed: {list}",
     tipTooShort: "your review",
     claimDone: "Claimed! You can now edit your share.",
@@ -942,7 +938,6 @@ const copy = {
     wishPromptHint: "Pick countries and we'll show what other students shared there.",
     wishEmpty: "No one has shared places in these countries yet.",
     visitedQuestion: "Where have you already traveled?",
-    visitedHint: "Pick every country you've visited during your exchange. We'll help you share what you found.",
     visitedNone: "Not yet, skip",
     yourTrips: "Your trips",
     editCountries: "Edit",
@@ -1041,14 +1036,11 @@ const copy = {
   zh: {
     exchangeCity: "所在城市",
     onboardingTitle: "设置你的欧洲交换旅程",
-    onboardingSubtitle: "回答几个小问题，让首页从一开始就更贴近你。",
-    onboardingStep: "步骤",
     yourName: "你的名字",
     nameQuestion: "我们应该怎么称呼你？",
     schoolPlaceholder: "你的交换学校",
     cityQuestion: "你住在哪个城市？",
     wishQuestion: "你想探索哪些国家？",
-    wishHint: "我们会把同学在这些国家分享的地点推荐给你。",
     next: "下一步",
     back: "上一步",
     startExploring: "开始探索",
@@ -1155,10 +1147,10 @@ const copy = {
     feedbackTitle: "意见反馈",
     feedbackThanks: "谢谢！每条反馈我们都会看。",
     privacyTitle: "隐私说明",
-    privacyIntro: "你的收藏和旅途日记只存在你的手机里。",
     privacyPoints: [
       { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
+      { title: "搬家（迁移码）", body: "生成迁移码时，这个浏览器里的 EuroTour 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
       { title: "使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 EuroTour 团队能看到。不包含收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
@@ -1167,7 +1159,6 @@ const copy = {
     teamPickAuthor: "EuroTour 小编",
     teamPickBadge: "小编推荐",
     installTitle: "把 EuroTour 添加到主屏幕",
-    installHint: "像 App 一样全屏打开，下次不用再到处找链接。",
     installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
     installStepsIos: [
       { icon: "ios_share", text: "点「分享」按钮（Safari 在底部，Chrome 在右上角）" },
@@ -1184,22 +1175,20 @@ const copy = {
       { icon: "open_in_browser", text: "选「在浏览器中打开」" },
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
-    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里填的设置不会带到桌面 App 里。",
+    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里；已经用过的话，在「我的 → 搬家」生成迁移码带过去。",
     welcomeInstallTitle: "先添加到桌面",
-    welcomeInstallHint: "像 App 一样全屏打开，用起来更顺手",
     installLater: "以后再说",
     installDone: "我已添加",
     installGotIt: "知道了",
     installNow: "一键添加",
     welcomeTagline: "交换生的欧洲周末，从这里起飞。",
     welcomeFeatureDiscover: "看看同学们真心推荐的地方",
-    welcomeFeaturePlan: "收藏想去的，一键规划路线",
+    welcomeFeaturePlan: "收藏想去的地方，记下每段旅途",
     welcomeFeatureMap: "去过一个国家，就点亮一个",
     welcomeStart: "开始",
     addCity: "添加我的城市",
     addCityPlaceholder: "输入城市名",
     addCityConfirm: "添加",
-    welcomeSetupHint: "30 秒设置好，之后随时可以改",
     fillMissing: "还差一点：{list}",
     tipTooShort: "你的评价",
     claimDone: "认领成功！现在可以编辑你的分享了。",
@@ -1412,7 +1401,6 @@ const copy = {
     wishPromptHint: "选几个想去的国家，这里会推荐同学们在那里的分享。",
     wishEmpty: "这些国家还没有同学分享地点。",
     visitedQuestion: "你已经去过哪些国家？",
-    visitedHint: "选出交换期间去过的所有国家，我们会帮你把经验分享出来。",
     visitedNone: "还没去过，跳过",
     yourTrips: "你的旅行",
     editCountries: "修改",
@@ -1838,12 +1826,15 @@ function googleMapsSearchUrl(place: Place) {
 }
 
 const storageKey = "eurotour:v1";
-const mainBackground =
-  "min-h-screen bg-[#ecebe8] text-slate-900";
+// No background on <main>: the page colour comes from <body>, so fixed grain layers placed
+// behind a page (negative z-index) show through without each page needing its own stacking
+// context, which would trap pop-up sheets underneath the bottom nav.
+const mainBackground = "min-h-screen text-slate-900";
 
 const defaultState: StoredState = {
   onboarded: false,
-  lang: "en",
+  // New visitors start in Chinese; the toggle switches to English.
+  lang: "zh",
   profileName: "",
   exchangeSchool: "",
   exchangeCity: "Paris",
@@ -1890,7 +1881,7 @@ function loadStoredState(): StoredState {
     }
     return {
       onboarded: stored.onboarded === true,
-      lang: stored.lang === "zh" ? "zh" : "en",
+      lang: stored.lang === "en" ? "en" : "zh",
       profileName: typeof stored.profileName === "string" ? stored.profileName : "",
       exchangeSchool: typeof stored.exchangeSchool === "string" ? stored.exchangeSchool : "",
       exchangeCity:
@@ -2386,7 +2377,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return true;
   };
 
-  const handleShared = (spot: SharedSpot, editKey?: string) => {
+  const handleShared = (spot: SharedSpot, editKey?: string, reviewId?: string) => {
+    // The sharer's words went in as the place's first review; remember it as theirs.
+    if (reviewId) setMyReviewIds((current) => [...current, reviewId]);
     if (editKey) {
       const next = { ...editKeys, [spot.id]: editKey };
       saveEditKeys(next);
@@ -2473,7 +2466,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
       <div className={`mx-auto min-h-screen w-full max-w-md overflow-hidden ${onboarded ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
         <div key={page === "detail" ? `detail-${selected.id}` : page} className={onboarded ? `page-${transition}` : undefined}>
           {!onboarded && !welcomed && (
-            <WelcomeScreen lang={lang} setLang={setLang} places={places} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
+            <WelcomeScreen lang={lang} setLang={setLang} onStart={() => setWelcomed(true)} onShowInstall={() => setInstallOpen(true)} />
           )}
           {!onboarded && welcomed && (
             <OnboardingPage
@@ -2700,14 +2693,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 }
 
 // Poster-style page header: a big English title with an optional action beside it.
-// Feed scrolls long, so after the top shape the home grain repeats down the page.
-const feedBackdrop: React.CSSProperties = {
-  backgroundImage: "url(/style/bg-feed.webp), url(/style/home-flow.webp), url(/style/bg-saved.webp)",
-  backgroundSize: "100% auto, 100% auto, 100% auto",
-  backgroundPosition: "center top, center 30rem, center 70rem",
-  backgroundRepeat: "no-repeat, repeat-y, repeat-y",
-};
-
 function PosterHeader({ title, action, light = false }: { title: string; action?: React.ReactNode; light?: boolean }) {
   return (
     <header className={`flex items-end justify-between gap-3 pt-2 ${light ? "text-white" : "text-slate-900"}`}>
@@ -2718,12 +2703,17 @@ function PosterHeader({ title, action, light = false }: { title: string; action?
 }
 
 // Soft grain cloud behind a page, from public/style.
-const pageBackdrop = (image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile") => ({
-  backgroundImage: `url(/style/${image}.webp)`,
-  backgroundSize: "100% auto",
-  backgroundRepeat: "no-repeat",
-  backgroundPosition: "center top",
-});
+// One fixed layer of grain behind the page: it always fills the screen, whatever the length of
+// the content, and the content scrolls over it. Kept to the app column on wide screens.
+function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile" }) {
+  return (
+    <div
+      className="pointer-events-none fixed inset-y-0 left-1/2 -z-[1] w-full max-w-md -translate-x-1/2"
+      style={{ backgroundImage: `url(/style/${image}.webp)`, backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }}
+      aria-hidden="true"
+    />
+  );
+}
 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
@@ -2801,25 +2791,25 @@ function InstallGuide({
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => close("later")} aria-label={c.installLater} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav" role="dialog" aria-modal="true" aria-label={c.installTitle}>
-        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-200" aria-hidden="true" />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-nav backdrop-blur-2xl" role="dialog" aria-modal="true" aria-label={c.installTitle}>
+        <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-slate-900/15" aria-hidden="true" />
         <div className="flex items-center gap-3.5">
-          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-blue" />
+          <img src="/apple-touch-icon.png" alt="" className="h-14 w-14 shrink-0 rounded-[1rem] shadow-soft" />
           <div>
-            <h2 className="text-lg font-extrabold">{c.installTitle}</h2>
-            <p className="text-sm leading-5 text-slate-500">{platform === "wechat" ? c.installWechatHint : c.installHint}</p>
+            <h2 className="text-[1.5rem] font-black leading-tight tracking-[-0.04em]">{c.installTitle}</h2>
+            {platform === "wechat" && <p className="mt-1 text-sm leading-5 text-slate-500">{c.installWechatHint}</p>}
           </div>
         </div>
         {beforeSetup && platform !== "wechat" && (
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-800">
+          <p className="glass-card mt-4 flex items-start gap-2 rounded-2xl p-3 text-xs font-semibold leading-5 text-slate-700">
             <Icon name="tips_and_updates" /> {c.installBeforeSetup}
           </p>
         )}
         {!oneTap && (
           <ol className="mt-5 space-y-2.5">
             {steps.map((step, index) => (
-              <li key={step.text} className="flex items-center gap-3 rounded-2xl bg-sky-50/70 p-3 text-sm font-semibold leading-5 text-slate-700">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-white">{index + 1}</span>
+              <li key={step.text} className="flex items-center gap-3 py-1 text-sm font-semibold leading-5 text-slate-800">
+                <span className="w-8 shrink-0 text-[1.4rem] font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
                 <span className="flex-1">{step.text}</span>
                 <span className="text-sky-500">
                   <Icon name={step.icon} />
@@ -2829,7 +2819,7 @@ function InstallGuide({
           </ol>
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
+          <button className="glass-btn rounded-full py-3 text-sm font-bold text-slate-600" onClick={() => close("later")}>
             {c.installLater}
           </button>
           {oneTap ? (
@@ -2847,28 +2837,28 @@ function InstallGuide({
   );
 }
 
-// The flight route the little plane follows on the welcome screen (in the 320x120 box).
-const welcomeRoute = "M 12 100 C 80 10, 170 10, 200 52 S 280 96, 308 22";
-
-const welcomePostcards = [
-  { id: "fr-eiffel-tower", rotate: -9, className: "left-0 top-14", delay: 0 },
-  { id: "gr-oia", rotate: 7, className: "right-0 top-8", delay: 0.8 },
-  { id: "it-colosseum", rotate: -2, className: "left-1/2 top-36 -translate-x-1/2", delay: 1.6 },
+// Rows of European cities that drift sideways behind the welcome title, in alternating
+// directions. One row is solid blue; the rest are a quiet grey.
+const welcomeCityRows = [
+  ["Paris", "Roma", "Praha", "Wien", "Lisboa"],
+  ["Berlin", "Madrid", "Amsterdam", "Budapest"],
+  ["Barcelona", "Firenze", "Kraków", "Oslo", "Porto"],
+  ["København", "Athína", "Bruxelles", "Zürich"],
+  ["Venezia", "Dublin", "Stockholm", "Lyon", "Milano"],
 ];
 
 function WelcomeScreen({
   lang,
   setLang,
-  places,
   onStart,
   onShowInstall,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  places: Place[];
   onStart: () => void;
   onShowInstall: () => void;
 }) {
+  const [transferOpen, setTransferOpen] = useState(false);
   const c = copy[lang];
   const platform = installPlatform();
   const canInstall = platform !== "standalone" && platform !== "desktop";
@@ -2878,91 +2868,76 @@ function WelcomeScreen({
     { icon: "public", label: c.welcomeFeatureMap },
   ];
   return (
-    <div className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
-      <header className="welcome-rise flex items-center justify-between">
-        <span className="flex items-center gap-1.5 rounded-full bg-white/80 py-1.5 pl-2 pr-3 text-sm font-extrabold text-sky-700 shadow-soft">
-          <img src="/apple-touch-icon.png" alt="" className="h-7 w-7 rounded-full" />
-          EuroTour
+    <div
+      className="flex min-h-[100svh] flex-col px-5 pb-8 pt-5"
+      style={{ backgroundImage: "url(/style/home-band.webp), url(/style/home-flow.webp)", backgroundSize: "100% auto, 100% auto", backgroundPosition: "center 6rem, center 30rem", backgroundRepeat: "no-repeat, no-repeat" }}
+    >
+      <header className="welcome-rise flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
+        <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em]">
+          <img src="/apple-touch-icon.png" alt="" className="h-6 w-6 rounded-md" />
+          EUROTOUR
         </span>
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
 
-      {/* Postcards from three trips, with a plane flying the route above them. */}
-      <div className="relative mx-auto mt-4 h-[284px] w-full max-w-[340px]" aria-hidden="true">
-        <svg className="absolute left-1/2 top-0 -translate-x-1/2 overflow-visible" width="320" height="120" viewBox="0 0 320 120" fill="none">
-          <path className="welcome-route" d={welcomeRoute} stroke="#5f74ff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 9" />
-          <circle cx="12" cy="100" r="5" fill="#2340ff" />
-          <circle cx="308" cy="22" r="5" fill="#2340ff" />
-        </svg>
-        <span className="welcome-plane absolute left-1/2 top-0 -ml-[160px] text-sky-600" style={{ offsetPath: `path("${welcomeRoute}")` }}>
-          <span className="material-symbols-outlined block rotate-90" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
-            flight
-          </span>
-        </span>
-        {welcomePostcards.map((card) => {
-          const place = places.find((item) => item.id === card.id);
-          if (!place) return null;
-          const displayPlace = localizePlace(place, lang);
+      <div className="-mx-5 mt-6 select-none space-y-1 overflow-hidden" aria-hidden="true">
+        {welcomeCityRows.map((row, index) => {
+          const line = row.join(" · ") + " · ";
           return (
-            <div key={card.id} className={`absolute ${card.className}`}>
-              <div
-                className="welcome-postcard w-[150px] rounded-[1.25rem] bg-white p-2 pb-2.5 shadow-nav"
-                style={{ "--r": `${card.rotate}deg`, animationDelay: `${card.delay}s` } as React.CSSProperties}
-              >
-                <PlaceImage place={displayPlace} className="h-[104px] w-full rounded-[0.9rem] object-cover" />
-                <span className="mt-2 flex items-center gap-1.5 px-0.5 text-xs font-bold text-slate-700">
-                  <Flag code={place.country} className="h-3.5 w-3.5" round />
-                  <span className="truncate">{displayPlace.city}</span>
-                </span>
-              </div>
+            <div
+              key={index}
+              className={`welcome-ticker whitespace-nowrap text-[2.75rem] font-black leading-[1.02] tracking-[-0.05em] ${index === 2 ? "text-sky-500" : "text-slate-900/[0.09]"}`}
+              style={{ animationDuration: `${38 + index * 7}s`, animationDirection: index % 2 ? "reverse" : "normal" } as React.CSSProperties}
+            >
+              {line}
+              {line}
             </div>
           );
         })}
       </div>
 
       <div className="mt-auto">
-        <h1 className="welcome-rise text-[2.75rem] font-extrabold leading-none tracking-tight" style={{ animationDelay: "120ms" }}>
-          Euro<span className="bg-gradient-to-r from-sky-500 to-blue-600 bg-clip-text text-transparent">Tour</span>
+        <h1 className="welcome-rise text-[4rem] font-black leading-[0.84] tracking-[-0.06em]" style={{ animationDelay: "120ms" }}>
+          Hello,
+          <br />
+          Europe.
         </h1>
-        <p className="welcome-rise mt-3 text-lg font-bold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
+        <p className="welcome-rise mt-4 text-[0.95rem] font-semibold leading-snug text-slate-700" style={{ animationDelay: "220ms" }}>
           {c.welcomeTagline}
         </p>
-        <ul className="welcome-rise mt-5 space-y-2" style={{ animationDelay: "320ms" }}>
-          {features.map((feature) => (
-            <li key={feature.icon} className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sky-500 shadow-soft">
-                <Icon name={feature.icon} />
-              </span>
+        <ol className="welcome-rise mt-5 space-y-2.5" style={{ animationDelay: "320ms" }}>
+          {features.map((feature, index) => (
+            <li key={feature.icon} className="flex items-baseline gap-3 text-sm font-semibold text-slate-700">
+              <span className="w-7 shrink-0 text-lg font-black tabular-nums tracking-[-0.04em] text-sky-500">{String(index + 1).padStart(2, "0")}</span>
               {feature.label}
             </li>
           ))}
-        </ul>
+        </ol>
         {canInstall && (
           <button
-            className="welcome-rise mt-6 flex w-full items-center gap-3 rounded-[1.5rem] border border-sky-100 bg-white/90 p-3 text-left shadow-soft transition active:scale-[0.99]"
+            className="welcome-rise glass-card mt-6 flex w-full items-center gap-3 rounded-[1.5rem] p-3 text-left transition active:scale-[0.99]"
             style={{ animationDelay: "380ms" }}
             onClick={onShowInstall}
           >
             <img src="/apple-touch-icon.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
-              <span className="block text-xs text-slate-500">{c.welcomeInstallHint}</span>
-            </span>
-            <span className="text-sky-500">
+            <span className="min-w-0 flex-1 text-sm font-bold text-slate-800">{c.welcomeInstallTitle}</span>
+            <span className="text-sky-600">
               <Icon name="add_to_home_screen" />
             </span>
           </button>
         )}
         <button
-          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]"`}
+          className={`welcome-rise ${canInstall ? "mt-3" : "mt-7"} flex w-full items-center justify-center gap-2 rounded-full bg-sky-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]`}
           style={{ animationDelay: "420ms" }}
           onClick={onStart}
         >
           {c.welcomeStart} <Icon name="arrow_forward" />
         </button>
-        <p className="welcome-rise mt-3 text-center text-xs font-semibold text-slate-400" style={{ animationDelay: "480ms" }}>
-          {c.welcomeSetupHint}
-        </p>
+        {/* Already used EuroTour in Safari or on another phone: bring that data here first. */}
+        <button className="welcome-rise mt-2 w-full py-2.5 text-sm font-bold text-slate-500" style={{ animationDelay: "480ms" }} onClick={() => setTransferOpen(true)}>
+          {lang === "zh" ? "用过 EuroTour？输入迁移码" : "Used EuroTour before? Enter a transfer code"}
+        </button>
+        {transferOpen && <TransferSheet lang={lang} startWith="receive" onClose={() => setTransferOpen(false)} />}
       </div>
     </div>
   );
@@ -3011,72 +2986,56 @@ function OnboardingPage({
     setStep((current) => Math.max(0, current - 1));
   };
 
+  const questions = [c.nameQuestion, c.cityQuestion, c.visitedQuestion, c.wishQuestion];
   return (
-    <div className="min-h-screen px-5 pb-8 pt-5">
-      <header className="flex items-center justify-between">
-        <img src="/apple-touch-icon.png" alt="EuroTour" className="h-11 w-11 rounded-xl shadow-soft" />
+    <div className="relative flex min-h-[100svh] flex-col px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-trips" />
+      <header className="flex items-center gap-3">
+        <button
+          className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-0"
+          disabled={step === 0}
+          onClick={goBack}
+          aria-label={c.back}
+        >
+          <Icon name="arrow_back_ios_new" />
+        </button>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/50">
+          <div className="h-full rounded-full bg-sky-500 transition-all duration-500 ease-out" style={{ width: `${((step + 1) / totalSteps) * 100}%` }} />
+        </div>
+        <span className="shrink-0 text-sm font-black tabular-nums text-slate-900">
+          {step + 1}/{totalSteps}
+        </span>
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
-      <section className="mt-8 rounded-[2.2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-600">EuroTour</p>
-        <div className="mt-3 flex gap-1.5">
-          {Array.from({ length: totalSteps }).map((_, index) => (
-            <span key={index} className="h-1.5 flex-1 overflow-hidden rounded-full bg-sky-100">
-              <span className={`block h-full rounded-full bg-sky-500 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${index <= step ? "translate-x-0" : "-translate-x-full"}`} />
-            </span>
-          ))}
-        </div>
-        <div key={`heading-${step}`} className={`onboarding-copy ${stepDirection === "forward" ? "onboarding-copy-forward" : "onboarding-copy-back"}`}>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">{c.onboardingStep} {step + 1}/{totalSteps}</p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight">
-            {step === 0 && c.nameQuestion}
-            {step === 1 && c.cityQuestion}
-            {step === 2 && c.visitedQuestion}
-            {step === 3 && c.wishQuestion}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500">{step === 2 ? c.visitedHint : step === 3 ? c.wishHint : c.onboardingSubtitle}</p>
-        </div>
-        <div key={`step-${step}`} className={`onboarding-step mt-7 min-h-[245px] ${stepDirection === "forward" ? "onboarding-step-forward" : "onboarding-step-back"}`}>
-          {step === 0 && (
-            <label className="block text-xs font-bold text-slate-500">
-              {c.yourName}
-              <input className="profile-field mt-3 text-lg" placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
-              <span className="mt-4 block text-xs font-semibold leading-5 text-slate-400">
-                {c.privacyIntro}{" "}
-                <button type="button" className="font-bold text-sky-600 underline" onClick={() => setPrivacyOpen(true)}>
-                  {c.privacyTitle}
-                </button>
-              </span>
-            </label>
-          )}
-          {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
-          {step === 1 && (
-            <div>
-              <p className="text-xs font-bold text-slate-500">{c.exchangeCityLabel}</p>
-              <div className="mt-3 max-h-[300px] overflow-y-auto pr-1">
-                <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
-              </div>
-            </div>
-          )}
-          {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
-          {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
-        </div>
-        <div className="mt-5 grid grid-cols-[0.75fr_1fr] gap-3">
-          <button
-            className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-500 disabled:opacity-40"
-            disabled={step === 0}
-            onClick={goBack}
-          >
-            {c.back}
-          </button>
-          <button className="rounded-full bg-gradient-to-r from-sky-500 to-blue-500 py-3 text-sm font-bold text-white" onClick={goNext}>
-            {step === totalSteps - 1 ? c.startExploring : c.next}
-          </button>
-        </div>
-        <button className="mt-3 w-full rounded-full bg-white/70 py-3 text-sm font-bold text-slate-400" onClick={onDone}>
+      <div key={`heading-${step}`} className={`onboarding-copy ${stepDirection === "forward" ? "onboarding-copy-forward" : "onboarding-copy-back"}`}>
+        <h1 className="mt-10 text-[2.1rem] font-black leading-[1.05] tracking-[-0.04em]">{questions[step]}</h1>
+      </div>
+      <div key={`step-${step}`} className={`onboarding-step mt-6 ${stepDirection === "forward" ? "onboarding-step-forward" : "onboarding-step-back"}`}>
+        {step === 0 && (
+          <div>
+            <input className="profile-field text-lg" aria-label={c.yourName} placeholder={c.namePlaceholder} value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+            <button type="button" className="mt-4 text-xs font-bold text-slate-500 underline underline-offset-2" onClick={() => setPrivacyOpen(true)}>
+              {c.privacyTitle}
+            </button>
+          </div>
+        )}
+        {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
+        {step === 1 && (
+          <div className="max-h-[52vh] overflow-y-auto pr-1 no-scrollbar">
+            <ExchangeCityPicker lang={lang} value={exchangeCity} onChange={setExchangeCity} />
+          </div>
+        )}
+        {step === 2 && <CountryChips lang={lang} selected={visitedCountries} onChange={setVisitedCountries} />}
+        {step === 3 && <CountryChips lang={lang} selected={wishCountries} onChange={setWishCountries} />}
+      </div>
+      <div className="mt-auto pt-8">
+        <button className="w-full rounded-full bg-sky-500 py-4 text-base font-bold text-white shadow-blue transition active:scale-[0.98]" onClick={goNext}>
+          {step === totalSteps - 1 ? c.startExploring : c.next}
+        </button>
+        <button className="mt-2 w-full py-2.5 text-sm font-bold text-slate-400" onClick={onDone}>
           {c.skipForNow}
         </button>
-      </section>
+      </div>
     </div>
   );
 }
@@ -3156,7 +3115,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
   return (
     <>
       <button
-        className="glass-btn relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
+        className="glass-ghost relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
         onClick={openSheet}
         aria-label={c.updatesTitle}
         title={c.updatesTitle}
@@ -3170,7 +3129,7 @@ function UpdatesButton({ lang }: { lang: Lang }) {
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
             <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
             <ul className="mt-4 space-y-3">
               {appUpdates.map((item) => (
@@ -3219,7 +3178,7 @@ function NoticesButton({
   return (
     <>
       <button
-        className="relative grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90"
+        className="relative glass-ghost grid h-9 w-9 place-items-center rounded-full text-slate-900 transition active:scale-90"
         onClick={() => {
           setUnreadAtOpen(seenUpTo);
           setOpen(true);
@@ -3234,7 +3193,7 @@ function NoticesButton({
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
             <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
             {shown.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">{c.noticesEmpty}</p>
@@ -3468,7 +3427,8 @@ function FeedPage({
   // is one this phone knows (a hidden share's reviews drop out with it).
   const placeById = new Map(allPlaces.map((place) => [place.id, place]));
   const feed = [
-    ...sharedPlaces.map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
+    // New shares have no description: their first review stands in for them in the feed.
+    ...sharedPlaces.filter((place) => place.summary.trim()).map((place) => ({ kind: "share" as const, key: place.id, at: place.createdAt ?? "", place })),
     ...latestReviews.flatMap((review) => {
       const place = placeById.get(review.placeId);
       return place && place.source !== "private" ? [{ kind: "review" as const, key: `review-${review.id}`, at: review.createdAt, place, review }] : [];
@@ -3484,13 +3444,14 @@ function FeedPage({
   const feedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(feedListRef, sharedStatus === "ready" ? `${feed.length}-${teamPicks.length}` : undefined);
   return (
-    <div className="-mb-32 min-h-screen space-y-4 px-5 pb-32 pt-5" style={feedBackdrop}>
+    <div className="relative min-h-screen space-y-4 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-feed" />
       <PosterHeader
         title="Latest."
         action={
         <div className="flex shrink-0 items-center gap-2 pb-1">
           <button
-            className="grid h-9 w-9 place-items-center rounded-full glass-btn text-slate-900 transition active:scale-90 disabled:opacity-60"
+            className="glass-ghost grid h-9 w-9 place-items-center rounded-full text-slate-900 transition active:scale-90 disabled:opacity-60"
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={c.refresh}
@@ -3502,7 +3463,7 @@ function FeedPage({
           </button>
           <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
           <button
-            className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
+            className="glass-ghost grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
             onClick={() => onShare()}
             aria-label={c.shareShort}
             title={c.shareShort}
@@ -3515,7 +3476,7 @@ function FeedPage({
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
-        <section className="rounded-[2rem] border border-white/70 bg-white/90 p-6 text-center shadow-soft">
+        <section className="glass-card rounded-[2rem] p-6 text-center">
           <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
           <button className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue" onClick={onRetry}>
             {c.retry}
@@ -4020,7 +3981,7 @@ function WishList({
         </button>
       </div>
       {wishPlaces.length === 0 ? (
-        <p className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 text-sm font-semibold text-slate-500 shadow-soft">{c.wishEmpty}</p>
+        <p className="glass-card rounded-[1.7rem] p-4 text-sm font-semibold text-slate-500">{c.wishEmpty}</p>
       ) : (
         <div className="-mx-5 -mb-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
           {wishPlaces.slice(0, 10).map((place) => (
@@ -4245,7 +4206,7 @@ function CountryPage({
   const name = countryName(code, lang);
   const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
-    <div className="relative isolate pb-6">
+    <div className="relative pb-6">
       <CountryGlow code={code} />
       <GreetingHero
         lang={lang}
@@ -4430,47 +4391,6 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
       </div>
     </section>
   );
-}
-
-// GSAP is loaded once, early (see the app's first effect), so a reveal can hide its items
-// before the first paint instead of flashing them.
-let gsapModules: Promise<[typeof import("gsap"), typeof import("gsap/ScrollTrigger")]> | null = null;
-const loadGsap = () => (gsapModules ??= Promise.all([import("gsap"), import("gsap/ScrollTrigger")]));
-
-// Children of `ref` fade in and rise when they reach 85% of the viewport (or of `scroller`),
-// in batches: items that enter together are staggered automatically (ScrollTrigger.batch).
-function useBatchReveal(ref: React.RefObject<HTMLElement | null>, key: unknown, scroller?: React.RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => {
-    const root = ref.current;
-    if (!root || key === undefined) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let cleanup = () => {};
-    let cancelled = false;
-    loadGsap().then(([{ gsap }, { ScrollTrigger }]) => {
-      if (cancelled) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const items = Array.from(root.children) as HTMLElement[];
-      gsap.set(items, { autoAlpha: 0, y: 28 });
-      const triggers = ScrollTrigger.batch(items, {
-        scroller: scroller?.current ?? undefined,
-        start: "top 85%",
-        once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.09, overwrite: true }),
-      });
-      // Sheets slide up when they open, so positions measured now are off; measure again once
-      // the slide-in has settled, which also reveals whatever is then in view.
-      const settle = window.setTimeout(() => ScrollTrigger.refresh(), 450);
-      cleanup = () => {
-        window.clearTimeout(settle);
-        triggers.forEach((trigger) => trigger.kill());
-        gsap.set(items, { clearProps: "opacity,visibility,transform" });
-      };
-    });
-    return () => {
-      cancelled = true;
-      cleanup();
-    };
-  }, [ref, key, scroller]);
 }
 
 // Themed lists picked by the EuroTour team from the built-in places. Add a theme by adding
@@ -5088,7 +5008,7 @@ function DetailPage({
   };
   const tint = usePhotoTint(displayPlace.image);
   return (
-    <div className="relative isolate pb-6">
+    <div className="relative pb-6">
       {/* A wash of the photo's own colour behind the page, fading out as you scroll down. */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[1100px] transition-opacity duration-700"
@@ -5099,12 +5019,10 @@ function DetailPage({
         aria-hidden="true"
       />
       {reportTarget && <ReportSheet lang={lang} target={reportTarget} onClose={() => setReportTarget(null)} />}
-      <section className="detail-hero relative h-[360px]">
-        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends. */}
-        <span
-          className="absolute inset-0 block"
-          style={detailPhotoFeather}
-        >
+      <section className="relative h-[360px]">
+        {/* The photo itself fades out (a mask, not an overlay), so there is no edge where it ends.
+            Only the photo animates in; the glass buttons above it stay still. */}
+        <span className="detail-hero absolute inset-0 block" style={detailPhotoFeather}>
           <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
           <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
         </span>
@@ -5149,7 +5067,7 @@ function DetailPage({
       </header>
       <div className="detail-rise space-y-5 px-5 pt-5" style={{ "--d": "220ms" } as React.CSSProperties}>
         {isOwner && (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-3 shadow-soft">
+          <div className="glass-card rounded-[1.5rem] p-3">
             {confirmingDelete ? (
               <div>
                 <p className="px-1 text-sm font-bold text-slate-700">{isPrivate ? c.deletePlaceAsk : c.deleteSharedAsk}</p>
@@ -5190,7 +5108,7 @@ function DetailPage({
         ) : (
           <>
           {ratedReviews.length > 0 && (
-            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+            <section className="glass-card rounded-[2rem] p-4">
               <SectionHeader title={c.ratingSummary} icon="star" />
               <div className="mt-3 space-y-2.5">
                 {placeAspects(place)
@@ -5223,7 +5141,7 @@ function DetailPage({
           {reviewsStatus === "loading" ? (
             <p className="px-1 text-sm font-semibold text-slate-400">{c.loadingReviews}</p>
           ) : reviewsStatus === "error" ? (
-            <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 text-center shadow-soft">
+            <section className="glass-card rounded-[2rem] p-5 text-center">
               <p className="text-sm font-bold text-slate-500">{c.loadFailed}</p>
               <button
                 className="mt-3 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white shadow-blue"
@@ -5333,7 +5251,7 @@ function QuickPicks({
   };
   const icon = mode === "visited" ? "where_to_vote" : "favorite";
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold">{mode === "visited" ? c.quickVisitedTitle : c.quickWantTitle}</h2>
@@ -5436,7 +5354,8 @@ function SavedPage({
   const savedListRef = useRef<HTMLDivElement | null>(null);
   useBatchReveal(savedListRef, `${activeList}-${groups.length}`);
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-saved")}>
+    <div className="relative space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-saved" />
       <div>
         <PosterHeader title="Saved." />
       </div>
@@ -5617,7 +5536,7 @@ function SharePage({
   onEdited: (place: Place) => boolean;
   profileName: string;
   setProfileName: (value: string) => void;
-  onShared: (spot: SharedSpot, editKey?: string) => void;
+  onShared: (spot: SharedSpot, editKey?: string, reviewId?: string) => void;
   onSavedPrivate: (place: Place) => boolean;
   // Your profile photo, shown next to your public shares.
   avatar: string;
@@ -5672,7 +5591,7 @@ function SharePage({
     name: name.trim().length === 0,
     category: category === "",
     categoryLabel: category === "Other" && categoryLabel.trim().length === 0,
-    tip: tip.trim().length < limits.tipMin,
+    tip: !editing && tip.trim().length < limits.tipMin,
     nickname: isPublic && profileName.trim().length === 0,
     photo: !shownPhoto,
   };
@@ -5791,13 +5710,19 @@ function SharePage({
   const publish = async () => {
     setSubmitting(true);
     setError("");
-    const result = await postJson<{ spot: SharedSpot; editKey: string }>("/api/spots", { ...fields(), photo: photo || undefined, avatar: avatar || undefined });
+    const result = await postJson<{ spot: SharedSpot; editKey: string; reviewId?: string }>("/api/spots", {
+      ...fields(),
+      tip: "",
+      review: tip.trim(),
+      photo: photo || undefined,
+      avatar: avatar || undefined,
+    });
     setSubmitting(false);
     if (!result.ok) {
       setError(publishErrorMessage(result.error, lang));
       return;
     }
-    onShared(result.data.spot, result.data.editKey);
+    onShared(result.data.spot, result.data.editKey, result.data.reviewId);
   };
 
   const current = steps[step];
@@ -5821,7 +5746,8 @@ function SharePage({
   };
 
   return (
-    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-feed")}>
+    <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-feed" />
       <div className="flex items-center gap-3">
         <button className="glass-btn grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={goBack} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
@@ -6070,15 +5996,20 @@ function SharePage({
         {step === 3 && (
           <>
             <section className="glass-card space-y-4 rounded-[2rem] p-4">
-            <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
-              {c.yourTip} *
-              <textarea
-                className={`glass-field mt-2 min-h-32 w-full resize-none rounded-3xl p-4 text-sm font-normal text-slate-900 ${flag("tip")}`}
-                maxLength={limits.tip}
-                value={tip}
-                onChange={(event) => setTip(event.target.value)}
-              />
-            </label>
+            {/* New places: this becomes the first review. Editing only shows it for older places
+                that still carry a written description. */}
+            {(!editing || editing.summary.trim()) && (
+              <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.tip}>
+                {c.yourTip} {!editing && "*"}
+                <textarea
+                  className={`glass-field mt-2 min-h-20 w-full resize-none rounded-2xl p-3 text-sm font-normal text-slate-900 ${flag("tip")}`}
+                  rows={3}
+                  maxLength={limits.review}
+                  value={tip}
+                  onChange={(event) => setTip(event.target.value)}
+                />
+              </label>
+            )}
               {isPublic && (
               <label className="block text-xs font-bold text-slate-500" data-missing={showMissing && missing.nickname}>
                 {c.nickname} *
@@ -6185,7 +6116,7 @@ function EuropeMap({
     },
   });
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-4">
       <h2 className="text-lg font-bold">{c.europeMap}</h2>
       <p className="mt-1 text-xs font-semibold text-slate-400">{c.europeMapHint}</p>
       <div className="relative mt-3">
@@ -6259,7 +6190,7 @@ function CountrySheet({
   const hasRecords = trips.length > 0 || checkedIn.length > 0;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up relative isolate mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
+      <div className="sheet-up relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
         <CountryGlow code={code} />
         <GreetingHero
           lang={lang}
@@ -6436,7 +6367,8 @@ function TripsPage({
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-trips")}>
+    <div className="relative space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-trips" />
       <PosterHeader
         title="Trips."
         action={
@@ -6564,7 +6496,8 @@ function TripEditor({
   };
 
   return (
-    <div className="-mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-trips")}>
+    <div className="relative min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-trips" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -6824,7 +6757,8 @@ function ProfileEditor({
     }
   };
   return (
-    <div className="page-slide -mb-32 min-h-screen space-y-5 px-5 pb-32 pt-5" style={pageBackdrop("bg-profile")}>
+    <div className="relative page-slide min-h-screen space-y-5 px-5 pb-8 pt-5">
+      <PageBackdrop image="bg-profile" />
       <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onCancel} aria-label={c.close}>
         <Icon name="arrow_back_ios_new" />
       </button>
@@ -7029,6 +6963,7 @@ function ProfilePage({
   const [moreOpen, setMoreOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
@@ -7102,7 +7037,8 @@ function ProfilePage({
   }
 
   return (
-    <div className="space-y-5 px-5 pt-5" style={pageBackdrop("bg-profile")}>
+    <div className="relative space-y-5 px-5 pt-5">
+      <PageBackdrop image="bg-profile" />
       <header>
         <div className="flex items-center gap-3 pt-2">
           <button
@@ -7173,6 +7109,7 @@ function ProfilePage({
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
+          { icon: "move_up", label: lang === "zh" ? "搬家：换设备或添加到桌面" : "Move to another device", onClick: () => setTransferOpen(true) },
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (
@@ -7184,6 +7121,7 @@ function ProfilePage({
         ))}
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
+      {transferOpen && <TransferSheet lang={lang} onClose={() => setTransferOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="glass-card rounded-[2rem] p-4">
         <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
@@ -7377,7 +7315,7 @@ function ReportSheet({ lang, target, onClose }: { lang: Lang; target: ReportTarg
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={isFeedback ? c.feedbackTitle : c.reportTitle}>
         {status === "done" ? (
           <div className="py-4 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-500">
@@ -7441,7 +7379,7 @@ function MoreSheet({ lang, onClaim, onClose }: { lang: Lang; onClaim: (text: str
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} aria-label={c.close} />
-      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
+      <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8]/90 p-5 pb-8 shadow-nav backdrop-blur-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.moreTitle}>
         <h2 className="text-lg font-extrabold">{c.moreTitle}</h2>
         <p className="mt-1 text-sm text-slate-500">{c.moreHint}</p>
         <form
@@ -7801,7 +7739,8 @@ function ReviewComposer({
   return (
     <section className="glass-card rounded-[1.7rem] p-3">
       <textarea
-        className="glass-field min-h-24 w-full resize-none rounded-2xl p-3 text-sm"
+        className="glass-field min-h-12 w-full resize-none rounded-2xl px-3 py-2.5 text-sm"
+        rows={started ? 3 : 1}
         maxLength={limits.review}
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -7938,7 +7877,7 @@ function Comment({
     setReplying(false);
   };
   return (
-    <article className="rounded-[1.7rem] border border-white/70 bg-white/90 p-4 shadow-soft">
+    <article className="glass-card rounded-[1.7rem] p-4">
       <div className="flex gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-sky-100 font-bold text-sky-700">{name[0]}</span>
         <div>
@@ -8168,7 +8107,7 @@ function PlaceImage({ place, className }: { place: Place; className: string }) {
 
 function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: string }) {
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-7 text-center shadow-soft">
+    <section className="glass-card rounded-[2rem] p-7 text-center">
       <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sky-50 text-sky-500">
         <Icon name={icon} />
       </span>
@@ -8180,7 +8119,7 @@ function EmptyState({ icon, title, hint }: { icon: string; title: string; hint: 
 
 function LoadingState({ title, hint }: { title: string; hint: string }) {
   return (
-    <section className="rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-soft">
+    <section className="glass-card rounded-[2rem] p-5">
       <div className="flex items-center gap-3">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-sky-50 text-sky-500">
           <Icon name="travel_explore" />
@@ -8271,7 +8210,8 @@ function MedalsSheet({
   useBatchReveal(groupsRef, "medals", scrollRef);
   return (
     <div ref={scrollRef} className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={c.badgeWall}>
-      <div className="sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5" style={pageBackdrop("bg-profile")}>
+      <div className="relative sheet-up mx-auto min-h-full w-full max-w-md space-y-6 px-5 pb-12 pt-5">
+        <PageBackdrop image="bg-profile" />
         <button className="glass-btn grid h-10 w-10 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onClose} aria-label={c.close}>
           <Icon name="arrow_back_ios_new" />
         </button>

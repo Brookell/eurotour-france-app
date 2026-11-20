@@ -57,6 +57,7 @@ const sections = [
 const moreSections = [
   { id: "reports", label: "举报与反馈", icon: "flag" },
   { id: "daily", label: "每日明细", icon: "calendar_month" },
+  { id: "recover", label: "帮用户找回", icon: "key" },
 ] as const;
 
 const viewStorage = "eurotour:stats-view";
@@ -519,6 +520,10 @@ function StatsView() {
           )}
         </Card>
       ),
+    },
+    recover: {
+      hint: "按昵称找到某个用户发过的地点和点评，勾选后生成专属找回码（7 天内有效，只能用一次）",
+      body: <RecoverPanel statsKey={key} />,
     },
     daily: {
       hint: `近 ${range} 天每天的数字，最新的在上面`,
@@ -1068,6 +1073,138 @@ function Meter({ label, part, whole }: { label: string; part: number; whole: num
       <div className="mt-1.5 h-2 rounded-full bg-slate-100">
         <div className="h-2 rounded-full bg-[#3b82f6]" style={{ width: whole ? `${(part / whole) * 100}%` : 0 }} />
       </div>
+    </div>
+  );
+}
+
+type FoundSpot = { id: string; name: string; city: string; author: string; createdAt: string; hidden: number };
+type FoundReview = { id: string; placeId: string; text: string; author: string; createdAt: string; hidden: number };
+
+// Recovery for someone who lost their phone's data. Search their nickname, tick what they
+// posted, and give them the code: in the app they open 我的 → 搬家 → 搬到这里 (or the link on
+// the welcome page) and enter it. Their places become editable again and their reviews count
+// as theirs. Check it's really them first: anyone can type any nickname, and making a code
+// replaces the edit key on the ticked places.
+function RecoverPanel({ statsKey }: { statsKey: string }) {
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<{ spots: FoundSpot[]; reviews: FoundReview[] } | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<{ code: string; places: number; reviews: number } | null>(null);
+
+  const search = async () => {
+    if (!query.trim()) return;
+    setBusy(true);
+    setMessage("");
+    setResult(null);
+    try {
+      const response = await fetch(`/api/admin-restore?author=${encodeURIComponent(query.trim())}`, { headers: { "x-stats-key": statsKey }, cache: "no-store" });
+      const data = (await response.json()) as { spots: FoundSpot[]; reviews: FoundReview[] };
+      setFound(data);
+      // Tick everything under exactly this nickname to start with.
+      const exact = query.trim().toLowerCase();
+      setPicked([
+        ...data.spots.filter((row) => row.author.toLowerCase() === exact).map((row) => row.id),
+        ...data.reviews.filter((row) => row.author.toLowerCase() === exact).map((row) => `review:${row.id}`),
+      ]);
+    } catch {
+      setMessage("没查到，检查一下网络再试。");
+    }
+    setBusy(false);
+  };
+
+  const makeCode = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin-restore", {
+        method: "POST",
+        headers: { "x-stats-key": statsKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: query.trim(),
+          spotIds: picked.filter((id) => !id.startsWith("review:")),
+          reviewIds: picked.filter((id) => id.startsWith("review:")).map((id) => id.slice("review:".length)),
+        }),
+      });
+      const data = (await response.json()) as { code?: string; places?: number; reviews?: number };
+      if (data.code) setResult({ code: data.code, places: data.places ?? 0, reviews: data.reviews ?? 0 });
+      else setMessage("没生成成功，再试一次。");
+    } catch {
+      setMessage("没生成成功，检查一下网络再试。");
+    }
+    setBusy(false);
+  };
+
+  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  const row = (id: string, title: string, sub: string, hidden: number) => (
+    <label key={id} className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 hover:bg-slate-50" aria-label={title}>
+      <input type="checkbox" className="mt-1" aria-label={title} checked={picked.includes(id)} onChange={() => toggle(id)} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold text-slate-800">
+          {title}
+          {hidden ? <span className="ml-1 text-xs text-rose-500">（已隐藏）</span> : null}
+        </span>
+        <span className="block truncate text-xs text-slate-400">{sub}</span>
+      </span>
+    </label>
+  );
+
+  return (
+    <div className="space-y-5">
+      <Card title="1. 按昵称查找">
+        <div className="flex gap-2">
+          <input
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#3b82f6]"
+            placeholder="用户的昵称"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") search();
+            }}
+          />
+          <button className="rounded-xl bg-[#3b82f6] px-4 text-sm font-bold text-white disabled:opacity-50" disabled={busy || !query.trim()} onClick={search}>
+            查找
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-slate-400">先确认对方真的是这个人（比如让他说出发过哪些地点、什么时候发的），因为任何人都能报出别人的昵称。</p>
+      </Card>
+
+      {found && (
+        <Card title={`2. 勾选属于 TA 的内容（${picked.length} 项）`}>
+          {found.spots.length === 0 && found.reviews.length === 0 ? (
+            <p className="text-sm text-slate-500">这个昵称下没有找到任何地点或点评。</p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="mb-1 text-xs font-bold text-slate-500">分享的地点 {found.spots.length}</p>
+                {found.spots.map((spot) => row(spot.id, spot.name, `${spot.author} · ${spot.city} · ${when(spot.createdAt)}`, spot.hidden))}
+              </div>
+              <div>
+                <p className="mb-1 text-xs font-bold text-slate-500">点评 {found.reviews.length}</p>
+                {found.reviews.map((review) => row(`review:${review.id}`, review.text, `${review.author} · ${review.placeId} · ${when(review.createdAt)}`, review.hidden))}
+              </div>
+            </div>
+          )}
+          <button className="mt-4 w-full rounded-xl bg-[#3b82f6] py-2.5 text-sm font-bold text-white disabled:opacity-50" disabled={busy || picked.length === 0} onClick={makeCode}>
+            生成找回码
+          </button>
+          <p className="mt-2 text-xs text-slate-400">生成后，勾选地点原来的编辑权限会失效，换成这个找回码里的新权限。</p>
+        </Card>
+      )}
+
+      {result && (
+        <Card title="3. 把这个码发给 TA">
+          <p className="select-all font-mono text-4xl font-black tracking-[0.08em] text-slate-900">
+            {result.code.slice(0, 4)}-{result.code.slice(4)}
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            包含 {result.places} 个地点、{result.reviews} 条点评。7 天内有效，只能用一次。
+          </p>
+          <p className="mt-1 text-xs text-slate-400">TA 在 App 里打开「我的 → 搬家 → 搬到这里」（或欢迎页的「输入迁移码」），输入这个码。不会覆盖 TA 现在手机上的数据。收藏、旅途日记和仅自己可见的地点只存在原来的手机里，找不回来。</p>
+        </Card>
+      )}
+      {message && <p className="text-sm font-bold text-rose-500">{message}</p>}
     </div>
   );
 }

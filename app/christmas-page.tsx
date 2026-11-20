@@ -1,7 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 // Christmas special pages: the home banner and the list (filter by country). Data: content/christmas.csv. Switch: christmasSpecial in app/christmas.ts.
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useBatchReveal } from "./batch-reveal";
 import { christmasItems, christmasSpecial } from "./christmas";
 import { countries } from "./sharing";
 import {
@@ -102,14 +103,6 @@ function dateRange(item: ChristmasItem, lang: Lang) {
   return `${shortDate(item.startDate, lang)} – ${shortDate(item.endDate!, lang)}`;
 }
 
-function hostOf(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
 const cityLabel = (item: Pick<ChristmasItem, "city" | "cityZh">, lang: Lang) => (lang === "zh" ? item.cityZh : item.city);
 
 // Countries in the order they first appear in the data (France first).
@@ -177,78 +170,50 @@ const photoFeather: React.CSSProperties = {
   maskComposite: "intersect",
 };
 
+// Photo, name, type and dates, the Chinese name and city with a small map pin. No flip, no details.
 function ChristmasCard({ lang, item, today, index }: { lang: Lang; item: ChristmasItem; today: string; index: number }) {
   const c = copy[lang];
-  const [open, setOpen] = useState(false);
   const zhTitle = lang === "zh" ? item.nameZh : null;
-  const note = lang === "zh" ? item.noteZh : (item.noteEn ?? item.noteZh);
-  const mapUrl = item.mapUrl ?? (item.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}` : null);
-  const price = item.price === "free" ? c.free : item.price === "paid" ? c.paid : c.priceUnknown;
+  const mapUrl = item.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || `${item.name} ${item.city}`)}`;
   const ended = hasEnded(item, today);
   const countryLabel = usedCountries.find((entry) => entry.code === item.country)?.[lang] ?? item.country;
-  const stop = (event: React.MouseEvent) => event.stopPropagation();
   return (
     <li className={ended ? "opacity-60" : ""}>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        aria-label={`${item.name}，${open ? c.flipBack : c.flipHint}`}
-        className="cursor-pointer"
-        onClick={() => setOpen((value) => !value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setOpen((value) => !value);
-          }
-        }}
-      >
-        <div className="relative -mx-5 h-60">
-          <div className="absolute inset-0 bg-[#1f7a4d]" style={photoFeather}>
-            {item.photo ? (
-              <img src={item.photo} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
-            ) : (
-              <span className="grid h-full place-items-center text-[56px] text-white"><Icon name={typeIcons[item.type]} /></span>
-            )}
-          </div>
-          {item.photoCredit && (
-            <span className="absolute right-8 top-7 max-w-[60%] truncate rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-medium text-white/90">{item.photoCredit}</span>
+      <div className="relative -mx-5 h-60">
+        <div className="absolute inset-0 bg-[#1f7a4d]" style={photoFeather}>
+          {item.photo ? (
+            <img src={item.photo} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <span className="grid h-full place-items-center text-[56px] text-white"><Icon name={typeIcons[item.type]} /></span>
           )}
         </div>
-        <h2 className={`relative break-words font-black leading-[0.9] tracking-[-0.05em] text-slate-900 ${item.name.length > 18 ? "-mt-5 text-[1.75rem]" : "-mt-7 text-[2.4rem]"}`}>{item.name}</h2>
-        <div className="mt-2 flex items-baseline justify-between gap-3">
-          <span className="text-[11px] font-extrabold text-[#1f7a4d]">
-            {String(index + 1).padStart(2, "0")} · {c.types[item.type]} · {countryLabel}
-            {ended && ` · ${c.ended}`}
-          </span>
-          <span className="shrink-0 text-base font-black tracking-[-0.03em] text-[#c8102e]">{dateRange(item, lang)}</span>
-        </div>
-        {zhTitle && <p className="mt-1 text-sm font-bold">{zhTitle} · {cityLabel(item, lang)}</p>}
-        {note && <p className="mt-1 text-sm leading-6 text-slate-600">{note}</p>}
-        {!item.verified && <p className="mt-1 text-xs font-semibold text-amber-700">{c.unverified} · {c.unverifiedHint}</p>}
-        {open && (
-          <dl className="mt-3 space-y-1.5 border-t border-slate-900/15 pt-3 text-sm text-slate-700">
-            <div className="flex gap-2"><dt className="text-slate-400"><Icon name="schedule" /></dt><dd>{item.openingHours ?? c.hoursUnknown}</dd></div>
-            <div className="flex gap-2"><dt className="text-slate-400"><Icon name="euro" /></dt><dd>{price}{item.priceNote ? ` · ${item.priceNote}` : ""}</dd></div>
-            {item.address && (
-              <div className="flex gap-2">
-                <dt className="text-slate-400"><Icon name="location_on" /></dt>
-                <dd className="min-w-0">
-                  {item.address}
-                  {mapUrl && <a className="ml-1.5 font-bold text-[#1f7a4d]" href={mapUrl} target="_blank" rel="noreferrer" onClick={stop}>{c.map}</a>}
-                </dd>
-              </div>
-            )}
-            <p className="pt-1 text-xs font-medium text-slate-400">
-              {c.source}：
-              <a className="text-[#1f7a4d]" href={item.officialUrl} target="_blank" rel="noreferrer" onClick={stop}>{hostOf(item.officialUrl)}</a>
-              {" · "}
-              {c.checkedOn.replace("{date}", item.lastVerified)}
-            </p>
-          </dl>
+        {item.photoCredit && (
+          <span className="absolute right-8 top-7 max-w-[60%] truncate rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-medium text-white/90">{item.photoCredit}</span>
         )}
-        <p className="mt-2 text-xs font-bold text-[#1f7a4d]">{open ? c.flipBack : c.flipHint}</p>
       </div>
+      <h2 className={`relative break-words font-black leading-[0.9] tracking-[-0.05em] text-slate-900 ${item.name.length > 18 ? "-mt-5 text-[1.75rem]" : "-mt-7 text-[2.4rem]"}`}>{item.name}</h2>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <span className="text-[11px] font-extrabold text-[#1f7a4d]">
+          {String(index + 1).padStart(2, "0")} · {c.types[item.type]} · {countryLabel}
+          {ended && ` · ${c.ended}`}
+          {!item.verified && <span className="ml-1 text-amber-700">· {c.unverified}</span>}
+        </span>
+        <span className="shrink-0 text-base font-black tracking-[-0.03em] text-[#c8102e]">{dateRange(item, lang)}</span>
+      </div>
+      <p className="mt-1 flex items-center gap-1 text-sm font-bold">
+        <span className="min-w-0 truncate">{zhTitle ? `${zhTitle} · ${cityLabel(item, lang)}` : cityLabel(item, lang)}</span>
+        <a
+          className="grid h-6 w-6 shrink-0 place-items-center text-[#1f7a4d] transition active:scale-90"
+          style={{ fontSize: 18 }}
+          href={mapUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={c.map}
+          title={item.address || c.map}
+        >
+          <Icon name="location_on" />
+        </a>
+      </p>
     </li>
   );
 }
@@ -261,6 +226,9 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
   const shown = filterChristmas(christmasItems, { country, day: null, showEnded }, today);
   const withEnded = filterChristmas(christmasItems, { country, day: null, showEnded: true }, today);
   const endedCount = withEnded.length - filterChristmas(christmasItems, { country, day: null, showEnded: false }, today).length;
+  // Cards fade in and rise in staggered batches as they scroll into view.
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useBatchReveal(listRef, `${country}-${showEnded}-${shown.length}`);
 
   return (
     <div
@@ -285,7 +253,7 @@ export function ChristmasPage({ lang, onBack }: { lang: Lang; onBack: () => void
           <p className="mt-2 text-sm leading-6 text-slate-500">{c.emptyHint}</p>
         </section>
       ) : (
-        <ul className="space-y-10">
+        <ul ref={listRef} className="space-y-10">
           {shown.map((item, index) => <ChristmasCard key={item.id} lang={lang} item={item} today={today} index={index} />)}
         </ul>
       )}

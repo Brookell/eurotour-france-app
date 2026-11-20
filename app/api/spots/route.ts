@@ -1,5 +1,5 @@
-import { desc, eq } from "drizzle-orm";
-import { reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
+import { desc, eq, inArray } from "drizzle-orm";
+import { reviewPhotos, reviewReplies, reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError, sha256 } from "../../../db/request";
 import {
   countries,
@@ -111,7 +111,8 @@ function readSpot(body: Record<string, unknown>) {
   };
   if (!countries.some((item) => item.code === country)) return { error: "country" as const };
   if (!spotCategories.includes(category as SpotCategory)) return { error: "category" as const };
-  if (!spot.city || !spot.name || !spot.author || spot.tip.length < limits.tipMin || (category === "Other" && !spot.categoryLabel)) {
+  // No description is required: what the sharer says goes in as the place's first review.
+  if (!spot.city || !spot.name || !spot.author || (category === "Other" && !spot.categoryLabel)) {
     return { error: "missing" as const };
   }
   const photo = typeof body.photo === "string" ? body.photo : "";
@@ -139,6 +140,10 @@ export async function POST(request: Request) {
     const { spot, photo } = read;
     // Every public place needs a photo.
     if (!photo) return Response.json({ error: "photo_required" }, { status: 400 });
+    // What the sharer wrote becomes the first review, not the place's description: a new
+    // place starts with just its name.
+    const reviewText = cleanText(body.review, limits.review);
+    if (reviewText.length < limits.reviewMin) return Response.json({ error: "missing" }, { status: 400 });
 
     const hash = await clientHash(request);
     if (await isRateLimited(spots, hash, maxSpotsPerHour)) return Response.json({ error: "rate_limited" }, { status: 429 });
@@ -146,7 +151,7 @@ export async function POST(request: Request) {
     // A secret only the sharer's phone gets; we keep just its hash.
     const editKey = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const db = await getReadyDb();
-    let [row] = await db.insert(spots).values({ ...spot, clientHash: hash, editKeyHash: await sha256(editKey) }).returning();
+    let [row] = await db.insert(spots).values({ ...spot, tip: "", clientHash: hash, editKeyHash: await sha256(editKey) }).returning();
     if (photo) {
       await db.insert(spotPhotos).values({ spotId: row.id, dataUrl: photo });
       [row] = await db.update(spots).set({ image: `/api/spot-photo?id=${row.id}` }).where(eq(spots.id, row.id)).returning();
@@ -157,7 +162,21 @@ export async function POST(request: Request) {
       await db.insert(spotAvatars).values({ spotId: row.id, dataUrl: avatar });
       [row] = await db.update(spots).set({ avatarVersion: Math.floor(Date.now() / 1000) }).where(eq(spots.id, row.id)).returning();
     }
-    return Response.json({ spot: toSharedSpot(row), editKey }, { status: 201 });
+    const [firstReview] = await db
+      .insert(reviews)
+      .values({
+        placeId: `${spotIdPrefix}${row.id}`,
+        rating: null,
+        aspects: "{}",
+        text: reviewText,
+        tags: "[]",
+        author: spot.author,
+        hasPhoto: 0,
+        inFeed: 1,
+        clientHash: hash,
+      })
+      .returning();
+    return Response.json({ spot: toSharedSpot(row), editKey, reviewId: String(firstReview.id) }, { status: 201 });
   } catch (error) {
     return routeError(error);
   }
@@ -181,7 +200,15 @@ export async function PATCH(request: Request) {
     const db = await getReadyDb();
     let image = existing.image;
     if (photo) {
-      await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
+      // The place's reviews go with it (the first one is the sharer's own words), with their photos and replies.
+    const placeId = `${spotIdPrefix}${existing.id}`;
+    const reviewIds = (await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.placeId, placeId))).map((row) => row.id);
+    if (reviewIds.length > 0) {
+      await db.delete(reviewReplies).where(inArray(reviewReplies.reviewId, reviewIds));
+      await db.delete(reviewPhotos).where(inArray(reviewPhotos.reviewId, reviewIds));
+      await db.delete(reviews).where(inArray(reviews.id, reviewIds));
+    }
+    await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
       await db.insert(spotPhotos).values({ spotId: existing.id, dataUrl: photo });
       // A changing query string makes phones fetch the new photo instead of a cached one.
       image = `/api/spot-photo?id=${existing.id}&v=${Date.now()}`;
@@ -201,6 +228,14 @@ export async function DELETE(request: Request) {
     const existing = await ownedSpot(body);
     if (!existing) return Response.json({ error: "not_yours" }, { status: 403 });
     const db = await getReadyDb();
+    // The place's reviews go with it (the first one is the sharer's own words), with their photos and replies.
+    const placeId = `${spotIdPrefix}${existing.id}`;
+    const reviewIds = (await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.placeId, placeId))).map((row) => row.id);
+    if (reviewIds.length > 0) {
+      await db.delete(reviewReplies).where(inArray(reviewReplies.reviewId, reviewIds));
+      await db.delete(reviewPhotos).where(inArray(reviewPhotos.reviewId, reviewIds));
+      await db.delete(reviews).where(inArray(reviews.id, reviewIds));
+    }
     await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
     await db.delete(spotAvatars).where(eq(spotAvatars.spotId, existing.id));
     await db.delete(spots).where(eq(spots.id, existing.id));

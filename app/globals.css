@@ -46,6 +46,12 @@ body {
   text-size-adjust: 100%;
 }
 
+/* The page colour lives on <html> only. If <body> painted it too, it would cover the fixed
+   grain layers that sit behind each page at a negative z-index. */
+body {
+  background: transparent;
+}
+
 /* Keep content clear of the notch when opened from the home screen. */
 body {
   padding-top: env(safe-area-inset-top);
@@ -106,6 +112,13 @@ body {
     0 8px 20px -12px rgba(15, 26, 102, 0.45);
 }
 
+/* Icon buttons that sit on the grain: no rim or highlight, just a faint frosted disc. */
+.glass-ghost {
+  background: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -132,9 +145,7 @@ body {
   width: 100%;
   border-radius: 1.25rem;
   border: 1px solid rgba(15, 26, 102, 0.14);
-  background: rgba(255, 255, 255, 0.66);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: rgba(255, 255, 255, 0.72);
   padding: 0.7rem 0.9rem;
   color: #1e293b;
   font-size: 0.9rem;
@@ -152,15 +163,20 @@ body {
   border-color: rgba(35, 64, 255, 0.5);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 10px 24px -16px rgba(35, 64, 255, 0.5);
-  transform: translateY(-1px);
+}
+
+/* iOS Safari can refuse to put a caret in a field that sits inside a backdrop-filter, so cards
+   holding inputs drop the blur and use a slightly more solid white instead. */
+.glass-card:has(input, textarea) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 /* Glass text boxes (reviews, trip notes). */
 .glass-field {
   border: 1px solid rgba(15, 26, 102, 0.14);
-  background: rgba(255, 255, 255, 0.66);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: rgba(255, 255, 255, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   outline: none;
   transition: background 0.2s ease, box-shadow 0.2s ease;
@@ -257,25 +273,23 @@ body {
   transform-origin: top left;
 }
 
-.onboarding-copy,
-.onboarding-step {
-  will-change: transform, opacity, filter;
-}
+/* No lasting will-change or filter here: a filter left on the step's container keeps inputs
+   inside it from taking focus on iOS Safari. */
 
 .onboarding-copy-forward {
-  animation: onboarding-copy-forward 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-copy-forward 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-copy-back {
-  animation: onboarding-copy-back 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-copy-back 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-step-forward {
-  animation: onboarding-step-forward 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-step-forward 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .onboarding-step-back {
-  animation: onboarding-step-back 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-step-back 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes picker-pop {
@@ -343,9 +357,10 @@ body {
   }
 }
 
-/* Page transitions. Only transform and opacity animate, so the browser can keep them on the
-   GPU; "backwards" leaves no transform behind once the animation ends, so fixed overlays
-   inside a page still position against the viewport. */
+/* Page transitions. Only transform animates, never opacity: a part-transparent page switches
+   off the glass blur inside it, so glass cards would flash their raw colour. Transform stays on
+   the GPU, and "backwards" leaves no transform behind once the animation ends, so fixed
+   overlays inside a page still position against the viewport. */
 .page-fade {
   animation: page-fade-in 220ms ease-out backwards;
 }
@@ -385,63 +400,49 @@ body {
 
 @keyframes detail-rise-in {
   from {
-    opacity: 0;
     transform: translateY(24px);
   }
 }
 
 @keyframes page-fade-in {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
 
 @keyframes page-expand-in {
   from {
-    opacity: 0;
     transform: translateY(28px);
   }
 }
 
 @keyframes page-slide-in {
   from {
-    opacity: 0;
     transform: translateX(28px);
   }
 }
 
 @keyframes page-back-in {
   from {
-    opacity: 0;
     transform: translateX(-20px);
   }
 }
 
 @keyframes sheet-up-in {
   from {
-    opacity: 0.4;
     transform: translateY(100%);
   }
 }
 
-/* Welcome screen: content rises in, postcards drift, a plane flies the dotted route. */
+/* Welcome screen: content rises in while rows of city names drift sideways. Each row holds
+   its text twice, so sliding by half its width loops without a jump. */
 .welcome-rise {
   animation: welcome-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.welcome-postcard {
-  transform: rotate(var(--r, 0deg));
-  animation: welcome-postcard 6s ease-in-out infinite;
-}
-
-.welcome-route {
-  animation: welcome-route 1.6s linear infinite;
-}
-
-.welcome-plane {
-  offset-rotate: auto;
-  animation: welcome-plane 7s ease-in-out infinite;
+.welcome-ticker {
+  width: max-content;
+  animation: welcome-ticker 40s linear infinite;
 }
 
 @keyframes welcome-rise {
@@ -451,34 +452,12 @@ body {
   }
 }
 
-@keyframes welcome-postcard {
-  0%,
-  100% {
-    transform: rotate(var(--r, 0deg)) translateY(0);
+@keyframes welcome-ticker {
+  from {
+    transform: translateX(0);
   }
-  50% {
-    transform: rotate(calc(var(--r, 0deg) * 0.6)) translateY(-8px);
-  }
-}
-
-@keyframes welcome-route {
   to {
-    stroke-dashoffset: -22;
-  }
-}
-
-@keyframes welcome-plane {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  10%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
+    transform: translateX(-50%);
   }
 }
 
@@ -489,9 +468,7 @@ body {
 
   .segmented-pill,
   .welcome-rise,
-  .welcome-postcard,
-  .welcome-route,
-  .welcome-plane,
+  .welcome-ticker,
   .picker-popover,
   .page-fade,
   .detail-hero,
