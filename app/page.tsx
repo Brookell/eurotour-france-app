@@ -573,7 +573,7 @@ const copy = {
   en: {
     exchangeCity: "Your city",
     onboardingTitle: "Set up your exchange in Europe",
-    yourName: "Your name",
+    yourName: "My name",
     nameQuestion: "What should we call you?",
     schoolPlaceholder: "Your exchange school",
     cityQuestion: "Which city do you live in?",
@@ -588,7 +588,7 @@ const copy = {
     locationUnavailable: "Could not access your location",
     homeSearch: "Search museums, cafés, viewpoints...",
     weekend: "For your weekend",
-    nearExchange: "Near your exchange life",
+    nearExchange: "Near my exchange city",
     seeAll: "See all",
     popular: "Popular among students",
     searchPlaceholder: "Search",
@@ -615,7 +615,7 @@ const copy = {
     writeReview: "Write a review",
     writeReviewTitle: "Write Review",
     realTip: "Share a real student tip",
-    yourExperience: "Your experience",
+    yourExperience: "My experience",
     reviewPlaceholder: "What surprised you? Any tips for students?",
     addTags: "Add quick tags",
     publish: "Publish review",
@@ -727,7 +727,7 @@ const copy = {
     addCityPlaceholder: "Your city",
     addCityConfirm: "Add",
     fillMissing: "Almost there. Still needed: {list}",
-    tipTooShort: "your review",
+    tipTooShort: "my review",
     claimDone: "Claimed! You can now edit your share.",
     moreTitle: "More",
     moreHint: "Extra tools for particular cases. You'll only need these if we've sent you something.",
@@ -939,7 +939,7 @@ const copy = {
     wishEmpty: "No one has shared places in these countries yet.",
     visitedQuestion: "Where have you already traveled?",
     visitedNone: "Not yet, skip",
-    yourTrips: "Your trips",
+    yourTrips: "My trips",
     editCountries: "Edit",
     tripsPromptTitle: "Where have you been so far?",
     tripsPromptHint: "You've been on exchange for a while and probably seen a lot. Pick the countries and share what's worth it.",
@@ -949,7 +949,7 @@ const copy = {
     doneCountries: "Done",
     shareFromCountry: "Share a place",
     countriesVisited: "{n} countries visited",
-    yourRating: "Your rating",
+    yourRating: "My rating",
     ratingRequired: "Rate every item to publish.",
     ratingSummary: "Student ratings",
     tapToRate: "Tap to rate",
@@ -985,8 +985,8 @@ const copy = {
     placeNameZh: "Chinese name (optional)",
     placeNameZhPlaceholder: "e.g. 莱特纳公园啤酒花园",
     category: "Category",
-    yourTip: "Your review",
-    nickname: "Your nickname",
+    yourTip: "My review",
+    nickname: "My nickname",
     publishSpot: "Publish place",
     publishing: "Publishing...",
     errorMissing: "Please fill in the required fields.",
@@ -1036,7 +1036,7 @@ const copy = {
   zh: {
     exchangeCity: "所在城市",
     onboardingTitle: "设置你的欧洲交换旅程",
-    yourName: "你的名字",
+    yourName: "我的名字",
     nameQuestion: "我们应该怎么称呼你？",
     schoolPlaceholder: "你的交换学校",
     cityQuestion: "你住在哪个城市？",
@@ -1051,7 +1051,7 @@ const copy = {
     locationUnavailable: "无法获取你的位置",
     homeSearch: "搜索博物馆、咖啡馆、观景点...",
     weekend: "本周末推荐",
-    nearExchange: "你的交换生活附近",
+    nearExchange: "我的交换城市附近",
     seeAll: "查看全部",
     popular: "交换生热门",
     searchPlaceholder: "搜索",
@@ -1078,7 +1078,7 @@ const copy = {
     writeReview: "写评论",
     writeReviewTitle: "写评论",
     realTip: "分享真实学生体验",
-    yourExperience: "你的体验",
+    yourExperience: "我的体验",
     reviewPlaceholder: "有什么惊喜？给其他学生什么建议？",
     addTags: "添加快速标签",
     publish: "发布评论",
@@ -1190,7 +1190,7 @@ const copy = {
     addCityPlaceholder: "输入城市名",
     addCityConfirm: "添加",
     fillMissing: "还差一点：{list}",
-    tipTooShort: "你的评价",
+    tipTooShort: "我的评价",
     claimDone: "认领成功！现在可以编辑你的分享了。",
     moreTitle: "其他",
     moreHint: "一些特定情况才用得上的功能，收到我们发给你的东西时再来这里。",
@@ -1402,7 +1402,7 @@ const copy = {
     wishEmpty: "这些国家还没有同学分享地点。",
     visitedQuestion: "你已经去过哪些国家？",
     visitedNone: "还没去过，跳过",
-    yourTrips: "你的旅行",
+    yourTrips: "我的旅行",
     editCountries: "修改",
     tripsPromptTitle: "到目前为止去过哪些地方？",
     tripsPromptHint: "交换有一阵子了，你应该已经去过不少地方。选出国家，分享哪些值得去。",
@@ -1412,7 +1412,7 @@ const copy = {
     doneCountries: "完成",
     shareFromCountry: "分享一个地点",
     countriesVisited: "去过 {n} 个国家",
-    yourRating: "你的评分",
+    yourRating: "我的评分",
     ratingRequired: "每一项都打分后才能发布。",
     ratingSummary: "同学评分",
     tapToRate: "点击打分",
@@ -1448,8 +1448,8 @@ const copy = {
     placeNameZh: "中文名称（选填）",
     placeNameZhPlaceholder: "例如：莱特纳公园啤酒花园",
     category: "分类",
-    yourTip: "你的评价",
-    nickname: "你的昵称",
+    yourTip: "我的评价",
+    nickname: "我的昵称",
     publishSpot: "发布地点",
     publishing: "发布中...",
     errorMissing: "请填写必填项。",
@@ -2671,6 +2671,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onEdit={(tripId) => openTripEditor(tripId)}
               onOpenPlace={openPlace}
               onShare={openShare}
+              onMarkVisited={toggleQuickVisited}
             />
           )}
           {onboarded && page === "tripEdit" && (
@@ -3610,6 +3611,7 @@ function YourTrips({
   trips,
   visitedPlaceIds,
   onAdd,
+  onMarkVisited,
   onOpenPlace,
   onOpenCountry,
 }: {
@@ -3620,6 +3622,7 @@ function YourTrips({
   trips: Trip[];
   visitedPlaceIds: string[];
   onAdd: (countryCode?: string) => void;
+  onMarkVisited: (place: Place) => void;
   onOpenPlace: (place: Place) => void;
   onOpenCountry: (countryCode: string) => void;
 }) {
@@ -3690,6 +3693,20 @@ function YourTrips({
                 mine.push({ key: place.id, place });
               }
             }
+            // Famous sights to offer: the app's own places for this country, best known first
+            // (by their place in the popular-sights list), leaving out ones already in your list.
+            const famous = (popularSights[item.code as CountryCode] ?? []).map(([en, zh]) => [en.toLowerCase(), zh] as const);
+            const fame = (place: Place) => {
+              const name = place.name.toLowerCase();
+              const rank = famous.findIndex(([en, zh]) => name.includes(en) || en.includes(name) || (place.nameZh ?? "").includes(zh));
+              return rank === -1 ? famous.length : rank;
+            };
+            const suggestions = places
+              .filter((place) => place.country === item.code && place.source === "example" && !seen.has(place.id))
+              .map((place, index) => ({ place, rank: fame(place), index }))
+              .sort((a, b) => a.rank - b.rank || a.index - b.index)
+              .map(({ place }) => place)
+              .slice(0, mine.length === 0 ? 3 : 2);
             return (
               <article key={item.code} className="glass-card flex w-[72%] max-w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem]">
                 <button
@@ -3706,38 +3723,52 @@ function YourTrips({
                 <FlagBand code={item.code} />
                 <div className="flex flex-1 flex-col gap-1 p-3">
                   {/* Only places you added yourself: ones in your trips here, and ones you checked in at. */}
-                  {mine.length === 0 ? (
-                    <button
-                      className="flex flex-1 items-center gap-2 rounded-2xl p-2 text-left text-sm font-bold text-sky-600 transition active:scale-[0.98]"
-                      onClick={() => onAdd(item.code)}
-                    >
-                      <Icon name="add" /> {lang === "zh" ? "加上你在这里去过的地方" : "Add places you went here"}
+                  {mine.slice(0, 3).map((entry) =>
+                    entry.place ? (
+                      <button key={entry.key} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(entry.place!)}>
+                        <PlaceImage place={localizePlace(entry.place, lang)} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold">{localizePlace(entry.place, lang).name}</span>
+                          <span className="block truncate text-[11px] text-slate-500">{localizePlace(entry.place, lang).city}</span>
+                        </span>
+                      </button>
+                    ) : (
+                      <span key={entry.key} className="flex items-center gap-2 p-1.5">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/60 text-slate-400">
+                          <Icon name="place" />
+                        </span>
+                        <span className="min-w-0 truncate text-sm font-bold">{entry.name}</span>
+                      </span>
+                    ),
+                  )}
+                  {mine.length > 3 && (
+                    <button className="px-1.5 text-left text-xs font-bold text-slate-500" onClick={() => onOpenCountry(item.code)}>
+                      {lang === "zh" ? `还有 ${mine.length - 3} 个` : `${mine.length - 3} more`}
                     </button>
-                  ) : (
+                  )}
+                  {/* The best-known sights here that aren't in your list yet: one tap adds them. */}
+                  {suggestions.length > 0 && (
                     <>
-                      {mine.slice(0, 3).map((entry) =>
-                        entry.place ? (
-                          <button key={entry.key} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(entry.place!)}>
-                            <PlaceImage place={localizePlace(entry.place, lang)} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-bold">{localizePlace(entry.place, lang).name}</span>
-                              <span className="block truncate text-[11px] text-slate-500">{localizePlace(entry.place, lang).city}</span>
-                            </span>
-                          </button>
-                        ) : (
-                          <span key={entry.key} className="flex items-center gap-2 p-1.5">
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/60 text-slate-400">
-                              <Icon name="place" />
-                            </span>
-                            <span className="min-w-0 truncate text-sm font-bold">{entry.name}</span>
-                          </span>
-                        ),
-                      )}
-                      {mine.length > 3 && (
-                        <button className="px-1.5 text-left text-xs font-bold text-slate-500" onClick={() => onOpenCountry(item.code)}>
-                          {lang === "zh" ? `还有 ${mine.length - 3} 个` : `${mine.length - 3} more`}
-                        </button>
-                      )}
+                      <p className={`px-1.5 text-[11px] font-bold text-slate-400 ${mine.length > 0 ? "mt-1.5" : ""}`}>{lang === "zh" ? "去过这些吗？" : "Been to these?"}</p>
+                      {suggestions.map((place) => {
+                        const shown = localizePlace(place, lang);
+                        return (
+                          <div key={place.id} className="flex items-center gap-2 p-1.5">
+                            <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => onOpenPlace(place)}>
+                              <PlaceImage place={shown} className="h-9 w-9 shrink-0 rounded-xl object-cover opacity-80" />
+                              <span className="min-w-0 truncate text-sm font-semibold text-slate-600">{shown.name}</span>
+                            </button>
+                            <button
+                              className="glass-btn grid h-8 w-8 shrink-0 place-items-center rounded-full text-sky-600 transition active:scale-90"
+                              onClick={() => onMarkVisited(place)}
+                              aria-label={lang === "zh" ? `去过 ${shown.name}` : `Been to ${shown.name}`}
+                              title={lang === "zh" ? "去过" : "Been here"}
+                            >
+                              <Icon name="add" />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </>
                   )}
                   <div className="mt-auto flex justify-end pt-1">
@@ -6608,6 +6639,7 @@ function TripsPage({
   onEdit,
   onOpenPlace,
   onShare,
+  onMarkVisited,
 }: {
   lang: Lang;
   trips: Trip[];
@@ -6622,6 +6654,8 @@ function TripsPage({
   onEdit: (tripId: string) => void;
   onOpenPlace: (place: Place) => void;
   onShare: (countryCode?: CountryCode, city?: string, name?: string) => void;
+  // One tap on a suggested sight: mark it as a place you went (it also lights the country).
+  onMarkVisited: (place: Place) => void;
 }) {
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
@@ -6656,6 +6690,7 @@ function TripsPage({
         trips={sorted}
         visitedPlaceIds={visitedPlaceIds}
         onAdd={onAdd}
+        onMarkVisited={onMarkVisited}
         onOpenPlace={onOpenPlace}
         onOpenCountry={setOpenCountry}
       />
