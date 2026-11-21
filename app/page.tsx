@@ -99,6 +99,8 @@ type StoredState = {
   myReviewIds: string[];
   mySpotIds: string[];
   visitedCountries: string[];
+  // Cities you say you went to, per country, on top of the ones your trips and check-ins show.
+  visitedCities: Record<string, string[]>;
   trips: Trip[];
   avatar: string;
 };
@@ -1831,6 +1833,7 @@ const defaultState: StoredState = {
   myReviewIds: [],
   mySpotIds: [],
   visitedCountries: [],
+  visitedCities: {},
   trips: [],
   avatar: "",
 };
@@ -1887,6 +1890,10 @@ function loadStoredState(): StoredState {
       visitedCountries: isStringArray(stored.visitedCountries)
         ? stored.visitedCountries.filter((code) => countries.some((item) => item.code === code))
         : [],
+      visitedCities:
+        stored.visitedCities && typeof stored.visitedCities === "object"
+          ? Object.fromEntries(Object.entries(stored.visitedCities).filter(([code, list]) => countries.some((item) => item.code === code) && isStringArray(list)))
+          : {},
     };
   } catch {
     return defaultState;
@@ -2127,6 +2134,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     sendEvent({ type: "visit", lang: initial.lang });
   }, [initial.lang]);
   const [visitedCountries, setVisitedCountries] = useState<string[]>(initial.visitedCountries);
+  const [visitedCities, setVisitedCities] = useState<Record<string, string[]>>(initial.visitedCities);
   const [shareDraft, setShareDraft] = useState<ShareDraft>({ country: "FR", city: "", name: "" });
   const [trips, setTrips] = useState<Trip[]>(initial.trips);
   const [editingTripId, setEditingTripId] = useState<string | null>(null);
@@ -2158,8 +2166,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const customCollections = useMemo(() => customCollectionNames(places), [places]);
 
   useEffect(() => {
-    saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar });
-  }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, trips, avatar]);
+    saveStoredState({ onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, visitedCities, trips, avatar });
+  }, [onboarded, lang, profileName, exchangeSchool, exchangeCity, wishCountries, savedLists, visited, myReviewIds, mySpotIds, visitedCountries, visitedCities, trips, avatar]);
 
   // New reviews on places this phone shared and replies to reviews it wrote. Checked when
   // the app opens and on every refresh; the phone's own reviews and replies are left out.
@@ -2645,6 +2653,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               visitedCountries={visitedCountries}
               setVisitedCountries={setVisitedCountries}
               visitedPlaceIds={visited}
+              visitedCities={visitedCities}
+              setVisitedCities={setVisitedCities}
               initialCountry={focusCountry}
               onCountryClosed={() => setFocusCountry(null)}
               onBrowseCountry={(code) => {
@@ -2692,7 +2702,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onShowInstall={() => setInstallOpen(true)}
               onSignOut={() => onSignOut(lang)}
               onClaim={claimShare}
-              makePosterData={() => buildPosterData(profileName, visitedCountries, trips, places, visited)}
+              makePosterData={() => buildPosterData(profileName, visitedCountries, trips, places, visited, visitedCities)}
             />
           )}
         </div>
@@ -6438,6 +6448,9 @@ function CountrySheet({
   trips,
   places,
   visitedPlaceIds,
+  cities,
+  addedCities,
+  onChangeAddedCities,
   onClose,
   onAddTrip,
   onEditTrip,
@@ -6450,6 +6463,10 @@ function CountrySheet({
   trips: Trip[];
   places: Place[];
   visitedPlaceIds: string[];
+  // Every city you went to here (English names), and the ones you added by hand.
+  cities: string[];
+  addedCities: string[];
+  onChangeAddedCities: (cities: string[]) => void;
   onClose: () => void;
   onAddTrip: () => void;
   onEditTrip: (tripId: string) => void;
@@ -6459,12 +6476,25 @@ function CountrySheet({
 }) {
   const c = copy[lang];
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
-  const cityNames = Array.from(
-    new Set([
-      ...trips.map((trip) => trip.city.trim()).filter(Boolean).map((city) => localizeCity(city, lang)),
-      ...checkedIn.map((place) => localizePlace(place, lang).city),
-    ]),
-  );
+  const cityNames = cities.map((city) => localizeCity(city, lang));
+  const [typingCity, setTypingCity] = useState(false);
+  const [newCity, setNewCity] = useState("");
+  const cityInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (typingCity) cityInputRef.current?.focus();
+  }, [typingCity]);
+  const isAdded = (city: string) => addedCities.some((item) => localizeCity(item, "en").toLowerCase() === city.toLowerCase());
+  // Cities here you haven't listed yet, the ones with the most places first.
+  const cityOptions = [...new Set(places.map((place) => localizeCity(place.city, "en")))]
+    .filter((city) => !cities.some((item) => item.toLowerCase() === city.toLowerCase()))
+    .map((city) => ({ city, count: places.filter((place) => localizeCity(place.city, "en") === city).length }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
+    .map(({ city }) => city);
+  const addCity = (city: string) => {
+    const name = localizeCity(city.trim(), "en");
+    if (name && !cities.some((item) => item.toLowerCase() === name.toLowerCase())) onChangeAddedCities([...addedCities, name]);
+  };
   // Only counts that aren't zero; a row of zeros reads like a scolding.
   const stats = [
     { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
@@ -6497,6 +6527,63 @@ function CountrySheet({
         />
 
         <div className="space-y-7 px-5 pt-6">
+          {/* The cities you went to here. Ones from trips and check-ins come in by themselves;
+              the rest you tap to add, and these also go on the "Been there." poster. */}
+          <section>
+            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "去过的城市" : "Cities"}</h2>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {cities.map((city) => (
+                <span key={city} className="flex items-center gap-1 rounded-full bg-[#2340ff] py-1.5 pl-3.5 pr-3 text-xs font-bold text-white">
+                  {localizeCity(city, lang)}
+                  {isAdded(city) && (
+                    <button
+                      className="-mr-1 grid h-4 w-4 place-items-center rounded-full text-white/70"
+                      onClick={() => onChangeAddedCities(addedCities.filter((item) => localizeCity(item, "en").toLowerCase() !== city.toLowerCase()))}
+                      aria-label={lang === "zh" ? `去掉 ${localizeCity(city, lang)}` : `Remove ${city}`}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 14 }}>close</span>
+                    </button>
+                  )}
+                </span>
+              ))}
+              {cityOptions.map((city) => (
+                <button key={city} className="glass-btn rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-600 transition active:scale-95" onClick={() => addCity(city)}>
+                  {localizeCity(city, lang)}
+                </button>
+              ))}
+              {typingCity ? (
+                <form
+                  className="flex"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    addCity(newCity);
+                    setNewCity("");
+                    setTypingCity(false);
+                  }}
+                >
+                  <input
+                    ref={cityInputRef}
+                    className="glass-field w-32 rounded-full px-3.5 py-1.5 text-xs font-bold"
+                    placeholder={lang === "zh" ? "城市名，回车加上" : "City, then Enter"}
+                    value={newCity}
+                    onChange={(event) => setNewCity(event.target.value)}
+                    onBlur={() => {
+                      addCity(newCity);
+                      setNewCity("");
+                      setTypingCity(false);
+                    }}
+                    enterKeyHint="done"
+                  />
+                </form>
+              ) : (
+                <button className="rounded-full px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95" onClick={() => setTypingCity(true)}>
+                  {lang === "zh" ? "其他城市…" : "Other…"}
+                </button>
+              )}
+            </div>
+            {cities.length === 0 && <p className="mt-2 text-xs font-semibold text-slate-500">{lang === "zh" ? "点一下你去过的城市，海报上也会出现" : "Tap the cities you went to. They show up on your poster too."}</p>}
+          </section>
+
           {hasRecords ? (
             <section>
               <div className="flex items-center justify-between">
@@ -6636,7 +6723,36 @@ function posterRange(months: string[]) {
   };
 }
 
-function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[]): PosterData {
+// The cities you went to in one country, from your own records only: trip cities, the cities
+// of places in your trips (including sights typed by name that match a place in the app), the
+// places you checked in at, and cities you added yourself. English names, no repeats.
+type CityRecords = { trips: Trip[]; places: Place[]; visitedPlaceIds: string[]; visitedCities: Record<string, string[]> };
+function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities }: CityRecords) {
+  const inCountry = places.filter((place) => place.country === code);
+  const byName = (name: string) => {
+    const key = name.trim().toLowerCase();
+    return inCountry.find((place) => place.name.toLowerCase() === key || (place.nameZh ?? "").toLowerCase() === key);
+  };
+  const countryTrips = trips.filter((trip) => trip.country === code);
+  const raw = [
+    ...countryTrips.map((trip) => trip.city),
+    ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => inCountry.find((place) => place.id === id)?.city ?? "")),
+    ...countryTrips.flatMap((trip) => trip.customPlaces.map((custom) => byName(custom)?.city ?? byName(sightName(custom, "en"))?.city ?? "")),
+    ...inCountry.filter((place) => visitedPlaceIds.includes(place.id)).map((place) => place.city),
+    ...(visitedCities[code] ?? []),
+  ];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const city of raw) {
+    const name = localizeCity(city.trim(), "en");
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
+function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[], visitedCities: Record<string, string[]>): PosterData {
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   const codes = [...new Set([...visitedCountries, ...trips.map((trip) => trip.country), ...checkedIn.map((place) => place.country)])];
   const coords = new Map(exchangeCities.map((city) => [city.name.toLowerCase(), city]));
@@ -6644,10 +6760,7 @@ function buildPosterData(name: string, visitedCountries: string[], trips: Trip[]
   const ordered = [...codes].sort((a, b) => firstMonth(a).localeCompare(firstMonth(b)));
   const countriesOut = ordered.map((code) => {
     const countryTrips = trips.filter((trip) => trip.country === code);
-    const cities = [...new Set([
-      ...countryTrips.map((trip) => trip.city.trim()).filter(Boolean).map((city) => localizeCity(city, "en")),
-      ...checkedIn.filter((place) => place.country === code).map((place) => localizeCity(place.city, "en")),
-    ])];
+    const cities = citiesIn(code, { trips, places, visitedPlaceIds, visitedCities });
     const placeNames = [...new Set([
       ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => places.find((place) => place.id === id)?.name).filter((value): value is string => Boolean(value))),
       ...countryTrips.flatMap((trip) => trip.customPlaces.map((custom) => sightName(custom, "en"))),
@@ -6683,6 +6796,8 @@ function TripsPage({
   visitedCountries,
   setVisitedCountries,
   visitedPlaceIds,
+  visitedCities,
+  setVisitedCities,
   initialCountry,
   onCountryClosed,
   onBrowseCountry,
@@ -6699,6 +6814,8 @@ function TripsPage({
   visitedCountries: string[];
   setVisitedCountries: (codes: string[]) => void;
   visitedPlaceIds: string[];
+  visitedCities: Record<string, string[]>;
+  setVisitedCities: (cities: Record<string, string[]>) => void;
   initialCountry: string | null;
   onCountryClosed: () => void;
   onBrowseCountry: (countryCode: string) => void;
@@ -6747,7 +6864,7 @@ function TripsPage({
       />
       <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
       {posterOpen && (
-        <PosterSheet lang={lang} data={buildPosterData(profileName, visitedCountries, trips, places, visitedPlaceIds)} onClose={() => setPosterOpen(false)} />
+        <PosterSheet lang={lang} data={buildPosterData(profileName, visitedCountries, trips, places, visitedPlaceIds, visitedCities)} onClose={() => setPosterOpen(false)} />
       )}
       <YourTrips
         lang={lang}
@@ -6768,6 +6885,9 @@ function TripsPage({
           trips={sorted.filter((trip) => trip.country === openCountry)}
           places={places.filter((place) => place.country === openCountry)}
           visitedPlaceIds={visitedPlaceIds}
+          cities={citiesIn(openCountry, { trips, places, visitedPlaceIds, visitedCities })}
+          addedCities={visitedCities[openCountry] ?? []}
+          onChangeAddedCities={(list) => setVisitedCities({ ...visitedCities, [openCountry]: list })}
           onClose={() => {
             setOpenCountry(null);
             onCountryClosed();
