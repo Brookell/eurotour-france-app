@@ -228,7 +228,9 @@ function mapFrame(codes: string[], aspect: number) {
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
-type MapStyle = { on: string; off: string; stroke: string; dot: string; labels?: { color: string; font: string } };
+// Every poster names its cities on the map; a halo in the background colour keeps a label
+// readable whether it lands on a filled country or on the sea.
+type MapStyle = { on: string; off: string; stroke: string; dot: string; labels: { color: string; font: string; halo?: string } };
 
 // Draws the map into (x, y, w, h) with visited countries filled, city dots, and edges that
 // fade out into the poster. Returns a function mapping a city to its point on the poster.
@@ -267,12 +269,16 @@ function drawMap(ctx: Ctx, data: PosterData, x: number, y: number, w: number, h:
     mapCtx.beginPath();
     mapCtx.arc(px, py, 3.6, 0, Math.PI * 2);
     mapCtx.fill();
-    if (style.labels) {
-      mapCtx.font = style.labels.font;
-      mapCtx.fillStyle = style.labels.color;
-      mapCtx.textAlign = "left";
-      mapCtx.fillText(city.name, px + 7, py + 4);
+    mapCtx.font = style.labels.font;
+    mapCtx.textAlign = "left";
+    if (style.labels.halo) {
+      mapCtx.lineJoin = "round";
+      mapCtx.lineWidth = 3.5;
+      mapCtx.strokeStyle = style.labels.halo;
+      mapCtx.strokeText(city.name, px + 7, py + 4);
     }
+    mapCtx.fillStyle = style.labels.color;
+    mapCtx.fillText(city.name, px + 7, py + 4);
   }
   // Feather the edges so there's no rectangle around the map.
   mapCtx.globalCompositeOperation = "destination-in";
@@ -432,7 +438,7 @@ function blueTemplate(ctx: Ctx, data: PosterData) {
     setSpacing(ctx, 0);
     x += Math.max(numberW, labelW) + 26;
   }
-  const toPoster = drawMap(ctx, data, 40, 196, 460, 384, { on: "rgba(255,255,255,.92)", off: "rgba(255,255,255,.08)", stroke: "rgba(255,255,255,.55)", dot: "#1430d8" });
+  const toPoster = drawMap(ctx, data, 40, 196, 460, 384, { on: "rgba(255,255,255,.92)", off: "rgba(255,255,255,.08)", stroke: "rgba(255,255,255,.55)", dot: "#1430d8", labels: { color: "#1430d8", font: `700 12px ${sans}`, halo: "rgba(255,255,255,.92)" } });
   // Notes on the first and the last country, joined to a city dot by a thin line.
   const notes = data.countries.length > 1 ? [data.countries[0], data.countries[data.countries.length - 1]] : data.countries.slice(0, 1);
   notes.forEach((country, index) => {
@@ -458,7 +464,7 @@ function blueTemplate(ctx: Ctx, data: PosterData) {
   line(ctx, 40, 892, W - 40, 892, "rgba(255,255,255,.5)");
   setFont(ctx, 700, 12);
   setSpacing(ctx, 0.8);
-  wrap(ctx, data.countries.map((country, index) => `${pad(index + 1)} ${country.name.toUpperCase()}`).join("   "), 40, 914, W - 80, 18, 2, "#fff");
+  wrap(ctx, data.countries.map((country, index) => [`${pad(index + 1)} ${country.name.toUpperCase()}`, ...country.cities.map((city) => city.toUpperCase())].join(" · ")).join("   "), 40, 914, W - 80, 18, 3, "#fff");
   setSpacing(ctx, 0);
   grain(ctx, 0.14);
 }
@@ -488,7 +494,7 @@ function paleTemplate(ctx: Ctx, data: PosterData) {
   [plural(data.countryCount, "country", "countries"), data.cityCount ? `${pad(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${pad(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).forEach((entry, index) =>
     text(ctx, entry, 40 + bigW + 14, 306 + index * 20, ink),
   );
-  drawMap(ctx, data, 150, 300, 380, 320, { on: ink, off: "rgba(27,42,160,.06)", stroke: "rgba(27,42,160,.35)", dot: "#ffffff" });
+  drawMap(ctx, data, 150, 300, 380, 320, { on: ink, off: "rgba(27,42,160,.06)", stroke: "rgba(27,42,160,.35)", dot: "#ffffff", labels: { color: ink, font: `700 12px ${sans}`, halo: "#e7ebf3" } });
   let y = 660;
   for (const [index, country] of data.countries.slice(0, 6).entries()) {
     setFont(ctx, 800, 13);
@@ -528,7 +534,7 @@ function glowTemplate(ctx: Ctx, data: PosterData) {
   text(ctx, "Been there.", W / 2, 258, "#fff", "center");
   setFont(ctx, 400, 22);
   text(ctx, posterSubtitle(data), W / 2, 296, ink, "center");
-  drawMap(ctx, data, 65, 320, 410, 350, { on: "#ffffff", off: "rgba(255,255,255,.18)", stroke: "rgba(26,63,209,.25)", dot: ink });
+  drawMap(ctx, data, 65, 320, 410, 350, { on: "#ffffff", off: "rgba(255,255,255,.18)", stroke: "rgba(26,63,209,.25)", dot: ink, labels: { color: ink, font: `600 12px ${sans}`, halo: "rgba(255,255,255,.9)" } });
   const stats = statList(data);
   const slot = (W - 100) / stats.length;
   stats.forEach((stat, index) => {
@@ -568,7 +574,7 @@ function serifTemplate(ctx: Ctx, data: PosterData) {
   setFont(ctx, 400, 21, serif, "italic");
   const extra = [data.cityCount ? `${word(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${word(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).join(", ");
   wrap(ctx, extra ? `${posterSubtitle(data)} — ${extra}` : posterSubtitle(data), W / 2, 300, W - 70, 26, 2, "#fff", "center");
-  drawMap(ctx, data, 80, 388, 380, 330, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.1)", stroke: "rgba(255,255,255,.35)", dot: "#1f5ef0" });
+  drawMap(ctx, data, 80, 388, 380, 330, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.1)", stroke: "rgba(255,255,255,.35)", dot: "#1f5ef0", labels: { color: "#1f5ef0", font: `italic 400 14px ${serif}`, halo: "rgba(255,255,255,.92)" } });
   let y = 752;
   for (const country of data.countries.slice(0, 5)) {
     setFont(ctx, 400, 16, serif, "italic");
@@ -608,7 +614,7 @@ function notesTemplate(ctx: Ctx, data: PosterData) {
   [`${lower(posterSubtitle(data))}.`, facts.slice(0, 2).join(" "), facts.slice(2).join(" ")].filter(Boolean).forEach(
     (entry, index) => text(ctx, entry, 56, 382 + index * 27, "#fff"),
   );
-  drawMap(ctx, data, 150, 470, 360, 300, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.12)", stroke: "rgba(255,255,255,.4)", dot: "#1678c2" });
+  drawMap(ctx, data, 150, 470, 360, 300, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.12)", stroke: "rgba(255,255,255,.4)", dot: "#1678c2", labels: { color: "#0e5c97", font: `500 12px ${mono}`, halo: "rgba(255,255,255,.9)" } });
   setFont(ctx, 500, 13, mono);
   data.countries.slice(0, 6).forEach((country, index) =>
     text(ctx, `${pad(index + 1)} ${lower(country.name)} ${country.cities.join(" · ")}`, 56, 806 + index * 23, "#0e5c97", "left", W - 112),

@@ -787,8 +787,8 @@ const copy = {
     countryWished: "On my list",
     countryPageCount: "{places} places · {cities} cities",
     countryHighlights: "Don't miss",
-    countryStudentSays: "What students say",
-    countryBeFirst: "Be the first to share a spot in {country}",
+    countryStudentSays: "Hot tips",
+    countryBeFirst: "No tips yet. You go first?",
     countryMore: "More by type",
     countryPlacesCount: "{n} places",
     medalsEarned: "Earned",
@@ -1251,8 +1251,8 @@ const copy = {
     countryWished: "已在想去",
     countryPageCount: "{places} 个地点 · {cities} 座城市",
     countryHighlights: "不能错过",
-    countryStudentSays: "同学们怎么说",
-    countryBeFirst: "第一个分享{country}的地点",
+    countryStudentSays: "过来人的安利",
+    countryBeFirst: "还没人安利，你先来？",
     countryMore: "按类型看更多",
     countryPlacesCount: "{n} 个地点",
     medalsEarned: "已获得",
@@ -2133,7 +2133,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   const [newTripCountry, setNewTripCountry] = useState("FR");
   const [focusCountry, setFocusCountry] = useState<string | null>(null);
   const [sharedPlaces, setSharedPlaces] = useState<Place[]>([]);
-  const [reviewStats, setReviewStats] = useState<Record<string, ReviewStats>>({});
   const [sharedStatus, setSharedStatus] = useState<LoadStatus>("loading");
   // Warm up the animation library so scroll reveals are ready before their lists paint.
   useEffect(() => {
@@ -2224,10 +2223,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     let cancelled = false;
     fetch("/api/spots")
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((data: { spots: SharedSpot[]; reviewStats: Record<string, ReviewStats> }) => {
+      .then((data: { spots: SharedSpot[] }) => {
         if (cancelled) return;
         setSharedPlaces(data.spots.map(sharedSpotToPlace));
-        setReviewStats(data.reviewStats);
         setSharedStatus("ready");
       })
       .catch(() => {
@@ -2525,7 +2523,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={wanted}
-              reviewStats={reviewStats}
               onOpenChristmas={() => navigateTo("christmas")}
             />
           )}
@@ -2541,7 +2538,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               code={countryPage}
               places={places}
               saved={wanted}
-              reviewStats={reviewStats}
               wishCountries={wishCountries}
               setWishCountries={setWishCountries}
               onBack={goBack}
@@ -2567,7 +2563,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={wanted}
-              reviewStats={reviewStats}
               notices={knownNotices}
               noticesSeen={noticesSeen}
               onNoticesOpened={markNoticesRead}
@@ -2801,7 +2796,7 @@ function SwipeBack() {
 
 // The background for each page, shared by the whole app: every picture sits in its own fixed
 // layer and the current page's one is faded in, so switching pages cross-fades the grain
-// instead of swapping it in one frame. Pages without one (place, search…) show plain grey.
+// instead of swapping it in one frame. Pages without one (place, country…) show plain grey.
 const pageBackdropImage: Partial<Record<Page, "home-flow" | "bg-feed" | "bg-trips" | "bg-saved" | "bg-profile">> = {
   home: "home-flow",
   feed: "bg-feed",
@@ -2810,6 +2805,7 @@ const pageBackdropImage: Partial<Record<Page, "home-flow" | "bg-feed" | "bg-trip
   tripEdit: "bg-trips",
   saved: "bg-saved",
   profile: "bg-profile",
+  search: "home-flow",
 };
 const stackedBackdrops = ["home-flow", "bg-feed", "bg-trips", "bg-saved", "bg-profile"] as const;
 
@@ -3395,7 +3391,6 @@ function DiscoveryPage({
   onOpenPlace,
   onSave,
   saved,
-  reviewStats,
   onOpenChristmas,
 }: {
   lang: Lang;
@@ -3413,7 +3408,6 @@ function DiscoveryPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
-  reviewStats: Record<string, ReviewStats>;
   onOpenChristmas: () => void;
 }) {
   const c = copy[lang];
@@ -3495,7 +3489,6 @@ function DiscoveryPage({
         wishCountries={wishCountries}
         setWishCountries={setWishCountries}
         places={allPlaces}
-        reviewStats={reviewStats}
         saved={saved}
         onSave={onSave}
         onOpenPlace={onOpenPlace}
@@ -3523,7 +3516,6 @@ function FeedPage({
   onOpenPlace,
   onSave,
   saved,
-  reviewStats,
   notices,
   noticesSeen,
   onNoticesOpened,
@@ -3542,7 +3534,6 @@ function FeedPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
-  reviewStats: Record<string, ReviewStats>;
   notices: (Notice & { place: Place })[];
   noticesSeen: string;
   onNoticesOpened: () => void;
@@ -3619,7 +3610,6 @@ function FeedPage({
                 lang={lang}
                 place={item.place}
                 saved={saved.includes(item.place.id)}
-                reviewLabel={reviewSummary(reviewStats[item.place.id], lang)}
                 onOpen={() => onOpenPlace(item.place)}
                 onSave={() => onSave(item.place.id)}
               />
@@ -3631,7 +3621,6 @@ function FeedPage({
               lang={lang}
               place={place}
               saved={saved.includes(place.id)}
-              reviewLabel={reviewSummary(reviewStats[place.id], lang)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
               teamPick
@@ -4106,7 +4095,6 @@ function WishList({
   wishCountries,
   setWishCountries,
   places,
-  reviewStats,
   saved,
   onSave,
   onOpenPlace,
@@ -4115,7 +4103,6 @@ function WishList({
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   places: Place[];
-  reviewStats: Record<string, ReviewStats>;
   saved: string[];
   onSave: (id: string) => void;
   onOpenPlace: (place: Place) => void;
@@ -4195,7 +4182,6 @@ function WishList({
               lang={lang}
               place={place}
               saved={saved.includes(place.id)}
-              reviewLabel={reviewSummary(reviewStats[place.id], lang)}
               onOpen={() => onOpenPlace(place)}
               onSave={() => onSave(place.id)}
             />
@@ -4218,7 +4204,6 @@ function FeatureCard({
   lang,
   place,
   saved,
-  reviewLabel,
   onOpen,
   onSave,
   soft = false,
@@ -4226,7 +4211,6 @@ function FeatureCard({
   lang: Lang;
   place: Place;
   saved: boolean;
-  reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
   soft?: boolean;
@@ -4245,7 +4229,7 @@ function FeatureCard({
             <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <Flag code={place.country} className="h-3 w-3" round />
               <span className="truncate">
-                {[`${displayPlace.city} · ${countryName(place.country, lang)}`, placeCategory(place, lang), reviewLabel].filter(Boolean).join(" · ")}
+                {placeSubtitle(displayPlace, lang)}
               </span>
             </span>
           </span>
@@ -4265,18 +4249,13 @@ function FeatureCard({
       <button className="absolute inset-0 text-left" onClick={onOpen} aria-label={displayPlace.name}>
         <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/15 to-transparent" />
-        <span className="absolute left-3 top-3 rounded-full bg-white/25 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
-          {placeCategory(place, lang)}
-        </span>
         <span className="absolute inset-x-3.5 bottom-3 text-white">
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/85">
             <Flag code={place.country} className="h-3 w-3 ring-white/40" round />
             <span className="truncate">{displayPlace.city} · {countryName(place.country, lang)}</span>
           </span>
           <span className="mt-0.5 block truncate text-lg font-extrabold leading-tight">{displayPlace.name}</span>
-          <span className="block truncate text-[11px] font-semibold text-white/75">
-            {[lang === "zh" ? place.nameZh : "", reviewLabel].filter(Boolean).join(" · ")}
-          </span>
+          {lang === "zh" && place.nameZh && <span className="block truncate text-[11px] font-semibold text-white/75">{place.nameZh}</span>}
         </span>
       </button>
       <button
@@ -4358,8 +4337,15 @@ function GreetingHero({ lang, code, top, subtitle }: { lang: Lang; code: string;
       <div className="absolute inset-x-5 bottom-5 flex items-center gap-2.5">
         <Flag code={code} className="h-9 w-9 shrink-0 ring-2 ring-white/70" round />
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold leading-none">{countryName(code, lang)}</h1>
-          {subtitle && <p className="mt-1 truncate text-xs font-semibold text-white/75">{subtitle}</p>}
+          {/* The big name is always the English one; the subtitle carries the Chinese name. */}
+          <h1 className="text-2xl font-extrabold leading-none">{countryName(code, "en")}</h1>
+          {(lang === "zh" || subtitle) && (
+            <p className="mt-1 truncate text-xs font-semibold text-white/75">
+              {lang === "zh" && countryName(code, "zh")}
+              {lang === "zh" && subtitle && " · "}
+              {subtitle}
+            </p>
+          )}
         </div>
       </div>
       <span className="absolute inset-x-0 bottom-0">
@@ -4374,7 +4360,6 @@ function CountryPage({
   code,
   places,
   saved,
-  reviewStats,
   wishCountries,
   setWishCountries,
   onBack,
@@ -4386,7 +4371,6 @@ function CountryPage({
   code: CountryCode;
   places: Place[];
   saved: string[];
-  reviewStats: Record<string, ReviewStats>;
   wishCountries: string[];
   setWishCountries: (codes: string[]) => void;
   onBack: () => void;
@@ -4407,8 +4391,6 @@ function CountryPage({
   const rest = shown.slice(5);
   const studentShares = shown.filter((place) => place.source === "shared");
   const wished = wishCountries.includes(code);
-  const name = countryName(code, lang);
-  const otherName = countryName(code, lang === "zh" ? "en" : "zh");
   return (
     <div className="relative pb-6">
       <CountryGlow code={code} />
@@ -4429,7 +4411,7 @@ function CountryPage({
           </button>
           </>
         }
-        subtitle={<>{otherName} · {c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}</>}
+        subtitle={<>{c.countryPageCount.replace("{places}", String(inCountry.length)).replace("{cities}", String(cities.length))}</>}
       />
 
       {cities.length > 1 && (
@@ -4464,7 +4446,6 @@ function CountryPage({
                   lang={lang}
                   place={place}
                   saved={saved.includes(place.id)}
-                  reviewLabel={reviewSummary(reviewStats[place.id], lang)}
                   onOpen={() => onOpenPlace(place)}
                   onSave={() => onSave(place.id)}
                 />
@@ -4485,7 +4466,6 @@ function CountryPage({
                   lang={lang}
                   place={place}
                   saved={saved.includes(place.id)}
-                  reviewLabel={reviewSummary(reviewStats[place.id], lang)}
                   onOpen={() => onOpenPlace(place)}
                   onSave={() => onSave(place.id)}
                 />
@@ -4500,7 +4480,7 @@ function CountryPage({
                 <Icon name="add_location_alt" />
               </span>
               <span className="min-w-0">
-                <span className="block text-base font-bold text-slate-800">{c.countryBeFirst.replace("{country}", name)}</span>
+                <span className="block text-base font-bold text-slate-800">{c.countryBeFirst}</span>
               </span>
             </button>
           )}
@@ -4825,7 +4805,6 @@ function SharePost({
   lang,
   place,
   saved,
-  reviewLabel,
   onOpen,
   onSave,
   teamPick = false,
@@ -4833,7 +4812,6 @@ function SharePost({
   lang: Lang;
   place: Place;
   saved: boolean;
-  reviewLabel: string;
   onOpen: () => void;
   onSave: () => void;
   // A suggestion from the EuroTour team, shown while there are few student shares.
@@ -4881,7 +4859,7 @@ function SharePost({
             <span className="truncate">{displayPlace.name}</span>
           </span>
           <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">
-            {[placeSubtitle(displayPlace, lang), reviewLabel].filter(Boolean).join(" · ")}
+            {placeSubtitle(displayPlace, lang)}
           </span>
         </span>
         <PlaceImage place={displayPlace} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
@@ -4961,10 +4939,8 @@ function SearchPage({
 }) {
   const c = copy[lang];
   const allCountryOptions = ["All", ...countryOptions];
-  const [expandedCountries, setExpandedCountries] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(searchPageSize);
-  const visibleCountries = expandedCountries ? allCountryOptions : allCountryOptions.slice(0, 2);
   useEffect(() => {
     const startTimer = window.setTimeout(() => {
       setIsLoading(true);
@@ -4976,107 +4952,91 @@ function SearchPage({
       window.clearTimeout(endTimer);
     };
   }, [searchQuery, country, activeFilter]);
+  // One look with the rest of the app: the home backdrop behind, glass chips that scroll
+  // sideways, and the results as frosted rows instead of a white panel.
+  const chip = (active: boolean) =>
+    `shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${active ? "bg-[#2340ff] text-white shadow-blue" : "glass-btn text-slate-700"}`;
   return (
-    <div className="space-y-5 px-5 pt-5">
+    <div className="space-y-4 px-5 pt-5">
       <div className="flex items-center gap-2">
-        <button data-back className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-sky-600 shadow-soft" onClick={onBack} aria-label="Back">
+        <button data-back className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-900 transition active:scale-90" onClick={onBack} aria-label="Back">
           <Icon name="arrow_back_ios_new" />
         </button>
         <div className="min-w-0 flex-1">
           <SearchBox placeholder={c.searchPlaceholder} value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery("")} />
         </div>
       </div>
-      <section className="rounded-[1.35rem] border border-white/70 bg-white/70 p-2 shadow-soft backdrop-blur">
-        <div className="grid grid-cols-3 gap-1.5">
-          {visibleCountries.map((item) => (
-            <button
-              key={item}
-              className={`truncate rounded-full px-2.5 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${country === item ? "bg-sky-100 text-sky-700 shadow-soft" : "bg-white/75 text-slate-600 hover:bg-sky-50"}`}
-              onClick={() => setCountry(item)}
-            >
-              {item === "All" ? c.allCountries : countryName(item, lang)}
+      <div className="-mx-5 space-y-2">
+        <div className="flex gap-1.5 overflow-x-auto px-5 py-1 no-scrollbar">
+          {allCountryOptions.map((item) => (
+            <button key={item} className={chip(country === item)} onClick={() => setCountry(item)} aria-pressed={country === item}>
+              {item === "All" ? (lang === "zh" ? "全部国家" : "All countries") : countryName(item, lang)}
             </button>
           ))}
-          {allCountryOptions.length > 2 && (
-            <button
-              className="flex items-center justify-center gap-0.5 rounded-full bg-white/75 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition duration-300 active:scale-95 hover:bg-sky-50"
-              onClick={() => setExpandedCountries((expanded) => !expanded)}
-            >
-              {c.moreCities} <Icon name={expandedCountries ? "expand_less" : "expand_more"} />
-            </button>
-          )}
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto px-5 py-1 no-scrollbar">
           {searchFilters.map((filter) => (
-            <button
-              key={filter}
-              className={`truncate rounded-full px-2 py-1.5 text-xs font-bold transition duration-300 active:scale-95 ${activeFilter === filter ? "bg-sky-500 text-white" : "bg-white/75 text-slate-500 hover:bg-sky-50"}`}
-              onClick={() => setActiveFilter(filter)}
-              aria-pressed={activeFilter === filter}
-            >
-              {filterCopy[lang][filter]}
+            <button key={filter} className={chip(activeFilter === filter)} onClick={() => setActiveFilter(filter)} aria-pressed={activeFilter === filter}>
+              {filter === "All" ? (lang === "zh" ? "全部类型" : "All types") : filterCopy[lang][filter]}
             </button>
           ))}
         </div>
-      </section>
-      <section className="rounded-[2rem] border border-white/70 bg-white/80 p-4 shadow-soft backdrop-blur">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{country === "All" ? c.allCountries : countryName(country, lang)} {c.results}</h2>
-          <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-600">{places.length} {c.spots}</span>
-        </div>
+      </div>
+      <section>
+        <p className="px-1 text-sm font-bold text-slate-500">
+          {places.length} {c.spots}
+        </p>
         {isLoading ? (
-          <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
+          <div className="mt-3"><LoadingState title={c.loadingPlaces} hint={c.loadingHint} /></div>
         ) : places.length === 0 ? (
-          <EmptyState icon="travel_explore" title={c.noResults} hint={c.noResultsHint} />
+          <div className="mt-3"><EmptyState icon="travel_explore" title={c.noResults} hint={c.noResultsHint} /></div>
         ) : (
-          <div className="space-y-3">
-            {places.slice(0, visibleCount).map((place) => (
-            <div
-              role="button"
-              tabIndex={0}
-              key={place.id}
-              className="flex w-full gap-3 rounded-3xl bg-sky-50/70 p-2 text-left transition active:scale-[.99]"
-              onClick={() => onOpenPlace(place)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
-              }}
-            >
-              <PlaceImage place={place} className="h-24 w-24 rounded-2xl object-cover" />
-              <span className="min-w-0 flex-1 py-1">
-                <span className="block truncate text-base font-bold">{localizePlace(place, lang).name}</span>
-                <span className="block truncate text-xs font-semibold text-slate-400">{placeSubtitle(localizePlace(place, lang), lang)}</span>
-                <span className="mt-1 line-clamp-2 text-sm text-slate-500">{localizePlace(place, lang).summary}</span>
-                <span className="mt-2 flex items-center justify-between">
-                  <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
+          <div className="mt-3 space-y-2.5">
+            {places.slice(0, visibleCount).map((place) => {
+              const displayPlace = localizePlace(place, lang);
+              const isSaved = saved.includes(place.id);
+              return (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  key={place.id}
+                  className="glass-card flex w-full items-center gap-3 rounded-[1.5rem] p-2.5 pr-3 text-left transition active:scale-[.99]"
+                  onClick={() => onOpenPlace(place)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") onOpenPlace(place);
+                  }}
+                >
+                  <PlaceImage place={displayPlace} className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-extrabold tracking-[-0.02em] text-slate-900">{displayPlace.name}</span>
+                    <span className="block truncate text-xs font-semibold text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                    <span className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{displayPlace.summary}</span>
+                  </span>
                   <button
                     aria-label="Save place"
-                    className={`grid h-8 w-8 place-items-center rounded-full bg-white ${saved.includes(place.id) ? "text-rose-500" : "text-slate-400"}`}
+                    className={`grid h-9 w-9 shrink-0 place-items-center self-start rounded-full ${isSaved ? "text-rose-500" : "text-slate-400"}`}
                     onClick={(event) => {
                       event.stopPropagation();
                       onSave(place.id);
                     }}
                   >
-                    <Icon name="favorite" filled={saved.includes(place.id)} />
+                    <Icon name="favorite" filled={isSaved} />
                   </button>
-                </span>
-              </span>
-            </div>
-            ))}
+                </div>
+              );
+            })}
             {(places.length > visibleCount || visibleCount > searchPageSize) && (
               <div className="flex justify-center gap-2 pt-1">
                 {places.length > visibleCount && (
                   <button
-                    className="flex items-center gap-1 rounded-full bg-sky-500 px-4 py-2 text-xs font-bold text-white transition active:scale-95"
+                    className="flex items-center gap-1 rounded-full bg-[#2340ff] px-4 py-2 text-xs font-bold text-white shadow-blue transition active:scale-95"
                     onClick={() => setVisibleCount((count) => count + searchPageSize)}
                   >
                     {c.showMoreResults.replace("{n}", String(places.length - visibleCount))} <Icon name="expand_more" />
                   </button>
                 )}
                 {visibleCount > searchPageSize && (
-                  <button
-                    className="flex items-center gap-1 rounded-full bg-sky-50 px-4 py-2 text-xs font-bold text-sky-700 transition active:scale-95"
-                    onClick={() => setVisibleCount(searchPageSize)}
-                  >
+                  <button className="glass-btn flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold text-slate-700 transition active:scale-95" onClick={() => setVisibleCount(searchPageSize)}>
                     {c.collapseResults} <Icon name="expand_less" />
                   </button>
                 )}
@@ -7624,7 +7584,7 @@ function SearchBox({
   onClear: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-white px-4 py-3 shadow-soft">
+    <div className="glass-field flex items-center gap-2 rounded-full px-4 py-2.5">
       <span className="text-sky-500"><Icon name="search" /></span>
       <input
         className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
@@ -7634,7 +7594,7 @@ function SearchBox({
         onChange={(event) => onChange(event.target.value)}
       />
       {value.trim().length > 0 && (
-        <button className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-slate-500" aria-label="Clear search" onClick={onClear}>
+        <button className="grid h-7 w-7 place-items-center rounded-full bg-slate-900/5 text-slate-500" aria-label="Clear search" onClick={onClear}>
           <Icon name="close" />
         </button>
       )}
