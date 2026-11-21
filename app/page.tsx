@@ -1762,10 +1762,6 @@ const focusOnMount = (node: HTMLInputElement | null) => node?.focus();
 
 // Second line under a place's name: "罗马斗兽场 · 罗马 · 意大利" in Chinese, "Rome · Italy" in English.
 // Expects a place already passed through localizePlace so the city is translated.
-function placeCategory(place: Place, lang: Lang) {
-  return place.categoryLabel?.trim() || filterCopy[lang][place.category];
-}
-
 function placeSubtitle(place: Place, lang: Lang) {
   const parts = [lang === "zh" ? place.nameZh : "", place.city, countryName(place.country, lang)].filter(Boolean);
   return parts.filter((part, index) => parts.indexOf(part) === index).join(" · ");
@@ -6500,7 +6496,7 @@ function CountrySheet({
     .sort((a, b) => b.count - a.count)
     .map(({ city }) => city);
   const unlit = [...picks.off, ...topCities].filter((city, index, list) => !isLit(city) && list.findIndex((item) => sameCity(item, city)) === index && (lang === "en" || hasChineseName(city)));
-  // Four chips fit next to the back button with "+" still in view; past that the row scrolls.
+  // Up to four chips down the side with "+" under them; more lit cities than that scroll.
   const cityRow = [...cities, ...unlit.slice(0, Math.max(1, 4 - cities.length))];
   const toggleCity = (city: string) => {
     const without = (list: string[]) => list.filter((item) => !sameCity(item, city));
@@ -6528,8 +6524,28 @@ function CountrySheet({
     { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
     { value: checkedIn.length, label: c.sheetCheckIns, icon: "where_to_vote" },
   ].filter((stat) => stat.value > 0);
-  const [featured, ...more] = places.slice(0, 5);
-  const hasRecords = trips.length > 0 || checkedIn.length > 0;
+  // The places you went here, from your trips (newest first) and check-ins, no repeats. A sight
+  // typed by name is matched to a place in the app when it can be, for its photo.
+  const been: { key: string; place?: Place; name?: string }[] = [];
+  const seenPlaces = new Set<string>();
+  const addBeen = (place: Place | undefined, name?: string) => {
+    const key = place ? place.id : `custom:${name}`;
+    if (seenPlaces.has(key) || (!place && !name)) return;
+    seenPlaces.add(key);
+    been.push({ key, place, name: place ? undefined : sightName(name!, lang) });
+  };
+  for (const trip of trips) {
+    trip.placeIds.forEach((id) => addBeen(places.find((place) => place.id === id)));
+    trip.customPlaces.forEach((custom) => {
+      const key = custom.trim().toLowerCase();
+      const english = sightName(custom, "en").toLowerCase();
+      const match = places.find((place) => [key, english].includes(place.name.toLowerCase()) || (place.nameZh ?? "").toLowerCase() === key);
+      if (match) addBeen(match);
+      else addBeen(undefined, custom);
+    });
+  }
+  checkedIn.forEach((place) => addBeen(place));
+  const [firstBeen, ...moreBeen] = been;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
       <div className="sheet-up relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
@@ -6539,13 +6555,13 @@ function CountrySheet({
           code={code}
           top={
             <>
-              <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
+              <button data-back className="glass-btn grid h-10 w-10 shrink-0 place-items-center self-start rounded-full text-white" onClick={onClose} aria-label={c.close}>
                 <Icon name="arrow_back_ios_new" />
               </button>
-              {/* Your cities here, one chip each: lit ones are filled; tap to switch one on or
-                  off, or "+" to type one that isn't listed. */}
-              <div className="ml-3 flex min-w-0 flex-1 overflow-x-auto py-1 no-scrollbar">
-                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {/* Your cities here, one chip each, stacked down the right side: lit ones are
+                  filled; tap to switch one on or off, or "+" to type one that isn't listed. */}
+              <div className="relative z-10 max-h-[11.5rem] self-start overflow-y-auto no-scrollbar">
+                <div className="flex flex-col items-end gap-1.5">
                   {cityRow.map((city) => {
                     const lit = isLit(city);
                     return (
@@ -6596,107 +6612,105 @@ function CountrySheet({
         />
 
         <div className="space-y-7 px-5 pt-6">
-          {hasRecords ? (
-            <section>
-              <div className="flex items-center justify-between">
-                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.myFootprints}</h2>
+          {/* This page is your record: the places you went here come first. */}
+          <section>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "去过的地方" : "Places I went"}</h2>
+              {been.length > 0 && (
                 <button
                   className="glass-btn grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-95"
                   onClick={onAddTrip}
-                  aria-label={c.addTrip}
-                  title={c.addTrip}
+                  aria-label={lang === "zh" ? "记下去过的地方" : "Add places I went"}
                 >
                   <Icon name="add" />
                 </button>
-              </div>
-              {trips.length > 0 && (
-                <ol className="mt-3 border-l-[1.5px] border-slate-900/20 pl-5">
-                  {trips.map((trip) => (
-                    <li key={trip.id} className="relative pb-4 last:pb-0">
-                      <span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow" />
-                      <button className="glass-card block w-full rounded-[1.25rem] p-3.5 text-left transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
-                        <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{trip.month ? formatMonth(trip.month, lang) : c.myFootprints}</span>
-                        <span className="mt-0.5 flex items-center gap-2 text-base font-bold text-slate-800">
-                          {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
-                          {trip.rating ? <span className="text-xs text-amber-400">{"★".repeat(trip.rating)}</span> : null}
-                        </span>
-                        {trip.thoughts && <span className="mt-1 line-clamp-2 block text-sm leading-6 text-slate-600">{trip.thoughts}</span>}
-                        {trip.placeIds.length + trip.customPlaces.length > 0 && (
-                          <span className="mt-1.5 block text-xs font-bold text-slate-400">{c.placesInTrip.replace("{n}", String(trip.placeIds.length + trip.customPlaces.length))}</span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
               )}
-              {checkedIn.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-sm font-bold text-slate-500">{c.checkedInHere}</p>
-                  <div className="-mx-5 mt-2 flex gap-2.5 overflow-x-auto px-5 pb-1 no-scrollbar">
-                    {checkedIn.map((place) => (
-                      <button key={place.id} className="relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl text-left" onClick={() => onOpenPlace(place)}>
-                        <PlaceImage place={localizePlace(place, lang)} className="h-full w-full object-cover" />
-                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-bold leading-tight text-white">
-                          {localizePlace(place, lang).name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          ) : (
-            <button
-              className="glass-card flex w-full items-center gap-4 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
-              onClick={onAddTrip}
-            >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
-                <Icon name="edit_note" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-base font-bold text-slate-800">{c.firstTripHere.replace("{country}", countryName(code, lang))}</span>
-              </span>
-            </button>
-          )}
-
-          {featured && (
-            <section>
-              <div className="flex items-center justify-between">
-                <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.worthVisiting}</h2>
-                <button className="flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
-                  {c.seeAllPlaces.replace("{n}", String(places.length))} <Icon name="chevron_right" />
-                </button>
-              </div>
-              <button className="mt-2 block w-full text-left" onClick={() => onOpenPlace(featured)}>
-                <span className="-mx-5 block h-56" style={softPhotoFeather}>
-                  <PlaceImage place={localizePlace(featured, lang)} className="h-full w-full object-cover" />
+            </div>
+            {firstBeen ? (
+              <>
+                {firstBeen.place ? (
+                  <button className="mt-2 block w-full text-left" onClick={() => onOpenPlace(firstBeen.place!)}>
+                    <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                      <PlaceImage place={localizePlace(firstBeen.place, lang)} className="h-full w-full object-cover" />
+                    </span>
+                    <span className="relative -mt-8 block">
+                      <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(firstBeen.place, lang).name}</span>
+                      <span className="mt-1 block text-xs font-semibold text-slate-500">{placeSubtitle(localizePlace(firstBeen.place, lang), lang)}</span>
+                    </span>
+                  </button>
+                ) : null}
+                {(firstBeen.place ? moreBeen : been).length > 0 && (
+                  <ul className={`glass-card divide-y divide-white/60 overflow-hidden rounded-[1.5rem] ${firstBeen.place ? "mt-5" : "mt-3"}`}>
+                    {(firstBeen.place ? moreBeen : been).map((entry) => {
+                      if (!entry.place) {
+                        return (
+                          <li key={entry.key} className="flex items-center gap-3 p-2.5">
+                            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/60 text-slate-400">
+                              <Icon name="place" />
+                            </span>
+                            <span className="min-w-0 truncate text-sm font-bold text-slate-800">{entry.name}</span>
+                          </li>
+                        );
+                      }
+                      const displayPlace = localizePlace(entry.place, lang);
+                      return (
+                        <li key={entry.key}>
+                          <button className="flex w-full items-center gap-3 p-2.5 text-left" onClick={() => onOpenPlace(entry.place!)}>
+                            <PlaceImage place={displayPlace} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
+                              <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <button
+                className="glass-card mt-3 flex w-full items-center gap-4 rounded-[1.75rem] p-4 text-left transition active:scale-[0.99]"
+                onClick={onAddTrip}
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
+                  <Icon name="edit_note" />
                 </span>
-                <span className="relative -mt-8 block">
-                  <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(featured, lang).name}</span>
-                  <span className="mt-1 block text-xs font-semibold text-slate-500">{placeCategory(featured, lang)} · {placeSubtitle(localizePlace(featured, lang), lang)}</span>
+                <span className="block text-base font-bold text-slate-800">
+                  {lang === "zh" ? `记下你在${countryName(code, lang)}去过的地方` : `Add the places you went in ${countryName(code, lang)}`}
                 </span>
               </button>
-              {more.length > 0 && (
-                <ul className="glass-card mt-5 divide-y divide-white/60 overflow-hidden rounded-[1.5rem]">
-                  {more.map((place) => {
-                    const displayPlace = localizePlace(place, lang);
-                    return (
-                      <li key={place.id}>
-                        <button className="flex w-full items-center gap-3 p-2.5 text-left" onClick={() => onOpenPlace(place)}>
-                          <PlaceImage place={displayPlace} className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-bold text-slate-800">{displayPlace.name}</span>
-                            <span className="block truncate text-xs text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
-                          </span>
-                          <span className="shrink-0 text-[11px] font-bold text-sky-600">{placeCategory(place, lang)}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+            )}
+          </section>
+
+          {/* Trip notes, newest first, under the places. */}
+          {trips.length > 0 && (
+            <section>
+              <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.myFootprints}</h2>
+              <ol className="mt-3 border-l-[1.5px] border-slate-900/20 pl-5">
+                {trips.map((trip) => (
+                  <li key={trip.id} className="relative pb-4 last:pb-0">
+                    <span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow" />
+                    <button className="glass-card block w-full rounded-[1.25rem] p-3.5 text-left transition active:scale-[0.99]" onClick={() => onEditTrip(trip.id)}>
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{trip.month ? formatMonth(trip.month, lang) : c.myFootprints}</span>
+                      <span className="mt-0.5 flex items-center gap-2 text-base font-bold text-slate-800">
+                        {trip.city ? localizeCity(trip.city, lang) : countryName(code, lang)}
+                        {trip.rating ? <span className="text-xs text-amber-400">{"★".repeat(trip.rating)}</span> : null}
+                      </span>
+                      {trip.thoughts && <span className="mt-1 line-clamp-2 block text-sm leading-6 text-slate-600">{trip.thoughts}</span>}
+                      {trip.placeIds.length + trip.customPlaces.length > 0 && (
+                        <span className="mt-1.5 block text-xs font-bold text-slate-400">{c.placesInTrip.replace("{n}", String(trip.placeIds.length + trip.customPlaces.length))}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
+
+          <button className="mx-auto flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
+            {lang === "zh" ? `看看${countryName(code, lang)}还有哪些地方` : `More places in ${countryName(code, lang)}`} <Icon name="chevron_right" />
+          </button>
 
           <button
             className="glass-btn flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-sm font-bold text-sky-700 transition active:scale-95"
