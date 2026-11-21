@@ -702,7 +702,7 @@ const copy = {
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
     installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself.",
-    installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, get a transfer code from Profile → Move devices to bring what you have here.",
+    installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, get a transfer code from Profile → Move my data to bring what you have here.",
     welcomeInstallTitle: "Add to home screen first",
     installLater: "Maybe later",
     installDone: "I've added it",
@@ -1140,7 +1140,7 @@ const copy = {
     privacyPoints: [
       { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
-      { title: "搬家（迁移码）", body: "生成迁移码时，这个浏览器里的 EuroTour 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
+      { title: "迁移数据", body: "生成迁移码时，这个浏览器里的 EuroTour 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
       { title: "使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 EuroTour 团队能看到。不包含收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
@@ -1166,7 +1166,7 @@ const copy = {
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
     installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里。",
-    installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在「我的 → 搬家」生成迁移码，把现在的数据带过去。",
+    installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在「我的 → 迁移数据」生成迁移码，把现在的数据带过去。",
     welcomeInstallTitle: "先添加到桌面",
     installLater: "以后再说",
     installDone: "我已添加",
@@ -2697,6 +2697,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onShowInstall={() => setInstallOpen(true)}
               onSignOut={() => onSignOut(lang)}
               onClaim={claimShare}
+              makePosterData={() => buildPosterData(profileName, visitedCountries, trips, places, visited)}
             />
           )}
         </div>
@@ -3187,7 +3188,7 @@ const appUpdates = [
   { id: "2026-11-21-swipe-back", icon: "swipe_right", title: { zh: "左滑返回", en: "Swipe back" }, body: { zh: "从屏幕左边缘往右滑，就能回到上一页。", en: "Swipe in from the left edge to go back." } },
   { id: "2026-11-21-map-zoom", icon: "zoom_in", title: { zh: "地图可以放大", en: "Zoom the map" }, body: { zh: "两指捏合放大欧洲地图，小国家也能点到。", en: "Pinch the Europe map to zoom in and reach small countries." } },
   { id: "2026-11-21-famous", icon: "where_to_vote", title: { zh: "一键加上去过的名胜", en: "Add famous sights in one tap" }, body: { zh: "「我的旅行」里每个国家都有推荐，点一下就记为去过。", en: "Each country in My trips suggests famous sights to tick off." } },
-  { id: "2026-11-20-transfer", icon: "move_up", title: { zh: "搬家", en: "Move devices" }, body: { zh: "换手机或添加到桌面时，在「我的 → 搬家」用迁移码带走你的数据。", en: "Take your data to a new phone or the home-screen app with a transfer code." } },
+  { id: "2026-11-20-transfer", icon: "move_up", title: { zh: "迁移数据", en: "Move my data" }, body: { zh: "换手机或添加到桌面时，在「我的 → 迁移数据」用迁移码带走你的数据。", en: "Take your data to a new phone or the home-screen app with a transfer code." } },
   { id: "2026-11-20-new-look", icon: "auto_awesome", title: { zh: "新的样子", en: "A new look" }, body: { zh: "新 logo、颗粒感的蓝色背景和玻璃质感的卡片。", en: "A new logo, grainy blue backgrounds and glass cards." } },
 ] as const;
 
@@ -3643,6 +3644,11 @@ function FeedPage({
   );
 }
 
+// In Chinese, a place's Chinese name when it has one (so "Eiffel Tower" reads 埃菲尔铁塔).
+function placeTitle(place: Place, lang: Lang) {
+  return lang === "zh" && place.nameZh ? place.nameZh : localizePlace(place, lang).name;
+}
+
 function YourTrips({
   lang,
   visitedCountries,
@@ -3768,7 +3774,7 @@ function YourTrips({
                       <button key={entry.key} className="flex items-center gap-2 rounded-2xl p-1.5 text-left transition active:scale-[0.98]" onClick={() => onOpenPlace(entry.place!)}>
                         <PlaceImage place={localizePlace(entry.place, lang)} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold">{localizePlace(entry.place, lang).name}</span>
+                          <span className="block truncate text-sm font-bold">{placeTitle(entry.place, lang)}</span>
                           <span className="block truncate text-[11px] text-slate-500">{localizePlace(entry.place, lang).city}</span>
                         </span>
                       </button>
@@ -3803,10 +3809,10 @@ function YourTrips({
                               key={place.id}
                               className="glass-btn flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-xs font-bold text-slate-700 transition active:scale-95"
                               onClick={() => onMarkVisited(place)}
-                              aria-label={lang === "zh" ? `去过 ${shown.name}` : `Been to ${shown.name}`}
+                              aria-label={lang === "zh" ? `去过 ${placeTitle(place, lang)}` : `Been to ${shown.name}`}
                             >
                               <PlaceImage place={shown} className="h-6 w-6 shrink-0 rounded-full object-cover" />
-                              <span className="truncate">{shown.name}</span>
+                              <span className="truncate">{placeTitle(place, lang)}</span>
                             </button>
                           );
                         })}
@@ -7322,6 +7328,7 @@ function ProfilePage({
   onShowInstall,
   onSignOut,
   onClaim,
+  makePosterData,
 }: {
   lang: Lang;
   savedPlaces: Place[];
@@ -7342,8 +7349,10 @@ function ProfilePage({
   onOpenReviews: () => void;
   onShowInstall: () => void;
   onSignOut: () => void;
+  makePosterData: () => PosterData;
   onClaim: (text: string) => Promise<"done" | "invalid" | "wrong" | "network">;
 }) {
+  const [posterOpen, setPosterOpen] = useState(false);
   const c = copy[lang];
   const [editing, setEditing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -7473,7 +7482,24 @@ function ProfilePage({
             <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
           ))}
         </div>
+        {/* Honours and posters belong together: what you've done, then something to share. */}
+        {visitedCountries.length > 0 && (
+          <button
+            className="mt-5 flex w-full items-center gap-3 border-t border-white/60 pt-4 text-left transition active:scale-[0.99]"
+            onClick={() => setPosterOpen(true)}
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
+              <Icon name="ios_share" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-black tracking-[-0.02em] text-slate-900">Been there.</span>
+              <span className="block text-xs font-semibold text-slate-500">{lang === "zh" ? "制作我的旅途海报" : "Make my trip poster"}</span>
+            </span>
+            <span className="text-slate-400"><Icon name="chevron_right" /></span>
+          </button>
+        )}
       </section>
+      {posterOpen && <PosterSheet lang={lang} data={makePosterData()} onClose={() => setPosterOpen(false)} />}
       {quests.some((quest) => quest.done < quest.total) && (
         <section className="glass-card rounded-[2rem] p-4">
           <SectionHeader title={c.weeklyQuest} icon="flag" />
@@ -7489,7 +7515,7 @@ function ProfilePage({
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
-          { icon: "move_up", label: lang === "zh" ? "搬家：把数据带到新设备" : "Move my data to another device", onClick: () => setTransferOpen(true) },
+          { icon: "move_up", label: lang === "zh" ? "迁移数据" : "Move my data", onClick: () => setTransferOpen(true) },
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (
