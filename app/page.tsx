@@ -85,6 +85,8 @@ type Trip = {
   createdAt: string;
 };
 
+type CityPicks = { on: string[]; off: string[] };
+
 type ShareDraft = { country: CountryCode; city: string; name: string };
 
 type StoredState = {
@@ -99,8 +101,8 @@ type StoredState = {
   myReviewIds: string[];
   mySpotIds: string[];
   visitedCountries: string[];
-  // Cities you say you went to, per country, on top of the ones your trips and check-ins show.
-  visitedCities: Record<string, string[]>;
+  // Per country: cities you lit up yourself (on), and ones from your records you switched off.
+  visitedCities: Record<string, CityPicks>;
   trips: Trip[];
   avatar: string;
 };
@@ -1723,7 +1725,7 @@ const frenchCitiesZh: Record<string, string> = {
 
 function localizePlace(place: Place, lang: Lang): Place {
   if (place.source === "example" && place.country === "FR" && lang === "zh") {
-    return { ...place, ...(placeCopy[place.id]?.zh ?? {}), city: frenchCitiesZh[place.city] ?? place.city };
+    return { ...place, ...(placeCopy[place.id]?.zh ?? {}), city: frenchCitiesZh[place.city] ?? placeCopy[place.id]?.zh?.city ?? localizeCity(place.city, "zh") };
   }
   if (place.source === "shared" || place.source === "private") {
     // Student-written text stays as written; only our own labels are translated.
@@ -1892,7 +1894,11 @@ function loadStoredState(): StoredState {
         : [],
       visitedCities:
         stored.visitedCities && typeof stored.visitedCities === "object"
-          ? Object.fromEntries(Object.entries(stored.visitedCities).filter(([code, list]) => countries.some((item) => item.code === code) && isStringArray(list)))
+          ? Object.fromEntries(
+              Object.entries(stored.visitedCities as Record<string, Partial<CityPicks>>)
+                .filter(([code, picks]) => countries.some((item) => item.code === code) && picks && typeof picks === "object")
+                .map(([code, picks]) => [code, { on: isStringArray(picks.on) ? picks.on : [], off: isStringArray(picks.off) ? picks.off : [] }]),
+            )
           : {},
     };
   } catch {
@@ -2134,7 +2140,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     sendEvent({ type: "visit", lang: initial.lang });
   }, [initial.lang]);
   const [visitedCountries, setVisitedCountries] = useState<string[]>(initial.visitedCountries);
-  const [visitedCities, setVisitedCities] = useState<Record<string, string[]>>(initial.visitedCities);
+  const [visitedCities, setVisitedCities] = useState<Record<string, CityPicks>>(initial.visitedCities);
   const [shareDraft, setShareDraft] = useState<ShareDraft>({ country: "FR", city: "", name: "" });
   const [trips, setTrips] = useState<Trip[]>(initial.trips);
   const [editingTripId, setEditingTripId] = useState<string | null>(null);
@@ -6449,8 +6455,8 @@ function CountrySheet({
   places,
   visitedPlaceIds,
   cities,
-  addedCities,
-  onChangeAddedCities,
+  picks,
+  onChangePicks,
   onClose,
   onAddTrip,
   onEditTrip,
@@ -6463,10 +6469,10 @@ function CountrySheet({
   trips: Trip[];
   places: Place[];
   visitedPlaceIds: string[];
-  // Every city you went to here (English names), and the ones you added by hand.
+  // Every city you went to here (English names), and what you lit up or switched off by hand.
   cities: string[];
-  addedCities: string[];
-  onChangeAddedCities: (cities: string[]) => void;
+  picks: CityPicks;
+  onChangePicks: (picks: CityPicks) => void;
   onClose: () => void;
   onAddTrip: () => void;
   onEditTrip: (tripId: string) => void;
@@ -6476,25 +6482,47 @@ function CountrySheet({
 }) {
   const c = copy[lang];
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
-  const cityNames = cities.map((city) => localizeCity(city, lang));
   const [typingCity, setTypingCity] = useState(false);
   const [newCity, setNewCity] = useState("");
-  const cityInputRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    if (typingCity) cityInputRef.current?.focus();
-  }, [typingCity]);
-  const isAdded = (city: string) => addedCities.some((item) => localizeCity(item, "en").toLowerCase() === city.toLowerCase());
-  // Cities here you haven't listed yet, the ones with the most places first.
-  const cityOptions = [...new Set(places.map((place) => localizeCity(place.city, "en")))]
-    .filter((city) => !cities.some((item) => item.toLowerCase() === city.toLowerCase()))
-    .map((city) => ({ city, count: places.filter((place) => localizeCity(place.city, "en") === city).length }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6)
-    .map(({ city }) => city);
-  const addCity = (city: string) => {
-    const name = localizeCity(city.trim(), "en");
-    if (name && !cities.some((item) => item.toLowerCase() === name.toLowerCase())) onChangeAddedCities([...addedCities, name]);
+  // A city's name in the app's language. In Chinese, a city with no known Chinese name is left
+  // out of the suggestions, so the row never mixes the two languages.
+  const cityLabel = (city: string) => {
+    const known = localizeCity(city, lang);
+    if (lang === "en" || known !== city) return known;
+    const place = places.find((entry) => sameCity(entry.city, city));
+    return place ? localizePlace(place, "zh").city : city;
   };
+  const hasChineseName = (city: string) => !/[a-z]/i.test(cityLabel(city));
+  const isLit = (city: string) => cities.some((item) => sameCity(item, city));
+  // Lit cities first, then ones you switched off, then the country's biggest cities.
+  const topCities = [...new Set(places.map((place) => localizeCity(place.city, "en")))]
+    .map((city) => ({ city, count: places.filter((place) => sameCity(place.city, city)).length }))
+    .sort((a, b) => b.count - a.count)
+    .map(({ city }) => city);
+  const unlit = [...picks.off, ...topCities].filter((city, index, list) => !isLit(city) && list.findIndex((item) => sameCity(item, city)) === index && (lang === "en" || hasChineseName(city)));
+  // Four chips fit next to the back button with "+" still in view; past that the row scrolls.
+  const cityRow = [...cities, ...unlit.slice(0, Math.max(1, 4 - cities.length))];
+  const toggleCity = (city: string) => {
+    const without = (list: string[]) => list.filter((item) => !sameCity(item, city));
+    if (isLit(city)) {
+      const handAdded = picks.on.some((item) => sameCity(item, city));
+      onChangePicks(handAdded ? { ...picks, on: without(picks.on) } : { ...picks, off: [...picks.off, city] });
+    } else {
+      const switchedOff = picks.off.some((item) => sameCity(item, city));
+      onChangePicks(switchedOff ? { ...picks, off: without(picks.off) } : { ...picks, on: [...picks.on, city] });
+    }
+  };
+  const addTypedCity = () => {
+    // Store the English name when we know it (from the city list or a place here), so the
+    // poster stays in one language.
+    const typed = newCity.trim();
+    const match = places.find((place) => localizePlace(place, "zh").city === typed);
+    const name = match ? localizeCity(match.city, "en") : localizeCity(typed, "en");
+    setNewCity("");
+    setTypingCity(false);
+    if (name && !isLit(name)) toggleCity(name);
+  };
+  const flagInk = (flagColors[code] ?? defaultFlag).base;
   // Only counts that aren't zero; a row of zeros reads like a scolding.
   const stats = [
     { value: trips.length, label: c.sheetTrips, icon: "auto_stories" },
@@ -6514,76 +6542,60 @@ function CountrySheet({
               <button data-back className="glass-btn grid h-10 w-10 place-items-center rounded-full text-white" onClick={onClose} aria-label={c.close}>
                 <Icon name="arrow_back_ios_new" />
               </button>
-              {(cityNames.length > 0 || stats.length > 0) && (
-                <span className="glass-btn flex max-w-[60%] items-center gap-1 truncate rounded-full px-3 py-1.5 text-[11px] font-bold text-white">
-                  {[cityNames.slice(0, 2).join(lang === "zh" ? "、" : ", ") + (cityNames.length > 2 ? ` +${cityNames.length - 2}` : ""), ...stats.map((stat) => stat.label.replace("{n}", String(stat.value)))]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              )}
+              {/* Your cities here, one chip each: lit ones are filled; tap to switch one on or
+                  off, or "+" to type one that isn't listed. */}
+              <div className="ml-3 flex min-w-0 flex-1 overflow-x-auto py-1 no-scrollbar">
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {cityRow.map((city) => {
+                    const lit = isLit(city);
+                    return (
+                      <button
+                        key={city}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${lit ? "bg-white shadow-[0_6px_16px_-8px_rgba(0,0,0,.5)]" : "glass-btn text-white/85"}`}
+                        style={lit ? { color: flagInk } : undefined}
+                        onClick={() => toggleCity(city)}
+                        aria-pressed={lit}
+                      >
+                        {cityLabel(city)}
+                      </button>
+                    );
+                  })}
+                  {typingCity ? (
+                    <form
+                      className="shrink-0"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addTypedCity();
+                      }}
+                    >
+                      <input
+                        ref={focusOnMount}
+                        className="glass-field w-28 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900"
+                        placeholder={lang === "zh" ? "城市名" : "City"}
+                        aria-label={lang === "zh" ? "添加去过的城市" : "Add a city"}
+                        value={newCity}
+                        onChange={(event) => setNewCity(event.target.value)}
+                        onBlur={addTypedCity}
+                        enterKeyHint="done"
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      className="glass-btn grid h-8 w-8 shrink-0 place-items-center rounded-full text-white transition active:scale-90"
+                      onClick={() => setTypingCity(true)}
+                      aria-label={lang === "zh" ? "添加去过的城市" : "Add a city"}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </>
           }
-          subtitle={cityNames.length === 0 && stats.length === 0 ? c.litUp : undefined}
+          subtitle={cities.length === 0 && stats.length === 0 ? c.litUp : undefined}
         />
 
         <div className="space-y-7 px-5 pt-6">
-          {/* The cities you went to here. Ones from trips and check-ins come in by themselves;
-              the rest you tap to add, and these also go on the "Been there." poster. */}
-          <section>
-            <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "去过的城市" : "Cities"}</h2>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {cities.map((city) => (
-                <span key={city} className="flex items-center gap-1 rounded-full bg-[#2340ff] py-1.5 pl-3.5 pr-3 text-xs font-bold text-white">
-                  {localizeCity(city, lang)}
-                  {isAdded(city) && (
-                    <button
-                      className="-mr-1 grid h-4 w-4 place-items-center rounded-full text-white/70"
-                      onClick={() => onChangeAddedCities(addedCities.filter((item) => localizeCity(item, "en").toLowerCase() !== city.toLowerCase()))}
-                      aria-label={lang === "zh" ? `去掉 ${localizeCity(city, lang)}` : `Remove ${city}`}
-                    >
-                      <span className="material-symbols-rounded" style={{ fontSize: 14 }}>close</span>
-                    </button>
-                  )}
-                </span>
-              ))}
-              {cityOptions.map((city) => (
-                <button key={city} className="glass-btn rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-600 transition active:scale-95" onClick={() => addCity(city)}>
-                  {localizeCity(city, lang)}
-                </button>
-              ))}
-              {typingCity ? (
-                <form
-                  className="flex"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addCity(newCity);
-                    setNewCity("");
-                    setTypingCity(false);
-                  }}
-                >
-                  <input
-                    ref={cityInputRef}
-                    className="glass-field w-32 rounded-full px-3.5 py-1.5 text-xs font-bold"
-                    placeholder={lang === "zh" ? "城市名，回车加上" : "City, then Enter"}
-                    value={newCity}
-                    onChange={(event) => setNewCity(event.target.value)}
-                    onBlur={() => {
-                      addCity(newCity);
-                      setNewCity("");
-                      setTypingCity(false);
-                    }}
-                    enterKeyHint="done"
-                  />
-                </form>
-              ) : (
-                <button className="rounded-full px-2.5 py-1.5 text-xs font-bold text-sky-600 transition active:scale-95" onClick={() => setTypingCity(true)}>
-                  {lang === "zh" ? "其他城市…" : "Other…"}
-                </button>
-              )}
-            </div>
-            {cities.length === 0 && <p className="mt-2 text-xs font-semibold text-slate-500">{lang === "zh" ? "点一下你去过的城市，海报上也会出现" : "Tap the cities you went to. They show up on your poster too."}</p>}
-          </section>
-
           {hasRecords ? (
             <section>
               <div className="flex items-center justify-between">
@@ -6725,9 +6737,12 @@ function posterRange(months: string[]) {
 
 // The cities you went to in one country, from your own records only: trip cities, the cities
 // of places in your trips (including sights typed by name that match a place in the app), the
-// places you checked in at, and cities you added yourself. English names, no repeats.
-type CityRecords = { trips: Trip[]; places: Place[]; visitedPlaceIds: string[]; visitedCities: Record<string, string[]> };
+// places you checked in at, and cities you lit up yourself, minus the ones you switched off.
+// English names, no repeats.
+type CityRecords = { trips: Trip[]; places: Place[]; visitedPlaceIds: string[]; visitedCities: Record<string, CityPicks> };
+const sameCity = (a: string, b: string) => localizeCity(a.trim(), "en").toLowerCase() === localizeCity(b.trim(), "en").toLowerCase();
 function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities }: CityRecords) {
+  const picks = visitedCities[code] ?? { on: [], off: [] };
   const inCountry = places.filter((place) => place.country === code);
   const byName = (name: string) => {
     const key = name.trim().toLowerCase();
@@ -6739,8 +6754,8 @@ function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities 
     ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => inCountry.find((place) => place.id === id)?.city ?? "")),
     ...countryTrips.flatMap((trip) => trip.customPlaces.map((custom) => byName(custom)?.city ?? byName(sightName(custom, "en"))?.city ?? "")),
     ...inCountry.filter((place) => visitedPlaceIds.includes(place.id)).map((place) => place.city),
-    ...(visitedCities[code] ?? []),
-  ];
+    ...picks.on,
+  ].filter((city) => !picks.off.some((off) => sameCity(off, city)));
   const seen = new Set<string>();
   const out: string[] = [];
   for (const city of raw) {
@@ -6752,7 +6767,7 @@ function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities 
   return out;
 }
 
-function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[], visitedCities: Record<string, string[]>): PosterData {
+function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[], visitedCities: Record<string, CityPicks>): PosterData {
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   const codes = [...new Set([...visitedCountries, ...trips.map((trip) => trip.country), ...checkedIn.map((place) => place.country)])];
   const coords = new Map(exchangeCities.map((city) => [city.name.toLowerCase(), city]));
@@ -6814,8 +6829,8 @@ function TripsPage({
   visitedCountries: string[];
   setVisitedCountries: (codes: string[]) => void;
   visitedPlaceIds: string[];
-  visitedCities: Record<string, string[]>;
-  setVisitedCities: (cities: Record<string, string[]>) => void;
+  visitedCities: Record<string, CityPicks>;
+  setVisitedCities: (cities: Record<string, CityPicks>) => void;
   initialCountry: string | null;
   onCountryClosed: () => void;
   onBrowseCountry: (countryCode: string) => void;
@@ -6886,8 +6901,8 @@ function TripsPage({
           places={places.filter((place) => place.country === openCountry)}
           visitedPlaceIds={visitedPlaceIds}
           cities={citiesIn(openCountry, { trips, places, visitedPlaceIds, visitedCities })}
-          addedCities={visitedCities[openCountry] ?? []}
-          onChangeAddedCities={(list) => setVisitedCities({ ...visitedCities, [openCountry]: list })}
+          picks={visitedCities[openCountry] ?? { on: [], off: [] }}
+          onChangePicks={(picks) => setVisitedCities({ ...visitedCities, [openCountry]: picks })}
           onClose={() => {
             setOpenCountry(null);
             onCountryClosed();
