@@ -6563,28 +6563,19 @@ function CountrySheet({
   // The full city list, and the field to add one, open in a sheet.
   const [citySheet, setCitySheet] = useState(false);
   const [newCity, setNewCity] = useState("");
-  // A city's name in the app's language. In Chinese, a city with no known Chinese name is left
-  // out of the suggestions, so the row never mixes the two languages.
+  // A city's name in the app's language (a place here may know the Chinese name).
   const cityLabel = (city: string) => {
     const known = localizeCity(city, lang);
     if (lang === "en" || known !== city) return known;
     const place = places.find((entry) => sameCity(entry.city, city));
     return place ? localizePlace(place, "zh").city : city;
   };
-  const hasChineseName = (city: string) => !/[a-z]/i.test(cityLabel(city));
   const isLit = (city: string) => cities.some((item) => sameCity(item, city));
-  // Lit cities first, then ones you switched off, then the country's biggest cities.
-  const topCities = [...new Set(places.map((place) => localizeCity(place.city, "en")))]
-    .filter(isCity)
-    .map((city) => ({ city, count: places.filter((place) => sameCity(place.city, city)).length }))
-    .sort((a, b) => b.count - a.count)
+  // Your cities, shortest name first, so the right-aligned column steps out neatly.
+  const sortedCities = cities
+    .map((city, index) => ({ city, index }))
+    .sort((a, b) => [...cityLabel(a.city)].length - [...cityLabel(b.city)].length || a.index - b.index)
     .map(({ city }) => city);
-  const unlit = [...picks.off, ...topCities].filter((city, index, list) => !isLit(city) && list.findIndex((item) => sameCity(item, city)) === index && (lang === "en" || hasChineseName(city)));
-  // Chips go four to a column with "+" last; suggestions fill up the last column.
-  // The header keeps it tidy: up to three lit cities and "+N" for the rest; with none lit
-  // yet, three suggestions to tap. Everything else lives in the sheet.
-  const headerCities = cities.length > 0 ? cities.slice(0, 3) : unlit.slice(0, 3);
-  const moreCities = Math.max(0, cities.length - 3);
   const toggleCity = (city: string) => {
     const without = (list: string[]) => list.filter((item) => !sameCity(item, city));
     if (isLit(city)) {
@@ -6651,40 +6642,34 @@ function CountrySheet({
               </button>
               {/* Your cities here, one chip each, stacked down the right side: lit ones are
                   filled; tap to switch one on or off, or "+" to type one that isn't listed. */}
-              {/* Up to three city chips down the right, then "+N" and "+". */}
-              <div className="relative z-10 flex flex-col items-end gap-1.5 self-start">
-                {headerCities.map((city) => {
-                  const lit = isLit(city);
-                  return (
-                    <button
-                      key={city}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${lit ? "bg-white shadow-[0_6px_16px_-8px_rgba(0,0,0,.5)]" : "glass-btn text-white/85"}`}
-                      style={lit ? { color: flagInk } : undefined}
-                      onClick={() => toggleCity(city)}
-                      aria-pressed={lit}
-                    >
-                      {cityLabel(city)}
-                    </button>
-                  );
-                })}
-                <div className="flex items-center gap-1.5">
-                  {moreCities > 0 && (
-                    <button
-                      className="glass-btn h-8 rounded-full px-3 text-xs font-bold text-white transition active:scale-95"
-                      onClick={() => setCitySheet(true)}
-                      aria-label={lang === "zh" ? `还有 ${moreCities} 个城市` : `${moreCities} more cities`}
-                    >
-                      +{moreCities}
-                    </button>
-                  )}
-                  <button
-                    className="glass-btn grid h-8 w-8 place-items-center rounded-full text-white transition active:scale-90"
-                    onClick={() => setCitySheet(true)}
-                    aria-label={lang === "zh" ? "去过的城市" : "Cities"}
-                  >
-                    <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add</span>
-                  </button>
-                </div>
+              {/* Every city you went to, down the right, shortest first, with "+" beside the
+                  first one. Tapping any of them opens the city sheet. */}
+              <div className="relative z-10 flex max-h-[11.5rem] flex-col items-end gap-1.5 self-start overflow-y-auto no-scrollbar">
+                {[null, ...sortedCities].reduce<(string | null)[][]>((rows, city, index) => (index <= 1 ? [[...(rows[0] ?? []), city]] : [...rows, [city]]), []).map((row) => (
+                  <div key={row.join("|") || "add"} className="flex shrink-0 items-center gap-1.5">
+                    {row.map((city) =>
+                      city === null ? (
+                        <button
+                          key="add"
+                          className="glass-btn grid h-8 w-8 place-items-center rounded-full text-white transition active:scale-90"
+                          onClick={() => setCitySheet(true)}
+                          aria-label={lang === "zh" ? "添加去过的城市" : "Add a city"}
+                        >
+                          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add</span>
+                        </button>
+                      ) : (
+                        <button
+                          key={city}
+                          className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold shadow-[0_6px_16px_-8px_rgba(0,0,0,.5)] transition active:scale-95"
+                          style={{ color: flagInk }}
+                          onClick={() => setCitySheet(true)}
+                        >
+                          {cityLabel(city)}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                ))}
               </div>
             </>
           }
@@ -6854,20 +6839,18 @@ function CountrySheet({
           <button className="absolute inset-0 bg-slate-950/35" onClick={() => setCitySheet(false)} aria-label={c.close} />
           <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-nav" role="dialog" aria-modal="true" aria-label={lang === "zh" ? "去过的城市" : "Cities"}>
             <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "去过的城市" : "Cities I went to"}</h2>
-            <div className="-mx-2 mt-3 flex max-h-[40vh] flex-wrap gap-1.5 overflow-y-auto p-2">
-              {[...cities, ...unlit.slice(0, 12)].map((city) => {
-                const lit = isLit(city);
-                return (
-                  <button
-                    key={city}
-                    className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${lit ? "bg-[#2340ff] text-white shadow-blue" : "glass-btn text-slate-600"}`}
-                    onClick={() => toggleCity(city)}
-                    aria-pressed={lit}
-                  >
-                    {cityLabel(city)}
-                  </button>
-                );
-              })}
+            <div className={`-mx-2 mt-3 flex max-h-[40vh] flex-wrap gap-1.5 overflow-y-auto p-2 ${sortedCities.length === 0 ? "hidden" : ""}`}>
+              {sortedCities.map((city) => (
+                <button
+                  key={city}
+                  className="flex items-center gap-1 rounded-full bg-[#2340ff] py-2 pl-3.5 pr-2.5 text-sm font-bold text-white shadow-blue transition active:scale-95"
+                  onClick={() => toggleCity(city)}
+                  aria-label={lang === "zh" ? `去掉 ${cityLabel(city)}` : `Remove ${cityLabel(city)}`}
+                >
+                  {cityLabel(city)}
+                  <span className="material-symbols-rounded text-white/70" style={{ fontSize: 16 }}>close</span>
+                </button>
+              ))}
             </div>
             <form
               className="mt-4 flex gap-2"
@@ -6878,7 +6861,7 @@ function CountrySheet({
             >
               <input
                 className="glass-field min-w-0 flex-1 rounded-full px-4 py-2.5 text-sm font-semibold"
-                placeholder={lang === "zh" ? "没有列出来的城市，输入名字" : "Another city"}
+                placeholder={lang === "zh" ? "输入城市名字" : "City name"}
                 aria-label={lang === "zh" ? "添加去过的城市" : "Add a city"}
                 value={newCity}
                 onChange={(event) => setNewCity(event.target.value)}
