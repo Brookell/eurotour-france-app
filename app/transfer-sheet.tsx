@@ -1,5 +1,5 @@
 "use client";
-// Moving to another device without an account. "Send" parks this browser's EuroTour data on
+// Moving to another device without an account. "Send" parks this browser's Been There data on
 // the server under a short code (15 minutes, one use); "Receive" claims it on the new device,
 // replaces what is there and reloads. On iPhone this is also how data gets from Safari into
 // the home-screen app, which has its own separate storage.
@@ -18,7 +18,7 @@ const copy = {
     copy: "复制",
     copied: "已复制",
     codeLabel: "迁移码",
-    replaceNote: "迁移码会替换这台设备上现在的数据；EuroTour 团队给的找回码会合并进来，不会覆盖。",
+    replaceNote: "迁移码会替换这台设备上现在的数据；Been There 团队给的找回码会合并进来，不会覆盖。",
     move: "开始迁移",
     moving: "迁移中…",
     close: "关闭",
@@ -39,7 +39,7 @@ const copy = {
     copy: "Copy",
     copied: "Copied",
     codeLabel: "Transfer code",
-    replaceNote: "A transfer code replaces the data on this device; a recovery code from the EuroTour team is added to it instead.",
+    replaceNote: "A transfer code replaces the data on this device; a recovery code from the Been There team is added to it instead.",
     move: "Move it here",
     moving: "Moving…",
     close: "Close",
@@ -52,7 +52,7 @@ const copy = {
   },
 };
 
-// Everything EuroTour keeps in this browser, except per-device bookkeeping.
+// Everything Been There keeps in this browser, except per-device bookkeeping.
 const skippedKeys = new Set(["eurotour:last-visit", "eurotour:install-guide"]);
 
 function collectLocalData() {
@@ -77,7 +77,7 @@ function replaceLocalData(data: Record<string, string>) {
   });
 }
 
-// A recovery code from the EuroTour team carries only what the server knows (edit keys for
+// A recovery code from the Been There team carries only what the server knows (edit keys for
 // your places, your review ids, your nickname). It is added to this device's data instead of
 // replacing it, so anything you've done since stays.
 function mergeRestore(raw: string) {

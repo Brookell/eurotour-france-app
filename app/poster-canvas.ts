@@ -528,7 +528,7 @@ function glowTemplate(ctx: Ctx, data: PosterData) {
   ctx.fillRect(0, 0, W, H);
   setFont(ctx, 500, 13);
   if (data.periodShort) text(ctx, data.periodShort, W / 2, 60, ink, "center");
-  text(ctx, [data.name, "on EuroTour"].filter(Boolean).join(" "), W / 2, data.periodShort ? 78 : 64, ink, "center");
+  if (data.name) text(ctx, data.name, W / 2, data.periodShort ? 78 : 64, ink, "center");
   logo(ctx, W / 2, 128, 46, ink);
   setFont(ctx, 300, 72);
   text(ctx, "Been there.", W / 2, 258, "#fff", "center");
@@ -566,9 +566,7 @@ function serifTemplate(ctx: Ctx, data: PosterData) {
     ctx.fillStyle = ring;
     ctx.fillRect(0, 0, W, H);
   }
-  logo(ctx, W / 2 - 46, 160, 20, "#fff");
-  setFont(ctx, 500, 16, serif);
-  text(ctx, "EuroTour", W / 2 - 30, 166, "#fff");
+  logo(ctx, W / 2, 160, 20, "#fff");
   setFont(ctx, 400, 64, serif);
   text(ctx, "Been there.", W / 2, 262, "#fff", "center");
   setFont(ctx, 400, 21, serif, "italic");
@@ -602,7 +600,7 @@ function notesTemplate(ctx: Ctx, data: PosterData) {
   blob(ctx, 300, 590, 320, 260, "#22a3e0", 1, 0, 0.9);
   setFont(ctx, 500, 13, mono);
   if (data.periodNumeric) text(ctx, `// ${data.periodNumeric}`, 56, 72, "#1678c2");
-  text(ctx, `// ${[lower(data.name), "eurotour"].filter(Boolean).join(" @ ")}`, 56, data.periodNumeric ? 92 : 72, "#1678c2");
+  if (data.name) text(ctx, `// ${lower(data.name)}`, 56, data.periodNumeric ? 92 : 72, "#1678c2");
   setFont(ctx, 800, 40);
   const label = "BEEN THERE.";
   const labelW = ctx.measureText(label).width;

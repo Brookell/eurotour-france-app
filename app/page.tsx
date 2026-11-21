@@ -676,32 +676,32 @@ const copy = {
     privacyPoints: [
       { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
-      { title: "Moving devices (transfer code)", body: "When you get a transfer code, this browser's EuroTour data is parked on our server for at most 15 minutes. It is deleted as soon as the code is used on the new device, or when it expires. No account, and it isn't tied to your name or device." },
+      { title: "Moving devices (transfer code)", body: "When you get a transfer code, this browser's Been There data is parked on our server for at most 15 minutes. It is deleted as soon as the code is used on the new device, or when it expires. No account, and it isn't tied to your name or device." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
-      { title: "Usage counts", body: "To know if EuroTour is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the EuroTour team can see. No saved places, no journal, no cookies." },
+      { title: "Usage counts", body: "To know if Been There is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the Been There team can see. No saved places, no journal, no cookies." },
       { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
-    teamPickAuthor: "EuroTour team",
+    teamPickAuthor: "Been There team",
     teamPickBadge: "Team pick",
-    installTitle: "Add EuroTour to your home screen",
+    installTitle: "Add Been There to your home screen",
     installWechatHint: "WeChat can't add it to your home screen, so open it in your browser first.",
     installStepsIos: [
       { icon: "ios_share", text: "Tap the Share button (bottom of Safari, top right in Chrome)" },
       { icon: "add_box", text: "Scroll down and choose “Add to Home Screen”" },
-      { icon: "check_circle", text: "Tap “Add”. EuroTour is now on your home screen" },
+      { icon: "check_circle", text: "Tap “Add”. Been There is now on your home screen" },
     ],
     installStepsAndroid: [
       { icon: "more_vert", text: "Tap the ⋮ menu in the top right of your browser" },
       { icon: "add_to_home_screen", text: "Choose “Add to Home screen” or “Install app”" },
-      { icon: "check_circle", text: "Confirm. EuroTour is now on your home screen" },
+      { icon: "check_circle", text: "Confirm. Been There is now on your home screen" },
     ],
     installStepsWechat: [
       { icon: "more_horiz", text: "Tap ··· in the top right corner" },
       { icon: "open_in_browser", text: "Choose “Open in browser”" },
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
-    installBeforeSetup: "Add it first, then open EuroTour from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself.",
+    installBeforeSetup: "Add it first, then open Been There from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself.",
     installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, get a transfer code from Profile → Move my data to bring what you have here.",
     welcomeInstallTitle: "Add to home screen first",
     installLater: "Maybe later",
@@ -747,13 +747,13 @@ const copy = {
     quickVisitedCount: "{n} checked in",
     quickWantCount: "{n} on your list",
     visibilityPublic: "Public",
-    visibilityPublicHint: "Everyone sees it, like the places already in EuroTour",
+    visibilityPublicHint: "Everyone sees it, like the places already in Been There",
     visibilityPrivate: "Only me",
     visibilityPrivateHint: "Saved on this phone; nobody else can see it",
     placePhoto: "Photo",
     photoShort: "a photo",
     photoRequired: "Add a photo of the place first.",
-    alreadyHere: "This place may already be on EuroTour. Add your review there instead:",
+    alreadyHere: "This place may already be on Been There. Add your review there instead:",
     alreadyHereHint: "Not the same place? Just carry on.",
     goReview: "Review ›",
     changePhoto: "Change",
@@ -1140,32 +1140,32 @@ const copy = {
     privacyPoints: [
       { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
-      { title: "迁移数据", body: "生成迁移码时，这个浏览器里的 EuroTour 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
+      { title: "迁移数据", body: "生成迁移码时，这个浏览器里的 Been There 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
-      { title: "使用统计", body: "为了知道 EuroTour 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 EuroTour 团队能看到。不包含收藏、日记，也不用 cookie。" },
+      { title: "使用统计", body: "为了知道 Been There 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 Been There 团队能看到。不包含收藏、日记，也不用 cookie。" },
       { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
-    teamPickAuthor: "EuroTour 小编",
+    teamPickAuthor: "Been There 小编",
     teamPickBadge: "小编推荐",
-    installTitle: "把 EuroTour 添加到主屏幕",
+    installTitle: "把 Been There 添加到主屏幕",
     installWechatHint: "微信里没法直接添加到桌面，先在浏览器里打开。",
     installStepsIos: [
       { icon: "ios_share", text: "点「分享」按钮（Safari 在底部，Chrome 在右上角）" },
       { icon: "add_box", text: "往下滑，选「添加到主屏幕」" },
-      { icon: "check_circle", text: "点「添加」，桌面上就有 EuroTour 了" },
+      { icon: "check_circle", text: "点「添加」，桌面上就有 Been There 了" },
     ],
     installStepsAndroid: [
       { icon: "more_vert", text: "点浏览器右上角的 ⋮ 菜单" },
       { icon: "add_to_home_screen", text: "选「添加到主屏幕」或「安装应用」" },
-      { icon: "check_circle", text: "确认添加，桌面上就有 EuroTour 了" },
+      { icon: "check_circle", text: "确认添加，桌面上就有 Been There 了" },
     ],
     installStepsWechat: [
       { icon: "more_horiz", text: "点右上角的 ···" },
       { icon: "open_in_browser", text: "选「在浏览器中打开」" },
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
-    installBeforeSetup: "建议先添加，再从桌面图标打开 EuroTour 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里。",
+    installBeforeSetup: "建议先添加，再从桌面图标打开 Been There 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里。",
     installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在「我的 → 迁移数据」生成迁移码，把现在的数据带过去。",
     welcomeInstallTitle: "先添加到桌面",
     installLater: "以后再说",
@@ -1211,13 +1211,13 @@ const copy = {
     quickVisitedCount: "已打卡 {n} 个",
     quickWantCount: "已加入 {n} 个",
     visibilityPublic: "公开",
-    visibilityPublicHint: "所有人都能看到，和 EuroTour 里的地点一样展示",
+    visibilityPublicHint: "所有人都能看到，和 Been There 里的地点一样展示",
     visibilityPrivate: "仅自己可见",
     visibilityPrivateHint: "只存在你的手机里，别人看不到",
     placePhoto: "照片",
     photoShort: "照片",
     photoRequired: "请先添加一张这个地点的照片。",
-    alreadyHere: "EuroTour 里可能已经有这个地点了，可以直接去那里写评论：",
+    alreadyHere: "Been There 里可能已经有这个地点了，可以直接去那里写评论：",
     alreadyHereHint: "不是同一个地方？照常填写就行。",
     goReview: "去评论 ›",
     changePhoto: "更换",
@@ -2105,7 +2105,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  // Suggest adding EuroTour to the home screen only once someone has set up and had a few
+  // Suggest adding Been There to the home screen only once someone has set up and had a few
   // seconds on Home: asking before they've seen anything is a wall, not a welcome. (The
   // welcome page still has its own "add to home screen" card for anyone who wants it first.)
   // On iPhone the home-screen app has its own storage, so the guide points to the transfer code.
@@ -2870,7 +2870,7 @@ function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type InstallPlatform = "standalone" | "wechat" | "ios" | "android" | "desktop";
 
-// Where the person is opening EuroTour from decides how "add to home screen" works.
+// Where the person is opening Been There from decides how "add to home screen" works.
 function installPlatform(): InstallPlatform {
   const nav = window.navigator as Navigator & { standalone?: boolean };
   if (window.matchMedia("(display-mode: standalone)").matches || nav.standalone) return "standalone";
@@ -3016,7 +3016,7 @@ function WelcomeScreen({
       <header className="welcome-rise flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
         <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em]">
           <img src="/apple-touch-icon.png" alt="" className="h-6 w-6 rounded-md" />
-          EUROTOUR
+          BEEN THERE
         </span>
         <LanguageToggle lang={lang} setLang={setLang} />
       </header>
@@ -3074,9 +3074,9 @@ function WelcomeScreen({
         >
           {c.welcomeStart} <Icon name="arrow_forward" />
         </button>
-        {/* Already used EuroTour in Safari or on another phone: bring that data here first. */}
+        {/* Already used Been There in Safari or on another phone: bring that data here first. */}
         <button className="welcome-rise mt-2 w-full py-2.5 text-sm font-bold text-slate-500" style={{ animationDelay: "480ms" }} onClick={() => setTransferOpen(true)}>
-          {lang === "zh" ? "用过 EuroTour？输入迁移码" : "Used EuroTour before? Enter a transfer code"}
+          {lang === "zh" ? "用过 Been There？输入迁移码" : "Used Been There before? Enter a transfer code"}
         </button>
         {transferOpen && <TransferSheet lang={lang} startWith="receive" onClose={() => setTransferOpen(false)} />}
       </div>
@@ -3438,7 +3438,7 @@ function DiscoveryPage({
     >
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
-          <span className="text-[11px] font-semibold tracking-[0.08em]">EUROTOUR</span>
+          <span className="text-[11px] font-semibold tracking-[0.08em]">BEEN THERE</span>
           <div className="flex items-center gap-2">
             <UpdatesButton lang={lang} />
             <LanguageToggle lang={lang} setLang={setLang} />
@@ -4577,7 +4577,7 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
   );
 }
 
-// Themed lists picked by the EuroTour team from the built-in places. Add a theme by adding
+// Themed lists picked by the Been There team from the built-in places. Add a theme by adding
 // an entry; ids that don't match a place are skipped.
 const collections = [
   {
@@ -4814,7 +4814,7 @@ function SharePost({
   saved: boolean;
   onOpen: () => void;
   onSave: () => void;
-  // A suggestion from the EuroTour team, shown while there are few student shares.
+  // A suggestion from the Been There team, shown while there are few student shares.
   // Signed as the team, never as a student.
   teamPick?: boolean;
 }) {

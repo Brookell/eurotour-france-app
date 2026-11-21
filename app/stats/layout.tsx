@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 // The stats page is for the site owner only: keep it out of search engines. It has its own
 // manifest and a black icon, so it can be added to the home screen as a separate app
-// ("EuroTour 后台") next to the student app.
+// ("Been There 后台") next to the student app.
 export const metadata: Metadata = {
-  title: "EuroTour 后台",
+  title: "Been There 后台",
   robots: { index: false, follow: false },
   manifest: "/admin.webmanifest",
   icons: {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "EuroTour 后台",
+    title: "Been There 后台",
     statusBarStyle: "default",
   },
 };

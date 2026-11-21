@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EuroTour",
+  title: "Been There",
   description: "Exchange students share their favourite places and weekend trips across Europe.",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -10,10 +10,10 @@ export const metadata: Metadata = {
     shortcut: "/favicon.svg",
     apple: "/apple-touch-icon.png",
   },
-  // "Add to Home Screen" on iPhone opens EuroTour full screen, without Safari's bars.
+  // "Add to Home Screen" on iPhone opens Been There full screen, without Safari's bars.
   appleWebApp: {
     capable: true,
-    title: "EuroTour",
+    title: "Been There",
     statusBarStyle: "default",
   },
   // Older iPhones only know the Apple-prefixed name for "open full screen".

@@ -1,6 +1,6 @@
 {
-  "name": "EuroTour 后台",
-  "short_name": "EuroTour 后台",
+  "name": "Been There 后台",
+  "short_name": "Been There 后台",
   "id": "/stats",
   "start_url": "/stats",
   "scope": "/stats",

@@ -626,7 +626,7 @@ function Brand({ dark }: { dark: boolean }) {
     <div className="flex items-center gap-2.5">
       <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 rounded-xl" />
       <div>
-        <p className={`text-base font-extrabold leading-tight ${dark ? "text-white" : "text-slate-900"}`}>EuroTour</p>
+        <p className={`text-base font-extrabold leading-tight ${dark ? "text-white" : "text-slate-900"}`}>Been There</p>
         <p className={`text-[11px] ${dark ? "text-white/50" : "text-slate-400"}`}>数据中心 · 仅你可见</p>
       </div>
     </div>

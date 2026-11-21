@@ -24,12 +24,12 @@ async function render(path) {
   );
 }
 
-test("server-renders the EuroTour home page", async () => {
+test("server-renders the Been There home page", async () => {
   const response = await render("/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>EuroTour<\/title>/);
-  assert.doesNotMatch(html, /EuroTour France/);
+  assert.match(html, /<title>Been There<\/title>/);
+  assert.doesNotMatch(html, /EuroTour/);
 });
