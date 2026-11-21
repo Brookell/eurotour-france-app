@@ -6867,8 +6867,12 @@ function CountrySheet({
                 onChange={(event) => setNewCity(event.target.value)}
                 enterKeyHint="done"
               />
-              <button className="shrink-0 rounded-full bg-[#2340ff] px-4 text-sm font-bold text-white disabled:opacity-40" disabled={!newCity.trim()}>
-                {lang === "zh" ? "加上" : "Add"}
+              <button
+                className="grid h-11 w-11 shrink-0 place-items-center self-center rounded-full bg-[#2340ff] text-white shadow-blue transition active:scale-90 disabled:opacity-40"
+                disabled={!newCity.trim()}
+                aria-label={lang === "zh" ? "添加" : "Add"}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 24 }}>add</span>
               </button>
             </form>
           </section>
