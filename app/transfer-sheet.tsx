@@ -24,7 +24,7 @@ const copy = {
     close: "关闭",
     errors: {
       not_found: "这个码不对，或者已经过期、用过了。",
-      too_big: "数据太大了（多半是「仅自己可见」地点的照片），先删掉几个再试。",
+      too_big: "数据太大了（多半是照片：「仅自己可见」的地点或旅途封面），先删掉几张再试。",
       rate_limited: "生成得太频繁了，过一会儿再试。",
       failed: "没迁移成功，检查一下网络再试。",
     },
@@ -45,7 +45,7 @@ const copy = {
     close: "Close",
     errors: {
       not_found: "That code is wrong, expired or already used.",
-      too_big: "Too much data (probably photos on private places). Remove a few and try again.",
+      too_big: "Too much data (probably photos on private places or trip covers). Remove a few and try again.",
       rate_limited: "Too many codes for now. Try again in a while.",
       failed: "That didn't work. Check your connection and try again.",
     },

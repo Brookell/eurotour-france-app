@@ -2005,6 +2005,50 @@ function encodePhoto(image: HTMLImageElement, rect: PhotoRect = { x: 0, y: 0, wi
   return dataUrl;
 }
 
+// Each country's cover on the trip page: a photo of one of your places there, or your own
+// photo. Kept under its own key (like private places) so a full storage never blocks the rest.
+type TripCover = { placeId?: string; photo?: string };
+const tripCoversKey = "eurotour:trip-covers";
+
+function loadTripCovers(): Record<string, TripCover> {
+  if (typeof window === "undefined") return {};
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(tripCoversKey) ?? "{}") as Record<string, TripCover>;
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTripCovers(covers: Record<string, TripCover>) {
+  try {
+    window.localStorage.setItem(tripCoversKey, JSON.stringify(covers));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// A cover only needs to fill a phone-wide banner, so it is kept smaller than a place photo,
+// which also keeps "迁移数据" well under its size limit.
+function encodeCover(image: HTMLImageElement) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas");
+  let dataUrl = "";
+  for (const side of [1000, 800, 640]) {
+    const scale = Math.min(1, side / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.72, 0.6]) {
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+      if (dataUrl.length <= 200_000) return dataUrl;
+    }
+  }
+  return dataUrl;
+}
+
 function saveStoredState(state: StoredState) {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(state));
@@ -6488,6 +6532,8 @@ function CountrySheet({
   onShare,
   onBrowse,
   onMarkVisited,
+  cover,
+  onChangeCover,
 }: {
   lang: Lang;
   code: string;
@@ -6505,8 +6551,11 @@ function CountrySheet({
   onShare: () => void;
   onBrowse: () => void;
   onMarkVisited: (place: Place) => void;
+  cover: TripCover | null;
+  onChangeCover: (cover: TripCover | null) => void;
 }) {
   const c = copy[lang];
+  const [pickingCover, setPickingCover] = useState(false);
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   const [typingCity, setTypingCity] = useState(false);
   const [newCity, setNewCity] = useState("");
@@ -6575,7 +6624,10 @@ function CountrySheet({
     });
   }
   checkedIn.forEach((place) => addBeen(place));
-  const [firstBeen, ...moreBeen] = been;
+  // The cover: your own photo, the place you picked, or else the first place with a photo.
+  const withPhoto = been.filter((entry) => entry.place?.image);
+  const coverEntry = cover?.photo ? null : (withPhoto.find((entry) => entry.place!.id === cover?.placeId) ?? withPhoto[0] ?? null);
+  const listed = been.filter((entry) => entry !== coverEntry);
   // Well-known sights here you haven't logged yet: one tap marks a place as been there.
   const notYet = famousFirst(code, places).filter((place) => !seenPlaces.has(place.id)).slice(0, been.length === 0 ? 6 : 4);
   return (
@@ -6658,22 +6710,47 @@ function CountrySheet({
                 </button>
               )}
             </div>
-            {firstBeen ? (
+            {been.length > 0 ? (
               <>
-                {firstBeen.place ? (
-                  <button className="mt-2 block w-full text-left" onClick={() => onOpenPlace(firstBeen.place!)}>
-                    <span className="-mx-5 block h-56" style={softPhotoFeather}>
-                      <PlaceImage place={localizePlace(firstBeen.place, lang)} className="h-full w-full object-cover" />
-                    </span>
-                    <span className="relative -mt-8 block">
-                      <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(firstBeen.place, lang).name}</span>
-                      <span className="mt-1 block text-xs font-semibold text-slate-500">{placeSubtitle(localizePlace(firstBeen.place, lang), lang)}</span>
-                    </span>
+                {(cover?.photo || coverEntry) && (
+                  <div className="relative mt-2">
+                    {cover?.photo ? (
+                      <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                        <img src={cover.photo} alt="" className="h-full w-full object-cover" />
+                      </span>
+                    ) : (
+                      <button className="block w-full text-left" onClick={() => onOpenPlace(coverEntry!.place!)}>
+                        <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                          <PlaceImage place={localizePlace(coverEntry!.place!, lang)} className="h-full w-full object-cover" />
+                        </span>
+                        <span className="relative -mt-8 block pr-12">
+                          <span className="block text-[1.9rem] font-black leading-[0.95] tracking-[-0.04em] text-slate-900">{localizePlace(coverEntry!.place!, lang).name}</span>
+                          <span className="mt-1 block text-xs font-semibold text-slate-500">{placeSubtitle(localizePlace(coverEntry!.place!, lang), lang)}</span>
+                        </span>
+                      </button>
+                    )}
+                    {/* Change the cover: one of your places' photos, or one of your own. */}
+                    <button
+                      className={`glass-btn absolute right-0 grid h-10 w-10 place-items-center rounded-full text-slate-800 transition active:scale-90 ${cover?.photo ? "bottom-3" : "bottom-1"}`}
+                      onClick={() => setPickingCover(true)}
+                      aria-label={lang === "zh" ? "换封面" : "Change cover"}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 21 }}>photo_library</span>
+                    </button>
+                  </div>
+                )}
+                {!cover?.photo && !coverEntry && (
+                  <button
+                    className="mt-3 flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 text-sm font-bold text-sky-600 transition active:scale-[0.99]"
+                    onClick={() => setPickingCover(true)}
+                  >
+                    <span className="material-symbols-rounded" style={{ fontSize: 26 }}>add_photo_alternate</span>
+                    {lang === "zh" ? "加一张封面" : "Add a cover photo"}
                   </button>
-                ) : null}
-                {(firstBeen.place ? moreBeen : been).length > 0 && (
-                  <ul className={`glass-card divide-y divide-white/60 overflow-hidden rounded-[1.5rem] ${firstBeen.place ? "mt-5" : "mt-3"}`}>
-                    {(firstBeen.place ? moreBeen : been).map((entry) => {
+                )}
+                {listed.length > 0 && (
+                  <ul className={`glass-card divide-y divide-white/60 overflow-hidden rounded-[1.5rem] ${cover?.photo || coverEntry ? "mt-5" : "mt-3"}`}>
+                    {listed.map((entry) => {
                       if (!entry.place) {
                         return (
                           <li key={entry.key} className="flex items-center gap-3 p-2.5">
@@ -6776,6 +6853,91 @@ function CountrySheet({
           </button>
         </div>
       </div>
+      {pickingCover && (
+        <CoverPicker
+          lang={lang}
+          places={withPhoto.map((entry) => entry.place!)}
+          current={cover?.photo ? "photo" : coverEntry?.place?.id ?? ""}
+          hasCustom={Boolean(cover)}
+          onPick={(next) => {
+            onChangeCover(next);
+            setPickingCover(false);
+          }}
+          onClose={() => setPickingCover(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// Pick a country's cover: upload your own photo, or tap one of your places' photos.
+function CoverPicker({
+  lang,
+  places,
+  current,
+  hasCustom,
+  onPick,
+  onClose,
+}: {
+  lang: Lang;
+  places: Place[];
+  current: string;
+  hasCustom: boolean;
+  onPick: (cover: TripCover | null) => void;
+  onClose: () => void;
+}) {
+  const c = copy[lang];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      onPick({ photo: encodeCover(await loadPhoto(file)) });
+    } catch (reason) {
+      setError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center">
+      <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
+      <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-nav" role="dialog" aria-modal="true" aria-label={lang === "zh" ? "换封面" : "Change cover"}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "换封面" : "Change cover"}</h2>
+          {hasCustom && (
+            <button className="text-sm font-bold text-slate-500" onClick={() => onPick(null)}>
+              {lang === "zh" ? "恢复默认" : "Reset"}
+            </button>
+          )}
+        </div>
+        <label className={`mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2340ff] py-3.5 text-sm font-bold text-white shadow-blue transition active:scale-[0.98] ${busy ? "opacity-60" : ""}`}>
+          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add_photo_alternate</span>
+          {busy ? (lang === "zh" ? "处理中…" : "Working…") : lang === "zh" ? "上传我的照片" : "Upload my photo"}
+          <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} />
+        </label>
+        {error && <p className="mt-2 text-sm font-bold text-rose-500" role="alert">{error}</p>}
+        {places.length > 0 && (
+          <>
+            <p className="mt-5 text-xs font-bold text-slate-500">{lang === "zh" ? "或者用去过地点的照片" : "Or use a photo of a place you went"}</p>
+            <div className="-mx-1 mt-1 grid max-h-[45vh] grid-cols-3 gap-2 overflow-y-auto p-1">
+              {places.map((place) => (
+                <button
+                  key={place.id}
+                  className={`relative aspect-square overflow-hidden rounded-2xl transition active:scale-95 ${current === place.id ? "ring-[3px] ring-[#2340ff] ring-offset-2 ring-offset-[#ecebe8]" : ""}`}
+                  onClick={() => onPick({ placeId: place.id })}
+                  aria-pressed={current === place.id}
+                  aria-label={placeTitle(place, lang)}
+                >
+                  <PlaceImage place={localizePlace(place, lang)} className="h-full w-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/65 to-transparent px-1.5 pb-1 pt-4 text-[10px] font-bold text-white">{placeTitle(place, lang)}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -6914,6 +7076,15 @@ function TripsPage({
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [covers, setCovers] = useState<Record<string, TripCover>>(loadTripCovers);
+  const changeCover = (code: string, cover: TripCover | null) => {
+    const next = { ...covers };
+    if (cover) next[code] = cover;
+    else delete next[code];
+    // If the photo doesn't fit in storage, keep showing it for now rather than failing.
+    saveTripCovers(next);
+    setCovers(next);
+  };
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
@@ -6983,6 +7154,8 @@ function TripsPage({
           onShare={() => onShare(openCountry as CountryCode)}
           onBrowse={() => onBrowseCountry(openCountry)}
           onMarkVisited={onMarkVisited}
+          cover={covers[openCountry] ?? null}
+          onChangeCover={(cover) => changeCover(openCountry, cover)}
         />
       )}
     </div>
