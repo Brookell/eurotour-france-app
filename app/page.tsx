@@ -2031,16 +2031,19 @@ function saveTripCovers(covers: Record<string, TripCover>) {
 
 // A cover only needs to fill a phone-wide banner, so it is kept smaller than a place photo,
 // which also keeps "迁移数据" well under its size limit.
-function encodeCover(image: HTMLImageElement) {
+// The trip cover banner's shape (full phone width × 14rem), width ÷ height.
+const coverRatio = 16 / 9;
+
+function encodeCover(image: HTMLImageElement, rect: PhotoRect = { x: 0, y: 0, width: image.width, height: image.height }) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("canvas");
   let dataUrl = "";
   for (const side of [1000, 800, 640]) {
-    const scale = Math.min(1, side / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const scale = Math.min(1, side / Math.max(rect.width, rect.height));
+    canvas.width = Math.max(1, Math.round(rect.width * scale));
+    canvas.height = Math.max(1, Math.round(rect.height * scale));
+    context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
     for (const quality of [0.72, 0.6]) {
       dataUrl = canvas.toDataURL("image/jpeg", quality);
       if (dataUrl.length <= 200_000) return dataUrl;
@@ -6571,12 +6574,13 @@ function CountrySheet({
   const isLit = (city: string) => cities.some((item) => sameCity(item, city));
   // Lit cities first, then ones you switched off, then the country's biggest cities.
   const topCities = [...new Set(places.map((place) => localizeCity(place.city, "en")))]
+    .filter(isCity)
     .map((city) => ({ city, count: places.filter((place) => sameCity(place.city, city)).length }))
     .sort((a, b) => b.count - a.count)
     .map(({ city }) => city);
   const unlit = [...picks.off, ...topCities].filter((city, index, list) => !isLit(city) && list.findIndex((item) => sameCity(item, city)) === index && (lang === "en" || hasChineseName(city)));
-  // Up to four chips down the side with "+" under them; more lit cities than that scroll.
-  const cityRow = [...cities, ...unlit.slice(0, Math.max(1, 4 - cities.length))];
+  // Chips go four to a column with "+" last; suggestions fill up the last column.
+  const cityRow = [...cities, ...unlit.slice(0, (4 - ((cities.length + 1) % 4)) % 4)];
   const toggleCity = (city: string) => {
     const without = (list: string[]) => list.filter((item) => !sameCity(item, city));
     if (isLit(city)) {
@@ -6644,8 +6648,9 @@ function CountrySheet({
               </button>
               {/* Your cities here, one chip each, stacked down the right side: lit ones are
                   filled; tap to switch one on or off, or "+" to type one that isn't listed. */}
-              <div className="relative z-10 max-h-[11.5rem] self-start overflow-y-auto no-scrollbar">
-                <div className="flex flex-col items-end gap-1.5">
+              {/* Four to a column, right to left: a fifth city starts a new column on the left. */}
+              <div className="relative z-10 self-start">
+                <div className="grid grid-flow-col grid-rows-4 justify-items-start gap-x-1.5 gap-y-1.5 [direction:rtl] [&>*]:[direction:ltr]">
                   {cityRow.map((city) => {
                     const lit = isLit(city);
                     return (
@@ -6715,7 +6720,7 @@ function CountrySheet({
                 {(cover?.photo || coverEntry) && (
                   <div className="relative mt-2">
                     {cover?.photo ? (
-                      <span className="-mx-5 block h-56" style={softPhotoFeather}>
+                      <span className="-mx-5 block aspect-[16/9]" style={softPhotoFeather}>
                         <img src={cover.photo} alt="" className="h-full w-full object-cover" />
                       </span>
                     ) : (
@@ -6887,19 +6892,8 @@ function CoverPicker({
   onClose: () => void;
 }) {
   const c = copy[lang];
-  const [busy, setBusy] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [error, setError] = useState("");
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    setError("");
-    try {
-      onPick({ photo: encodeCover(await loadPhoto(file)) });
-    } catch (reason) {
-      setError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
-      setBusy(false);
-    }
-  };
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center">
       <button className="absolute inset-0 bg-slate-950/35" onClick={onClose} aria-label={c.close} />
@@ -6912,10 +6906,19 @@ function CoverPicker({
             </button>
           )}
         </div>
-        <label className={`mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2340ff] py-3.5 text-sm font-bold text-white shadow-blue transition active:scale-[0.98] ${busy ? "opacity-60" : ""}`}>
+        <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2340ff] py-3.5 text-sm font-bold text-white shadow-blue transition active:scale-[0.98]">
           <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add_photo_alternate</span>
-          {busy ? (lang === "zh" ? "处理中…" : "Working…") : lang === "zh" ? "上传我的照片" : "Upload my photo"}
-          <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} />
+          {lang === "zh" ? "上传我的照片" : "Upload my photo"}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              setError("");
+              setCropFile(event.target.files?.[0] ?? null);
+              event.target.value = "";
+            }}
+          />
         </label>
         {error && <p className="mt-2 text-sm font-bold text-rose-500" role="alert">{error}</p>}
         {places.length > 0 && (
@@ -6938,6 +6941,23 @@ function CoverPicker({
           </>
         )}
       </section>
+      {/* Choose the part of the photo that shows, in the cover's shape. */}
+      {cropFile && (
+        <PhotoCropper
+          lang={lang}
+          shape="cover"
+          file={cropFile}
+          onDone={(dataUrl) => {
+            setCropFile(null);
+            onPick({ photo: dataUrl });
+          }}
+          onCancel={() => setCropFile(null)}
+          onError={(message) => {
+            setError(message);
+            setCropFile(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -6972,6 +6992,12 @@ function posterRange(months: string[]) {
 // places you checked in at, and cities you lit up yourself, minus the ones you switched off.
 // English names, no repeats.
 type CityRecords = { trips: Trip[]; places: Place[]; visitedPlaceIds: string[]; visitedCities: Record<string, CityPicks> };
+// Some places in the app sit in a region, island or landmark rather than a city (their "city"
+// is e.g. Mont-Saint-Michel or Cinque Terre). Those never show up as cities you went to.
+const notCities = new Set(
+  ["Mont-Saint-Michel", "Cinque Terre", "Tatras", "Stavanger area", "South Iceland", "Rila Mountains", "Spiš", "Cappadocia", "County Clare", "Comino", "Plitvice", "Jökulsárlón", "Santorini"].map((name) => name.toLowerCase()),
+);
+const isCity = (name: string) => !notCities.has(localizeCity(name.trim(), "en").toLowerCase());
 const sameCity = (a: string, b: string) => localizeCity(a.trim(), "en").toLowerCase() === localizeCity(b.trim(), "en").toLowerCase();
 function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities }: CityRecords) {
   const picks = visitedCities[code] ?? { on: [], off: [] };
@@ -6992,7 +7018,7 @@ function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities 
   const out: string[] = [];
   for (const city of raw) {
     const name = localizeCity(city.trim(), "en");
-    if (!name || seen.has(name.toLowerCase())) continue;
+    if (!name || seen.has(name.toLowerCase()) || !isCity(name)) continue;
     seen.add(name.toLowerCase());
     out.push(name);
   }
@@ -8199,7 +8225,8 @@ function PhotoCropper({
 }: {
   lang: Lang;
   file: File;
-  shape?: "free" | "square";
+  // "cover": a wide frame in the trip cover's shape, encoded small.
+  shape?: "free" | "square" | "cover";
   onDone: (dataUrl: string) => void;
   onCancel: () => void;
   onError: (message: string) => void;
@@ -8208,11 +8235,14 @@ function PhotoCropper({
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   // The crop in the photo's own pixels.
   const [rect, setRect] = useState<CropRect | null>(null);
-  // The starting frame: the whole photo, or the biggest centred square.
+  // Width ÷ height the frame keeps, or null for any shape.
+  const ratio = shape === "square" ? 1 : shape === "cover" ? coverRatio : null;
+  // The starting frame: the whole photo, or the biggest centred frame of the fixed shape.
   const fullRect = (img: HTMLImageElement): CropRect => {
-    if (shape === "free") return { x: 0, y: 0, width: img.width, height: img.height };
-    const side = Math.min(img.width, img.height);
-    return { x: (img.width - side) / 2, y: (img.height - side) / 2, width: side, height: side };
+    if (!ratio) return { x: 0, y: 0, width: img.width, height: img.height };
+    const width = Math.min(img.width, img.height * ratio);
+    const height = width / ratio;
+    return { x: (img.width - width) / 2, y: (img.height - height) / 2, width, height };
   };
   const [box, setBox] = useState({ width: 0, height: 0 });
   const areaRef = useRef<HTMLDivElement>(null);
@@ -8284,14 +8314,15 @@ function PhotoCropper({
     let top = r.y;
     let right = r.x + r.width;
     let bottom = r.y + r.height;
-    if (shape === "square") {
-      // Resize from the dragged corner, keeping the opposite corner still and the frame square.
+    if (ratio) {
+      // Resize from the dragged corner, keeping the opposite corner still and the shape fixed.
       const growsRight = start.mode.includes("e");
       const growsDown = start.mode.includes("s");
-      const wanted = r.width + Math.max(growsRight ? dx : -dx, growsDown ? dy : -dy);
-      const room = Math.min(growsRight ? image.width - left : right, growsDown ? image.height - top : bottom);
-      const side = Math.max(minSide, Math.min(room, wanted));
-      setRect({ x: growsRight ? left : right - side, y: growsDown ? top : bottom - side, width: side, height: side });
+      const wanted = r.width + Math.max(growsRight ? dx : -dx, (growsDown ? dy : -dy) * ratio);
+      const room = Math.min(growsRight ? image.width - left : right, (growsDown ? image.height - top : bottom) * ratio);
+      const width = Math.max(minSide * ratio, Math.min(room, wanted));
+      const height = width / ratio;
+      setRect({ x: growsRight ? left : right - width, y: growsDown ? top : bottom - height, width, height });
       return;
     }
     if (start.mode.includes("w")) left = Math.min(right - minSide, Math.max(0, left + dx));
@@ -8307,7 +8338,7 @@ function PhotoCropper({
   const finish = () => {
     if (!image || !rect) return;
     try {
-      onDone(encodePhoto(image, rect));
+      onDone(shape === "cover" ? encodeCover(image, rect) : encodePhoto(image, rect));
     } catch {
       onError(c.photoFailed);
     }
@@ -8368,13 +8399,13 @@ function PhotoCropper({
         )}
       </div>
       <div className="flex items-center justify-between gap-3 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <p className="text-xs font-semibold text-white/60">{shape === "square" ? c.cropHintSquare : c.cropHint}</p>
+        <p className="text-xs font-semibold text-white/60">{shape === "cover" ? (lang === "zh" ? "拖动框选择要展示的部分，拖角放大缩小" : "Drag the frame to choose what shows; drag a corner to zoom") : shape === "square" ? c.cropHintSquare : c.cropHint}</p>
         <button
           className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80 disabled:opacity-40"
           onClick={() => image && setRect(fullRect(image))}
           disabled={!image}
         >
-          {shape === "square" ? c.cropResetSquare : c.cropReset}
+          {shape === "free" ? c.cropReset : c.cropResetSquare}
         </button>
       </div>
     </div>
