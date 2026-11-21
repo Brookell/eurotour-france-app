@@ -1251,7 +1251,7 @@ const copy = {
     countryWished: "已在想去",
     countryPageCount: "{places} 个地点 · {cities} 座城市",
     countryHighlights: "不能错过",
-    countryStudentSays: "看看大家的分享",
+    countryStudentSays: "大家的分享",
     countryBeFirst: "暂无分享，我先来",
     countryMore: "按类型看更多",
     countryPlacesCount: "{n} 个地点",
