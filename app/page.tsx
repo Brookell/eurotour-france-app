@@ -6854,8 +6854,7 @@ function CountrySheet({
           <button className="absolute inset-0 bg-slate-950/35" onClick={() => setCitySheet(false)} aria-label={c.close} />
           <section className="sheet-up relative w-full max-w-md rounded-t-[2rem] bg-[#ecebe8] p-5 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-nav" role="dialog" aria-modal="true" aria-label={lang === "zh" ? "去过的城市" : "Cities"}>
             <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? "去过的城市" : "Cities I went to"}</h2>
-            <p className="mt-1 text-xs font-semibold text-slate-500">{lang === "zh" ? "点一下点亮，再点一下取消" : "Tap to light one up, tap again to undo"}</p>
-            <div className="mt-4 flex max-h-[40vh] flex-wrap gap-1.5 overflow-y-auto">
+            <div className="-mx-2 mt-3 flex max-h-[40vh] flex-wrap gap-1.5 overflow-y-auto p-2">
               {[...cities, ...unlit.slice(0, 12)].map((city) => {
                 const lit = isLit(city);
                 return (
