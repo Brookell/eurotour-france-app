@@ -1,5 +1,5 @@
 "use client";
-// Moving to another device without an account. "Send" parks this browser's EuroTour data on
+// Moving to another device without an account. "Send" parks this browser's Been There data on
 // the server under a short code (15 minutes, one use); "Receive" claims it on the new device,
 // replaces what is there and reloads. On iPhone this is also how data gets from Safari into
 // the home-screen app, which has its own separate storage.
@@ -9,50 +9,50 @@ type Lang = "en" | "zh";
 
 const copy = {
   zh: {
-    title: "搬家",
-    send: "从这里搬出",
-    receive: "搬到这里",
+    title: "迁移数据",
+    send: "迁出这台设备",
+    receive: "迁入这台设备",
     makeCode: "生成迁移码",
     making: "生成中…",
-    codeNote: "在新设备上「搬家 → 搬到这里」输入这个码。15 分钟内有效，只能用一次。",
+    codeNote: "在新设备上打开「我的 → 迁移数据 → 迁入这台设备」，输入这个码。15 分钟内有效，只能用一次。",
     copy: "复制",
     copied: "已复制",
     codeLabel: "迁移码",
-    replaceNote: "迁移码会替换这台设备上现在的数据；EuroTour 团队给的找回码会合并进来，不会覆盖。",
-    move: "搬过来",
-    moving: "搬家中…",
+    replaceNote: "迁移码会替换这台设备上现在的数据；Been There 团队给的找回码会合并进来，不会覆盖。",
+    move: "开始迁移",
+    moving: "迁移中…",
     close: "关闭",
     errors: {
       not_found: "这个码不对，或者已经过期、用过了。",
-      too_big: "数据太大了（多半是「仅自己可见」地点的照片），先删掉几个再试。",
+      too_big: "数据太大了（多半是照片：「仅自己可见」的地点或旅途封面），先删掉几张再试。",
       rate_limited: "生成得太频繁了，过一会儿再试。",
-      failed: "没搬成，检查一下网络再试。",
+      failed: "没迁移成功，检查一下网络再试。",
     },
   },
   en: {
-    title: "Move devices",
+    title: "Move my data",
     send: "Move from here",
     receive: "Move to here",
     makeCode: "Get a transfer code",
     making: "Getting a code…",
-    codeNote: "On the new device, open Move devices → Move to here and enter this code. It works once, for 15 minutes.",
+    codeNote: "On the new device, open Profile → Move my data → Move to here and enter this code. It works once, for 15 minutes.",
     copy: "Copy",
     copied: "Copied",
     codeLabel: "Transfer code",
-    replaceNote: "A transfer code replaces the data on this device; a recovery code from the EuroTour team is added to it instead.",
+    replaceNote: "A transfer code replaces the data on this device; a recovery code from the Been There team is added to it instead.",
     move: "Move it here",
     moving: "Moving…",
     close: "Close",
     errors: {
       not_found: "That code is wrong, expired or already used.",
-      too_big: "Too much data (probably photos on private places). Remove a few and try again.",
+      too_big: "Too much data (probably photos on private places or trip covers). Remove a few and try again.",
       rate_limited: "Too many codes for now. Try again in a while.",
       failed: "That didn't work. Check your connection and try again.",
     },
   },
 };
 
-// Everything EuroTour keeps in this browser, except per-device bookkeeping.
+// Everything Been There keeps in this browser, except per-device bookkeeping.
 const skippedKeys = new Set(["eurotour:last-visit", "eurotour:install-guide"]);
 
 function collectLocalData() {
@@ -77,7 +77,7 @@ function replaceLocalData(data: Record<string, string>) {
   });
 }
 
-// A recovery code from the EuroTour team carries only what the server knows (edit keys for
+// A recovery code from the Been There team carries only what the server knows (edit keys for
 // your places, your review ids, your nickname). It is added to this device's data instead of
 // replacing it, so anything you've done since stays.
 function mergeRestore(raw: string) {

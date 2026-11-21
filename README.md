@@ -1,4 +1,4 @@
-# EuroTour 🌍✈️
+# Been There 🌍✈️
 
 <p align="center">
   <a href="#中文">中文</a> ·
@@ -18,7 +18,7 @@
 
 交换过半，你的相册里有布拉格的日落，室友的手机里存着里斯本的蛋挞店，隔壁楼的同学刚从冰岛回来，讲了一晚上黑沙滩。
 
-这些经验本来散落在一堆聊天记录里，过两个月就找不到了。**EuroTour 把它们收集起来，变成下一个同学的周末攻略。**
+这些经验本来散落在一堆聊天记录里，过两个月就找不到了。**Been There 把它们收集起来，变成下一个同学的周末攻略。**
 
 它不是又一本「欧洲必去 100 景点」，更像交换生在宿舍走廊里聊的那种话：
 
@@ -51,7 +51,7 @@
 ### ✍️ 分享一个地点
 - 国家、城市、名字、分类（选「其他」可以自己写类别）、你的评价，再加一张照片（必填）。
 - 照片会放进一个正方形的框里，拖动照片选好要展示的部分；点已经选好的照片可以换一张。
-- 输入地点名称时，如果 EuroTour 里已经有名字很像的地点，会提示你直接去那里写评论。
+- 输入地点名称时，如果 Been There 里已经有名字很像的地点，会提示你直接去那里写评论。
 - 可以选**公开**（所有人可见）或**仅自己可见**（只存在你的手机里）。
 - 可以**加入合集**，没有合适的就新建一个。
 
@@ -250,9 +250,9 @@ scripts/                数据统计、照片检查、本地演示数据
 
 ## English
 
-**EuroTour is where exchange students swap their best European weekends.**
+**Been There is where exchange students swap their best European weekends.**
 
-Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel de nata spot in Lisbon, a black sand beach in Iceland. They usually get lost in group chats. EuroTour turns them into the next student's weekend plan. It runs in the phone's browser with no sign-up, and suggests adding it to the home screen on first launch.
+Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel de nata spot in Lisbon, a black sand beach in Iceland. They usually get lost in group chats. Been There turns them into the next student's weekend plan. It runs in the phone's browser with no sign-up, and suggests adding it to the home screen on first launch.
 
 Live at **[eurotour.brookell.workers.dev](https://eurotour.brookell.workers.dev)**.
 

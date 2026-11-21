@@ -626,7 +626,7 @@ function Brand({ dark }: { dark: boolean }) {
     <div className="flex items-center gap-2.5">
       <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 rounded-xl" />
       <div>
-        <p className={`text-base font-extrabold leading-tight ${dark ? "text-white" : "text-slate-900"}`}>EuroTour</p>
+        <p className={`text-base font-extrabold leading-tight ${dark ? "text-white" : "text-slate-900"}`}>Been There</p>
         <p className={`text-[11px] ${dark ? "text-white/50" : "text-slate-400"}`}>数据中心 · 仅你可见</p>
       </div>
     </div>
@@ -1070,7 +1070,7 @@ type FoundSpot = { id: string; name: string; city: string; author: string; creat
 type FoundReview = { id: string; placeId: string; text: string; author: string; createdAt: string; hidden: number };
 
 // Recovery for someone who lost their phone's data. Search their nickname, tick what they
-// posted, and give them the code: in the app they open 我的 → 搬家 → 搬到这里 (or the link on
+// posted, and give them the code: in the app they open 我的 → 迁移数据 → 迁入这台设备 (or the link on
 // the welcome page) and enter it. Their places become editable again and their reviews count
 // as theirs. Check it's really them first: anyone can type any nickname, and making a code
 // replaces the edit key on the ticked places.
@@ -1190,7 +1190,7 @@ function RecoverPanel({ statsKey }: { statsKey: string }) {
           <p className="mt-2 text-sm text-slate-600">
             包含 {result.places} 个地点、{result.reviews} 条点评。7 天内有效，只能用一次。
           </p>
-          <p className="mt-1 text-xs text-slate-400">TA 在 App 里打开「我的 → 搬家 → 搬到这里」（或欢迎页的「输入迁移码」），输入这个码。不会覆盖 TA 现在手机上的数据。收藏、旅途日记和仅自己可见的地点只存在原来的手机里，找不回来。</p>
+          <p className="mt-1 text-xs text-slate-400">TA 在 App 里打开「我的 → 迁移数据 → 迁入这台设备」（或欢迎页的「输入迁移码」），输入这个码。不会覆盖 TA 现在手机上的数据。收藏、旅途日记和仅自己可见的地点只存在原来的手机里，找不回来。</p>
         </Card>
       )}
       {message && <p className="text-sm font-bold text-rose-500">{message}</p>}
