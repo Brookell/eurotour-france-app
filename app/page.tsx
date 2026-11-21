@@ -2594,6 +2594,8 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={wanted}
+              visited={visited}
+              onToggleVisited={toggleQuickVisited}
             />
           )}
           {onboarded && page === "saved" && (
@@ -3650,6 +3652,22 @@ function placeTitle(place: Place, lang: Lang) {
   return lang === "zh" && place.nameZh ? place.nameZh : localizePlace(place, lang).name;
 }
 
+// The app's own places in a country, best known first (by their place in the popular-sights
+// list), for "been to these?" suggestions.
+function famousFirst(code: string, places: Place[]) {
+  const famous = (popularSights[code as CountryCode] ?? []).map(([en, zh]) => [en.toLowerCase(), zh] as const);
+  const fame = (place: Place) => {
+    const name = place.name.toLowerCase();
+    const rank = famous.findIndex(([en, zh]) => name.includes(en) || en.includes(name) || (place.nameZh ?? "").includes(zh));
+    return rank === -1 ? famous.length : rank;
+  };
+  return places
+    .filter((place) => place.country === code && place.source === "example")
+    .map((place, index) => ({ place, rank: fame(place), index }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ place }) => place);
+}
+
 function YourTrips({
   lang,
   visitedCountries,
@@ -3740,19 +3758,9 @@ function YourTrips({
                 mine.push({ key: place.id, place });
               }
             }
-            // Famous sights to offer: the app's own places for this country, best known first
-            // (by their place in the popular-sights list), leaving out ones already in your list.
-            const famous = (popularSights[item.code as CountryCode] ?? []).map(([en, zh]) => [en.toLowerCase(), zh] as const);
-            const fame = (place: Place) => {
-              const name = place.name.toLowerCase();
-              const rank = famous.findIndex(([en, zh]) => name.includes(en) || en.includes(name) || (place.nameZh ?? "").includes(zh));
-              return rank === -1 ? famous.length : rank;
-            };
-            const suggestions = places
-              .filter((place) => place.country === item.code && place.source === "example" && !seen.has(place.id))
-              .map((place, index) => ({ place, rank: fame(place), index }))
-              .sort((a, b) => a.rank - b.rank || a.index - b.index)
-              .map(({ place }) => place)
+            // Famous sights to offer, leaving out ones already in your list.
+            const suggestions = famousFirst(item.code, places)
+              .filter((place) => !seen.has(place.id))
               .slice(0, mine.length === 0 ? 3 : 2);
             return (
               <article key={item.code} className="glass-card flex w-[72%] max-w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem]">
@@ -4933,6 +4941,8 @@ function SearchPage({
   onOpenPlace,
   onSave,
   saved,
+  visited,
+  onToggleVisited,
   onBack,
 }: {
   lang: Lang;
@@ -4947,6 +4957,8 @@ function SearchPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
+  visited: string[];
+  onToggleVisited: (place: Place) => void;
   onBack: () => void;
 }) {
   const c = copy[lang];
@@ -5007,6 +5019,7 @@ function SearchPage({
             {places.slice(0, visibleCount).map((place) => {
               const displayPlace = localizePlace(place, lang);
               const isSaved = saved.includes(place.id);
+              const isVisited = visited.includes(place.id);
               return (
                 <div
                   role="button"
@@ -5024,16 +5037,31 @@ function SearchPage({
                     <span className="block truncate text-xs font-semibold text-slate-500">{placeSubtitle(displayPlace, lang)}</span>
                     <span className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{displayPlace.summary}</span>
                   </span>
-                  <button
-                    aria-label="Save place"
-                    className={`grid h-9 w-9 shrink-0 place-items-center self-start rounded-full ${isSaved ? "text-rose-500" : "text-slate-400"}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSave(place.id);
-                    }}
-                  >
-                    <Icon name="favorite" filled={isSaved} />
-                  </button>
+                  {/* Want to go (heart) and been there (check), stacked on the right. */}
+                  <span className="flex shrink-0 flex-col gap-1 self-stretch justify-center">
+                    <button
+                      aria-label={lang === "zh" ? "想去" : "Want to go"}
+                      aria-pressed={isSaved}
+                      className={`grid h-9 w-9 place-items-center rounded-full ${isSaved ? "text-rose-500" : "text-slate-400"}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSave(place.id);
+                      }}
+                    >
+                      <Icon name="favorite" filled={isSaved} />
+                    </button>
+                    <button
+                      aria-label={lang === "zh" ? "去过" : "Been there"}
+                      aria-pressed={isVisited}
+                      className={`grid h-9 w-9 place-items-center rounded-full transition ${isVisited ? "bg-[#2340ff] text-white shadow-blue" : "text-slate-400"}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleVisited(place);
+                      }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 22 }}>{isVisited ? "check" : "where_to_vote"}</span>
+                    </button>
+                  </span>
                 </div>
               );
             })}
@@ -6459,6 +6487,7 @@ function CountrySheet({
   onOpenPlace,
   onShare,
   onBrowse,
+  onMarkVisited,
 }: {
   lang: Lang;
   code: string;
@@ -6475,6 +6504,7 @@ function CountrySheet({
   onOpenPlace: (place: Place) => void;
   onShare: () => void;
   onBrowse: () => void;
+  onMarkVisited: (place: Place) => void;
 }) {
   const c = copy[lang];
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
@@ -6546,6 +6576,8 @@ function CountrySheet({
   }
   checkedIn.forEach((place) => addBeen(place));
   const [firstBeen, ...moreBeen] = been;
+  // Well-known sights here you haven't logged yet: one tap marks a place as been there.
+  const notYet = famousFirst(code, places).filter((place) => !seenPlaces.has(place.id)).slice(0, been.length === 0 ? 6 : 4);
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
       <div className="sheet-up relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
@@ -6683,6 +6715,30 @@ function CountrySheet({
             )}
           </section>
 
+          {notYet.length > 0 && (
+            <section>
+              <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{lang === "zh" ? (been.length > 0 ? "还去过这些吗？" : "去过这些吗？") : been.length > 0 ? "Been to these too?" : "Been to these?"}</h2>
+              <p className="mt-1 text-xs font-semibold text-slate-500">{lang === "zh" ? "点一下就算去过" : "Tap one to log it"}</p>
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4">
+                {notYet.map((place) => {
+                  const shown = localizePlace(place, lang);
+                  return (
+                    <button key={place.id} className="group text-left transition active:scale-[0.97]" onClick={() => onMarkVisited(place)} aria-label={lang === "zh" ? `去过 ${placeTitle(place, lang)}` : `Been to ${shown.name}`}>
+                      <span className="relative block h-28 overflow-hidden rounded-[1.25rem]">
+                        <PlaceImage place={shown} className="h-full w-full object-cover" />
+                        <span className="glass-btn absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-slate-700">
+                          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>check</span>
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block truncate text-sm font-extrabold tracking-[-0.01em] text-slate-900">{shown.name}</span>
+                      <span className="block truncate text-[11px] font-semibold text-slate-500">{placeSubtitle(shown, lang).split(" · ").slice(0, 2).join(" · ")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Trip notes, newest first, under the places. */}
           {trips.length > 0 && (
             <section>
@@ -6709,7 +6765,7 @@ function CountrySheet({
           )}
 
           <button className="mx-auto flex items-center text-sm font-bold text-sky-600" onClick={onBrowse}>
-            {lang === "zh" ? `看看${countryName(code, lang)}还有哪些地方` : `More places in ${countryName(code, lang)}`} <Icon name="chevron_right" />
+            {lang === "zh" ? "还有哪些地点" : "More places"} <Icon name="chevron_right" />
           </button>
 
           <button
@@ -6926,6 +6982,7 @@ function TripsPage({
           onOpenPlace={onOpenPlace}
           onShare={() => onShare(openCountry as CountryCode)}
           onBrowse={() => onBrowseCountry(openCountry)}
+          onMarkVisited={onMarkVisited}
         />
       )}
     </div>
