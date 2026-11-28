@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { reviewPhotos, reviewReplies, reviews, spots } from "../../../db/schema";
+import { reviewExtraPhotos, reviewPhotos, reviewReplies, reviews, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError } from "../../../db/request";
 import {
   aspectsForCategory,
@@ -19,6 +19,8 @@ const maxReviewsPerHour = 20;
 // Same rules as share photos: shrunk on the phone to ~330 KB, capped here.
 const maxPhotoLength = 1_000_000;
 const photoPattern = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+// Up to this many photos per review.
+const maxPhotos = 6;
 const placeIdPattern = /^[a-z0-9-]{1,40}$/;
 
 // Attaches each review's visible replies, oldest first.
@@ -47,6 +49,7 @@ function toSharedReview(row: typeof reviews.$inferSelect, replies: SharedReply[]
     tags: parseJsonList(row.tags) as ReviewTag[],
     author: row.author,
     photo: row.hasPhoto ? `/api/review-photo?id=${row.id}` : "",
+    photos: Array.from({ length: row.hasPhoto }, (_, n) => (n === 0 ? `/api/review-photo?id=${row.id}` : `/api/review-photo?id=${row.id}&n=${n}`)),
     replies,
     createdAt: row.createdAt,
   };
@@ -112,8 +115,14 @@ export async function POST(request: Request) {
     if (!placeIdPattern.test(placeId)) return Response.json({ error: "placeId" }, { status: 400 });
     if (text.length < limits.reviewMin || !author) return Response.json({ error: "missing" }, { status: 400 });
 
-    const photo = typeof body.photo === "string" ? body.photo : "";
-    if (photo && (photo.length > maxPhotoLength || !photoPattern.test(photo))) return Response.json({ error: "photo" }, { status: 400 });
+    // "photos" (a list) from current phones; "photo" (one) from pages opened before the update.
+    const sent = Array.isArray(body.photos) ? body.photos : typeof body.photo === "string" && body.photo ? [body.photo] : [];
+    if (sent.length > maxPhotos) return Response.json({ error: "photo" }, { status: 400 });
+    const photos: string[] = [];
+    for (const photo of sent) {
+      if (typeof photo !== "string" || photo.length > maxPhotoLength || !photoPattern.test(photo)) return Response.json({ error: "photo" }, { status: 400 });
+      photos.push(photo);
+    }
 
     const db = await getReadyDb();
     // Star ratings are optional (a review can be just words). Any that are sent must be
@@ -145,12 +154,15 @@ export async function POST(request: Request) {
         text,
         tags: JSON.stringify(Array.from(new Set(tags))),
         author,
-        hasPhoto: photo ? 1 : 0,
+        hasPhoto: photos.length,
         inFeed: body.inFeed === false ? 0 : 1,
         clientHash: hash,
       })
       .returning();
-    if (photo) await db.insert(reviewPhotos).values({ reviewId: row.id, dataUrl: photo });
+    if (photos.length > 0) await db.insert(reviewPhotos).values({ reviewId: row.id, dataUrl: photos[0] });
+    for (const [index, photo] of photos.slice(1).entries()) {
+      await db.insert(reviewExtraPhotos).values({ reviewId: row.id, position: index + 1, dataUrl: photo });
+    }
     return Response.json({ review: toSharedReview(row) }, { status: 201 });
   } catch (error) {
     return routeError(error);

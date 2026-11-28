@@ -154,8 +154,10 @@ export type SharedReview = {
   text: string;
   tags: ReviewTag[];
   author: string;
-  // URL of the review's photo, or "".
+  // URL of the review's first photo, or "".
   photo: string;
+  // URLs of all its photos, in order (empty when it has none).
+  photos: string[];
   // Replies from other students, oldest first.
   replies: SharedReply[];
   createdAt: string;

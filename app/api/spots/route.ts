@@ -1,5 +1,5 @@
 import { desc, eq, inArray } from "drizzle-orm";
-import { reviewPhotos, reviewReplies, reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
+import { reviewExtraPhotos, reviewPhotos, reviewReplies, reviews, spotAvatars, spotPhotos, spots } from "../../../db/schema";
 import { cleanLine, cleanText, clientHash, getReadyDb, isRateLimited, parseAspects, parseJsonList, routeError, sha256 } from "../../../db/request";
 import {
   countries,
@@ -200,15 +200,8 @@ export async function PATCH(request: Request) {
     const db = await getReadyDb();
     let image = existing.image;
     if (photo) {
-      // The place's reviews go with it (the first one is the sharer's own words), with their photos and replies.
-    const placeId = `${spotIdPrefix}${existing.id}`;
-    const reviewIds = (await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.placeId, placeId))).map((row) => row.id);
-    if (reviewIds.length > 0) {
-      await db.delete(reviewReplies).where(inArray(reviewReplies.reviewId, reviewIds));
-      await db.delete(reviewPhotos).where(inArray(reviewPhotos.reviewId, reviewIds));
-      await db.delete(reviews).where(inArray(reviews.id, reviewIds));
-    }
-    await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
+      // Only the place's own photo changes; its reviews (and their photos) stay as they are.
+      await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));
       await db.insert(spotPhotos).values({ spotId: existing.id, dataUrl: photo });
       // A changing query string makes phones fetch the new photo instead of a cached one.
       image = `/api/spot-photo?id=${existing.id}&v=${Date.now()}`;
@@ -234,6 +227,7 @@ export async function DELETE(request: Request) {
     if (reviewIds.length > 0) {
       await db.delete(reviewReplies).where(inArray(reviewReplies.reviewId, reviewIds));
       await db.delete(reviewPhotos).where(inArray(reviewPhotos.reviewId, reviewIds));
+      await db.delete(reviewExtraPhotos).where(inArray(reviewExtraPhotos.reviewId, reviewIds));
       await db.delete(reviews).where(inArray(reviews.id, reviewIds));
     }
     await db.delete(spotPhotos).where(eq(spotPhotos.spotId, existing.id));

@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   aspectsForCategory,
@@ -3893,7 +3894,8 @@ const flagColors: Record<string, { base: string }> = {
   IT: { base: "#009246" },
   ES: { base: "#AA151B" },
   CH: { base: "#DA291C" },
-  NL: { base: "#21468B" },
+  // Dutch orange rather than the flag's blue, which is how people picture the Netherlands.
+  NL: { base: "#E3611A" },
   PT: { base: "#046A38" },
   BE: { base: "#EF3340" },
   GB: { base: "#0A1A4F" },
@@ -4966,7 +4968,15 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
           <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">{placeSubtitle(displayPlace, lang)}</span>
         </span>
         {review.photo ? (
-          <img src={review.photo} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
+          <span className="relative h-24 w-24 shrink-0">
+            <img src={review.photo} alt="" loading="lazy" className="h-full w-full rounded-2xl object-cover" />
+            {reviewPhotoList(review).length > 1 && (
+              <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>photo_library</span>
+                {reviewPhotoList(review).length}
+              </span>
+            )}
+          </span>
         ) : (
           <PlaceImage place={displayPlace} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
         )}
@@ -5449,7 +5459,7 @@ function DetailPage({
                   school={formatDate(review.createdAt, lang)}
                   rating={review.rating}
                   text={review.text}
-                  photo={review.photo}
+                  photos={reviewPhotoList(review)}
                   tags={review.tags.map((tag) => c.reviewTags[tag])}
                   onReport={() => setReportTarget({ type: "review", id: review.id })}
                   reportLabel={c.report}
@@ -8512,8 +8522,9 @@ function PrivacySheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   );
 }
 
-// Write a review right on the place page: just words, plus a photo if you like. The photo
-// shows only with the review, never as the place's picture.
+// Write a review right on the place page: just words, plus up to six photos if you like. The
+// photos show only with the review, never as the place's picture.
+const maxReviewPhotos = 6;
 function ReviewComposer({
   lang,
   placeId,
@@ -8532,25 +8543,48 @@ function ReviewComposer({
   onPublished: (review: SharedReview) => void;
 }) {
   const c = copy[lang];
-  const [photo, setPhoto] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [addingPhotos, setAddingPhotos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [needsName] = useState(!profileName.trim());
+  // One photo opens the cropper; several picked at once are added whole, in the order picked.
+  const addPhotos = async (files: File[]) => {
+    const room = maxReviewPhotos - photos.length;
+    const picked = files.slice(0, room);
+    if (picked.length === 0) return;
+    setError("");
+    if (picked.length === 1) {
+      setCropFile(picked[0]);
+      return;
+    }
+    setAddingPhotos(true);
+    const added: string[] = [];
+    for (const file of picked) {
+      try {
+        added.push(encodePhoto(await loadPhoto(file)));
+      } catch (reason) {
+        setError(reason instanceof PhotoFormatError ? c.photoHeic : c.photoFailed);
+      }
+    }
+    setPhotos((current) => [...current, ...added].slice(0, maxReviewPhotos));
+    setAddingPhotos(false);
+  };
   // On by default: new reviews also show in the Feed unless the writer turns it off.
   const [inFeed, setInFeed] = useState(true);
-  const started = text.length > 0 || Boolean(photo);
+  const started = text.length > 0 || photos.length > 0;
   const canPublish = text.trim().length >= limits.reviewMin && profileName.trim().length > 0 && !submitting;
   const publish = async () => {
     setSubmitting(true);
     setError("");
-    const result = await postJson<{ review: SharedReview }>("/api/reviews", { placeId, text, author: profileName, photo, inFeed });
+    const result = await postJson<{ review: SharedReview }>("/api/reviews", { placeId, text, author: profileName, photos, inFeed });
     setSubmitting(false);
     if (!result.ok) {
       setError(publishErrorMessage(result.error, lang));
       return;
     }
-    setPhoto("");
+    setPhotos([]);
     onPublished(result.data.review);
   };
   return (
@@ -8563,16 +8597,21 @@ function ReviewComposer({
         onChange={(event) => setText(event.target.value)}
         aria-label={c.writeReview}
       />
-      {photo && (
-        <div className="relative mt-2 w-fit overflow-hidden rounded-xl">
-          <img src={photo} alt="" className="block h-24 w-auto max-w-[12rem]" />
-          <button
-            className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white"
-            onClick={() => setPhoto("")}
-            aria-label={c.removePhoto}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
-          </button>
+      {(photos.length > 0 || addingPhotos) && (
+        <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
+          {photos.map((photo, index) => (
+            <div key={index} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+              <img src={photo} alt="" className="h-full w-full object-cover" />
+              <button
+                className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white"
+                onClick={() => setPhotos((current) => current.filter((_, at) => at !== index))}
+                aria-label={c.removePhoto}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
+              </button>
+            </div>
+          ))}
+          {addingPhotos && <div className="h-20 w-20 shrink-0 animate-pulse rounded-xl bg-white/60" />}
         </div>
       )}
       {started && needsName && (
@@ -8585,18 +8624,25 @@ function ReviewComposer({
         />
       )}
       <div className="mt-2 flex items-center gap-2">
-        <label className="glass-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-slate-700" aria-label={c.addPhoto} title={c.addPhoto}>
+        <label
+          className={`glass-btn relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-700 ${photos.length >= maxReviewPhotos || addingPhotos ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
+          aria-label={c.addPhoto}
+          title={c.addPhoto}
+        >
           <Icon name="add_photo_alternate" />
+          {photos.length > 0 && (
+            <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{photos.length}</span>
+          )}
           <input
             className="sr-only"
             type="file"
             accept="image/*"
+            multiple
+            disabled={photos.length >= maxReviewPhotos || addingPhotos}
             onChange={(event) => {
-              const file = event.target.files?.[0];
+              const files = Array.from(event.target.files ?? []);
               event.target.value = "";
-              if (!file) return;
-              setError("");
-              setCropFile(file);
+              void addPhotos(files);
             }}
           />
         </label>
@@ -8632,7 +8678,7 @@ function ReviewComposer({
           lang={lang}
           file={cropFile}
           onDone={(dataUrl) => {
-            setPhoto(dataUrl);
+            setPhotos((current) => [...current, dataUrl].slice(0, maxReviewPhotos));
             setCropFile(null);
           }}
           onCancel={() => setCropFile(null)}
@@ -8646,13 +8692,18 @@ function ReviewComposer({
   );
 }
 
+// A review's photos; reviews loaded before multi-photo support only have "photo".
+function reviewPhotoList(review: SharedReview) {
+  return review.photos?.length ? review.photos : review.photo ? [review.photo] : [];
+}
+
 function Comment({
   name,
   school,
   text,
   tags = [],
   rating = null,
-  photo = "",
+  photos = [],
   onReport,
   reportLabel = "",
   lang,
@@ -8663,7 +8714,7 @@ function Comment({
   name: string;
   school: string;
   text: string;
-  photo?: string;
+  photos?: string[];
   lang?: Lang;
   replies?: SharedReply[];
   // Sends a reply; resolves to an error message, or "" when it worked.
@@ -8674,7 +8725,8 @@ function Comment({
   onReport?: () => void;
   reportLabel?: string;
 }) {
-  const [photoOpen, setPhotoOpen] = useState(false);
+  // Which photo is open full screen, or null.
+  const [photoOpen, setPhotoOpen] = useState<number | null>(null);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
@@ -8709,15 +8761,51 @@ function Comment({
         )}
       </div>
       <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p>
-      {photo && (
-        <button className="mt-3 block max-w-full overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(true)} aria-label={name}>
-          <img src={photo} alt="" loading="lazy" className="block max-h-80 w-auto max-w-full rounded-2xl" />
+      {photos.length === 1 && (
+        <button className="mt-3 block max-w-full overflow-hidden rounded-2xl" onClick={() => setPhotoOpen(0)} aria-label={name}>
+          <img src={photos[0]} alt="" loading="lazy" className="block max-h-80 w-auto max-w-full rounded-2xl" />
         </button>
       )}
-      {photoOpen && (
-        <button className="page-fade fixed inset-0 z-[90] grid place-items-center bg-slate-950/90 p-4" onClick={() => setPhotoOpen(false)} aria-label="Close">
-          <img src={photo} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
-        </button>
+      {/* Two or more: a grid of squares (two across for 2 or 4, three across otherwise). */}
+      {photos.length > 1 && (
+        <div className={`mt-3 grid gap-1.5 ${photos.length === 2 || photos.length === 4 ? "max-w-[18rem] grid-cols-2" : "grid-cols-3"}`}>
+          {photos.map((src, index) => (
+            <button key={src} className="aspect-square overflow-hidden rounded-xl" onClick={() => setPhotoOpen(index)} aria-label={`${name} ${index + 1}`}>
+              <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Rendered on the page itself: inside the frosted card, "fixed" would be held to the card. */}
+      {photoOpen !== null && photos[photoOpen] && createPortal(
+        <div className="page-fade fixed inset-0 z-[90] grid place-items-center bg-slate-950/90 p-4" role="dialog" aria-modal="true">
+          <button className="absolute inset-0" onClick={() => setPhotoOpen(null)} aria-label="Close" />
+          <img src={photos[photoOpen]} alt="" className="relative max-h-full max-w-full rounded-2xl object-contain" />
+          {photos.length > 1 && (
+            <>
+              <span className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
+                {photoOpen + 1} / {photos.length}
+              </span>
+              <button
+                className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white disabled:opacity-0"
+                disabled={photoOpen === 0}
+                onClick={() => setPhotoOpen(photoOpen - 1)}
+                aria-label="Previous"
+              >
+                <Icon name="chevron_left" />
+              </button>
+              <button
+                className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white disabled:opacity-0"
+                disabled={photoOpen === photos.length - 1}
+                onClick={() => setPhotoOpen(photoOpen + 1)}
+                aria-label="Next"
+              >
+                <Icon name="chevron_right" />
+              </button>
+            </>
+          )}
+        </div>,
+        document.body,
       )}
       {(tags.length > 0 || onReport || onReply) && (
         <div className="mt-3 flex items-end gap-1.5">
