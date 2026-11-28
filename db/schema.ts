@@ -51,7 +51,8 @@ export const reviews = sqliteTable(
     text: text("text").notNull(),
     tags: text("tags").notNull().default("[]"),
     author: text("author").notNull(),
-    // 1 when the review has a photo in review_photos (shown only with the review).
+    // How many photos the review has (0 = none). The first is in review_photos, the rest in
+    // review_extra_photos; they show only with the review.
     hasPhoto: integer("has_photo").notNull().default(0),
     // 0 when the writer chose to keep it off the Feed (it still shows on the place).
     inFeed: integer("in_feed").notNull().default(1),
@@ -119,6 +120,19 @@ export const reviewPhotos = sqliteTable("review_photos", {
   dataUrl: text("data_url").notNull(),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
+
+// A review's 2nd, 3rd… photo (position 1, 2…), same format. Served by /api/review-photo?n=.
+export const reviewExtraPhotos = sqliteTable(
+  "review_extra_photos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    reviewId: integer("review_id").notNull(),
+    position: integer("position").notNull(),
+    dataUrl: text("data_url").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("review_extra_photos_review_idx").on(table.reviewId, table.position)],
+);
 
 export const spotPhotos = sqliteTable("spot_photos", {
   spotId: integer("spot_id").primaryKey(),

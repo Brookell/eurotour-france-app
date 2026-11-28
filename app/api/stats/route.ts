@@ -11,7 +11,7 @@ const queries = {
       (SELECT COUNT(*) FROM spots WHERE hidden = 0) AS shares,
       (SELECT COUNT(*) FROM spot_photos) AS photos,
       (SELECT COUNT(*) FROM reviews WHERE hidden = 0) AS reviews,
-      (SELECT COUNT(*) FROM reviews WHERE hidden = 0 AND has_photo = 1) AS reviewPhotos,
+      (SELECT COUNT(*) FROM reviews WHERE hidden = 0 AND has_photo > 0) AS reviewPhotos,
       (SELECT COUNT(*) FROM reviews WHERE hidden = 0 AND in_feed = 0) AS reviewsOffFeed,
       (SELECT COUNT(*) FROM review_replies WHERE hidden = 0) AS replies,
       (SELECT COUNT(*) FROM reports WHERE target_type != 'app') AS reports,
