@@ -21,7 +21,8 @@ import {
 } from "./sharing";
 import { chineseNames, europeExamples } from "./examples";
 import { placeImages } from "./place-images";
-import { localizeCity } from "./cities";
+import { localizeCity, registerCityNames } from "./cities";
+import { cityCoords } from "./city-coords";
 import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
@@ -372,6 +373,7 @@ const examplePlaces: Place[] = [
     }),
   ),
 ].map((place) => ({ ...place, image: placeImages[place.id]?.src, imageCredit: placeImages[place.id]?.credit, nameZh: chineseNames[place.id] }));
+registerCityNames(europeExamples.map((place) => place.city));
 
 // A share without a Chinese name may still be a place we know, e.g. "Big Ben" -> 大本钟.
 function knownChineseName(name: string) {
@@ -7048,17 +7050,26 @@ function citiesIn(code: string, { trips, places, visitedPlaceIds, visitedCities 
 function buildPosterData(name: string, visitedCountries: string[], trips: Trip[], places: Place[], visitedPlaceIds: string[], visitedCities: Record<string, CityPicks>): PosterData {
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   const codes = [...new Set([...visitedCountries, ...trips.map((trip) => trip.country), ...checkedIn.map((place) => place.country)])];
-  const coords = new Map(exchangeCities.map((city) => [city.name.toLowerCase(), city]));
+  const coords = new Map([...cityCoords, ...exchangeCities].map((city) => [city.name.toLowerCase(), city]));
+  // Posters are all English: a Chinese name becomes its English one when the app knows it
+  // (海牙 → The Hague, 卢浮宫 → Louvre Museum); one it doesn't know is left off the poster.
+  const hasChinese = (value: string) => /\p{Script=Han}/u.test(value);
+  const englishPlace = (value: string) => {
+    if (!hasChinese(value)) return value;
+    const english = sightName(value, "en");
+    if (!hasChinese(english)) return english;
+    return places.find((place) => place.nameZh === value.trim() && !hasChinese(place.name))?.name ?? "";
+  };
   const firstMonth = (code: string) => trips.filter((trip) => trip.country === code && trip.month).map((trip) => trip.month).sort()[0] ?? "9999";
   const ordered = [...codes].sort((a, b) => firstMonth(a).localeCompare(firstMonth(b)));
   const countriesOut = ordered.map((code) => {
     const countryTrips = trips.filter((trip) => trip.country === code);
-    const cities = citiesIn(code, { trips, places, visitedPlaceIds, visitedCities });
+    const cities = citiesIn(code, { trips, places, visitedPlaceIds, visitedCities }).filter((city) => !hasChinese(city));
     const placeNames = [...new Set([
-      ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => places.find((place) => place.id === id)?.name).filter((value): value is string => Boolean(value))),
-      ...countryTrips.flatMap((trip) => trip.customPlaces.map((custom) => sightName(custom, "en"))),
+      ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => places.find((place) => place.id === id)?.name ?? "")),
+      ...countryTrips.flatMap((trip) => trip.customPlaces),
       ...checkedIn.filter((place) => place.country === code).map((place) => place.name),
-    ])];
+    ].map(englishPlace).filter(Boolean))];
     return { code, name: countryName(code, "en"), cities, when: posterRange(countryTrips.map((trip) => trip.month)).short, places: placeNames };
   });
   const cityNames = [...new Set(countriesOut.flatMap((country) => country.cities))];

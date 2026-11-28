@@ -186,6 +186,16 @@ for (const city of cityNames) {
   lookup.set(normalize(city.zh), city);
 }
 
+// The built-in places carry their own English and Chinese city names (e.g. The Hague / 海牙);
+// adding them here means a city typed in either language is recognised.
+export function registerCityNames(names: { en: string; zh: string }[]) {
+  for (const city of names) {
+    if (!city.en || !city.zh) continue;
+    if (!lookup.has(normalize(city.en))) lookup.set(normalize(city.en), city);
+    if (!lookup.has(normalize(city.zh))) lookup.set(normalize(city.zh), city);
+  }
+}
+
 export function localizeCity(name: string, lang: "en" | "zh") {
   return lookup.get(normalize(name))?.[lang] ?? name;
 }
