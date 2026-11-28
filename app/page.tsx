@@ -7061,26 +7061,15 @@ function buildPosterData(name: string, visitedCountries: string[], trips: Trip[]
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   const codes = [...new Set([...visitedCountries, ...trips.map((trip) => trip.country), ...checkedIn.map((place) => place.country)])];
   const coords = new Map([...cityCoords, ...exchangeCities].map((city) => [city.name.toLowerCase(), city]));
-  // Posters are all English: a Chinese name becomes its English one when the app knows it
-  // (海牙 → The Hague, 卢浮宫 → Louvre Museum); one it doesn't know is left off the poster.
+  // Posters show countries and cities only, all in English: a Chinese city name becomes its
+  // English one when the app knows it (海牙 → The Hague); one it doesn't know is left off.
   const hasChinese = (value: string) => /\p{Script=Han}/u.test(value);
-  const englishPlace = (value: string) => {
-    if (!hasChinese(value)) return value;
-    const english = sightName(value, "en");
-    if (!hasChinese(english)) return english;
-    return places.find((place) => place.nameZh === value.trim() && !hasChinese(place.name))?.name ?? "";
-  };
   const firstMonth = (code: string) => trips.filter((trip) => trip.country === code && trip.month).map((trip) => trip.month).sort()[0] ?? "9999";
   const ordered = [...codes].sort((a, b) => firstMonth(a).localeCompare(firstMonth(b)));
   const countriesOut = ordered.map((code) => {
     const countryTrips = trips.filter((trip) => trip.country === code);
     const cities = citiesIn(code, { trips, places, visitedPlaceIds, visitedCities }).filter((city) => !hasChinese(city));
-    const placeNames = [...new Set([
-      ...countryTrips.flatMap((trip) => trip.placeIds.map((id) => places.find((place) => place.id === id)?.name ?? "")),
-      ...countryTrips.flatMap((trip) => trip.customPlaces),
-      ...checkedIn.filter((place) => place.country === code).map((place) => place.name),
-    ].map(englishPlace).filter(Boolean))];
-    return { code, name: countryName(code, "en"), cities, when: posterRange(countryTrips.map((trip) => trip.month)).short, places: placeNames };
+    return { code, name: countryName(code, "en"), cities, when: posterRange(countryTrips.map((trip) => trip.month)).short };
   });
   const cityNames = [...new Set(countriesOut.flatMap((country) => country.cities))];
   const period = posterRange(trips.map((trip) => trip.month));
@@ -7088,8 +7077,6 @@ function buildPosterData(name: string, visitedCountries: string[], trips: Trip[]
     name: name.trim(),
     countryCount: codes.length,
     cityCount: cityNames.length,
-    placeCount: new Set(countriesOut.flatMap((country) => country.places)).size,
-    tripCount: trips.length,
     periodShort: period.long,
     periodNumeric: period.numeric,
     countries: countriesOut,
@@ -7097,7 +7084,6 @@ function buildPosterData(name: string, visitedCountries: string[], trips: Trip[]
       const found = coords.get(city.toLowerCase());
       return found ? { name: city, lng: found.lng, lat: found.lat } : { name: city };
     }),
-    places: [...new Set(countriesOut.flatMap((country) => country.places))],
     visitedCodes: codes,
   };
 }

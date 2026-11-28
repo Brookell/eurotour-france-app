@@ -10,21 +10,17 @@ export type PosterCountry = {
   cities: string[];
   // e.g. "Sep 2025", "Sep–Oct 2025"; empty when no trip there has a month.
   when: string;
-  places: string[];
 };
 
 export type PosterData = {
   name: string;
   countryCount: number;
   cityCount: number;
-  placeCount: number;
-  tripCount: number;
   // Short forms for the poster, empty when no trip has a month.
   periodShort: string; // "Sep 2025 — Jul 2026"
   periodNumeric: string; // "2025-09 → 2026-07"
   countries: PosterCountry[];
   cities: { name: string; lng?: number; lat?: number }[];
-  places: string[];
   visitedCodes: string[];
 };
 
@@ -266,7 +262,7 @@ function drawMap(ctx: Ctx, data: PosterData, x: number, y: number, w: number, h:
     if (px < 0 || py < 0 || px > w || py > h) continue;
     mapCtx.fillStyle = style.dot;
     mapCtx.beginPath();
-    mapCtx.arc(px, py, 3.6, 0, Math.PI * 2);
+    mapCtx.arc(px, py, 2.2, 0, Math.PI * 2);
     mapCtx.fill();
   }
   // Feather the edges so there's no rectangle around the map.
@@ -294,8 +290,6 @@ const statList = (data: PosterData) =>
   [
     { n: data.countryCount, value: pad(data.countryCount), label: plural(data.countryCount, "country", "countries") },
     { n: data.cityCount, value: pad(data.cityCount), label: plural(data.cityCount, "city", "cities") },
-    { n: data.placeCount, value: pad(data.placeCount), label: plural(data.placeCount, "place", "places") },
-    { n: data.tripCount, value: pad(data.tripCount), label: plural(data.tripCount, "trip", "trips") },
   ].filter((stat, index) => index === 0 || stat.n > 0);
 
 function gridTemplate(ctx: Ctx, data: PosterData) {
@@ -344,10 +338,6 @@ function gridTemplate(ctx: Ctx, data: PosterData) {
     setFont(ctx, 500, 12);
     text(ctx, `+${data.countries.length - 6} more`, 62, y + 18, "rgba(169,198,227,.7)");
   }
-  setFont(ctx, 400, 11);
-  ctx.globalAlpha = 0.75;
-  wrap(ctx, data.places.join(" · "), 34, 900, W - 68, 16, 3, ink);
-  ctx.globalAlpha = 1;
   grain(ctx, 0.12);
 }
 
@@ -438,15 +428,13 @@ function blueTemplate(ctx: Ctx, data: PosterData) {
     text(ctx, country.name.toUpperCase(), anchorX, 626, "#fff", align, 220);
     setFont(ctx, 600, 12);
     text(ctx, [country.when, country.cities.join(", ")].filter(Boolean).join(" · ").toUpperCase(), anchorX, 646, "rgba(255,255,255,.85)", align, 220);
-    setFont(ctx, 400, 13);
-    if (country.places.length) wrap(ctx, country.places.join(", "), anchorX, 668, 220, 18, 2, "#fff", align);
     const city = data.cities.find((entry) => country.cities.includes(entry.name) && entry.lng !== undefined && entry.lat !== undefined);
     if (city) {
       const point = toPoster(city.lng!, city.lat!);
       line(ctx, point.x, point.y, right ? W - 70 : 70, 604, "rgba(255,255,255,.8)");
       ctx.fillStyle = "#fff";
       ctx.beginPath();
-      ctx.arc(point.x, point.y, 5.5, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
   });
@@ -480,7 +468,7 @@ function paleTemplate(ctx: Ctx, data: PosterData) {
   text(ctx, pad(data.countryCount), 40, 362, ink);
   const bigW = ctx.measureText(pad(data.countryCount)).width;
   setFont(ctx, 700, 15);
-  [plural(data.countryCount, "country", "countries"), data.cityCount ? `${pad(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${pad(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).forEach((entry, index) =>
+  [plural(data.countryCount, "country", "countries"), data.cityCount ? `${pad(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : ""].filter(Boolean).forEach((entry, index) =>
     text(ctx, entry, 40 + bigW + 14, 306 + index * 20, ink),
   );
   drawMap(ctx, data, 150, 300, 380, 320, { on: ink, off: "rgba(27,42,160,.06)", stroke: "rgba(27,42,160,.35)", dot: "#ffffff" });
@@ -492,15 +480,9 @@ function paleTemplate(ctx: Ctx, data: PosterData) {
     text(ctx, country.name.toUpperCase(), 70, y, ink, "left", 160);
     setFont(ctx, 600, 13);
     text(ctx, country.cities.join(" · "), 240, y, ink, "left", 170);
-    setFont(ctx, 700, 12);
-    if (country.places.length) text(ctx, `${country.places.length} ${plural(country.places.length, "place", "places")}`, W - 44, y, ink, "right");
     line(ctx, 44, y + 11, W - 44, y + 11, "rgba(27,42,160,.25)");
     y += 32;
   }
-  setFont(ctx, 600, 11);
-  ctx.globalAlpha = 0.75;
-  wrap(ctx, data.places.join(" · "), 44, 892, W - 88, 16, 3, ink);
-  ctx.globalAlpha = 1;
   grain(ctx, 0.1);
 }
 
@@ -559,7 +541,7 @@ function serifTemplate(ctx: Ctx, data: PosterData) {
   setFont(ctx, 400, 64, serif);
   text(ctx, "Been there.", W / 2, 262, "#fff", "center");
   setFont(ctx, 400, 21, serif, "italic");
-  const extra = [data.cityCount ? `${word(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : "", data.placeCount ? `${word(data.placeCount)} ${plural(data.placeCount, "place", "places")}` : ""].filter(Boolean).join(", ");
+  const extra = [data.cityCount ? `${word(data.cityCount)} ${plural(data.cityCount, "city", "cities")}` : ""].filter(Boolean).join(", ");
   wrap(ctx, extra ? `${posterSubtitle(data)} — ${extra}` : posterSubtitle(data), W / 2, 300, W - 70, 26, 2, "#fff", "center");
   drawMap(ctx, data, 80, 388, 380, 330, { on: "rgba(255,255,255,.95)", off: "rgba(255,255,255,.1)", stroke: "rgba(255,255,255,.35)", dot: "#1f5ef0" });
   let y = 752;
