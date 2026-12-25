@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   aspectsForCategory,
   countries,
@@ -28,9 +28,16 @@ import { europeMapShapes, europeMapViewBox } from "./europe-map";
 import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 import { loadGsap, useBatchReveal } from "./batch-reveal";
+import { isMorphing, morphPhoto, pageChanging, rememberTaps, returnPhoto, tappedPhoto } from "./photo-morph";
 import { TransferSheet } from "./transfer-sheet";
 import { PosterSheet } from "./poster-sheet";
 import type { PosterData } from "./poster-canvas";
+import { enableOffline } from "./offline";
+import type { ReplayData, ReplayStop } from "./replay-film";
+
+// The replay brings its own world map, so it loads once the app is up rather than with it.
+const loadReplayPlayer = () => import("./replay-player");
+const ReplayPlayer = lazy(() => loadReplayPlayer().then((module) => ({ default: module.ReplayPlayer })));
 
 type Page = "home" | "feed" | "search" | "trips" | "tripEdit" | "saved" | "detail" | "share" | "profile" | "country" | "myReviews" | "christmas";
 type Lang = "en" | "zh";
@@ -2197,6 +2204,11 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // Warm up the animation library so scroll reveals are ready before their lists paint.
   useEffect(() => {
     loadGsap();
+    // After the first screen has settled, so it never competes with it for the connection.
+    const timer = window.setTimeout(() => {
+      loadReplayPlayer().then(enableOffline, enableOffline);
+    }, 3000);
+    return () => window.clearTimeout(timer);
   }, []);
   const [reloadKey, setReloadKey] = useState(0);
   // The collection sheet open on the home page, so "back" from a place returns to it.
@@ -2420,6 +2432,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // switching tabs fades. Each page keeps its scroll position for when you come back.
   const navigateTo = (nextPage: Page) => {
     if (nextPage === page) return;
+    pageChanging();
     scrollMemory.current[page] = window.scrollY;
     const from = pageDepth[page];
     const to = pageDepth[nextPage];
@@ -2433,15 +2446,28 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
 
   // A page between a tab and a place (a country page, my reviews) that "back" should return to.
   const [hubPage, setHubPage] = useState<Page | null>(null);
-  const goBack = () => navigateTo(hubPage && page !== hubPage ? hubPage : returnTo);
+  const goBack = () => {
+    const leave = () => navigateTo(hubPage && page !== hubPage ? hubPage : returnTo);
+    // Leaving a place: its photo shrinks back into the card it came from.
+    const hero = page === "detail" ? document.querySelector<HTMLElement>(".detail-hero") : null;
+    if (!morphPhoto(hero, leave, () => returnPhoto(selected.id, cardPosition.current))) leave();
+  };
+  // Which of the place's photos on the page was tapped, when it's shown more than once.
+  const cardPosition = useRef(0);
+  useEffect(rememberTaps, []);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: pendingScroll.current, behavior: "instant" });
   }, [page, selected.id]);
 
   const openPlace = (place: Place) => {
-    setSelected(place);
-    navigateTo("detail");
+    const open = () => {
+      setSelected(place);
+      navigateTo("detail");
+    };
+    const card = tappedPhoto(place.id);
+    cardPosition.current = card?.position ?? 0;
+    if (!morphPhoto(card?.photo ?? null, open, () => document.querySelector<HTMLElement>(".detail-hero"))) open();
   };
 
   // Returns false when the phone has no room left to store it.
@@ -2717,7 +2743,11 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               }}
               onAdd={(countryCode) => openTripEditor(null, countryCode)}
               onEdit={(tripId) => openTripEditor(tripId)}
-              onOpenPlace={openPlace}
+              onOpenPlace={(place, fromCountry) => {
+                // Coming back from a place finds the country page it was opened from.
+                setFocusCountry(fromCountry ?? null);
+                openPlace(place);
+              }}
               onShare={openShare}
               onMarkVisited={toggleQuickVisited}
             />
@@ -3244,6 +3274,7 @@ const minimumFeedPosts = 4;
 // What's new, newest first: a short title and a few words each. Add an entry at the top for
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
+  { id: "2026-12-25-replay", icon: "play_circle", title: { zh: "旅程回放", en: "Trip replay" }, body: { zh: "在「旅途」的地图上点回放，看着你的旅程飞过地球，还能存成视频。", en: "Tap Replay on the Trips map to fly through your trips, and save it as a video." } },
   { id: "2026-11-21-posters", icon: "ios_share", title: { zh: "旅途海报", en: "Trip posters" }, body: { zh: "在「旅途」右上角点分享按钮，生成你的 Been there. 海报，有 7 种样式可选。", en: "Tap the share button at the top of Trips to make your Been there. poster, in 7 styles." } },
   { id: "2026-11-21-swipe-back", icon: "swipe_right", title: { zh: "左滑返回", en: "Swipe back" }, body: { zh: "从屏幕左边缘往右滑，就能回到上一页。", en: "Swipe in from the left edge to go back." } },
   { id: "2026-11-21-map-zoom", icon: "zoom_in", title: { zh: "地图可以放大", en: "Zoom the map" }, body: { zh: "两指捏合放大欧洲地图，小国家也能点到。", en: "Pinch the Europe map to zoom in and reach small countries." } },
@@ -3461,6 +3492,7 @@ function DiscoveryPage({
   setLang: (lang: Lang) => void;
   profileName: string;
   litCount: number;
+  // The "where next" board: its shuffled cities, and which one is up (null = closed).
   onOpenTrips: () => void;
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
@@ -3515,7 +3547,7 @@ function DiscoveryPage({
         </h1>
         {/* A small personal line: who you are and how far you've got. */}
         {(name || litCount > 0) && (
-          <p className="mt-3 text-sm font-semibold text-slate-600">
+          <p className="mt-3 text-[15px] font-bold tracking-[-0.01em] text-slate-900">
             {lang === "zh"
               ? [name, litCount > 0 ? `已点亮 ${litCount} 个国家` : "下一站去哪？"].filter(Boolean).join("，")
               : [name, litCount > 0 ? `${litCount} ${litCount === 1 ? "country" : "countries"} lit up` : "where to first?"].filter(Boolean).join(" · ")}
@@ -3524,7 +3556,7 @@ function DiscoveryPage({
       </header>
 
       <button
-        className="glass-btn flex w-full items-center gap-2 rounded-full px-4 py-2.5 text-left text-sm text-slate-500 transition active:scale-[0.99]"
+        className="glass-btn flex w-full items-center gap-2 rounded-full bg-white/70! px-4 py-3 text-left text-sm font-semibold text-slate-600 transition active:scale-[0.99]"
         onClick={onOpenSearch}
       >
         <span className="text-sky-500"><Icon name="search" /></span>
@@ -3561,7 +3593,6 @@ function DiscoveryPage({
       <CountryStrip lang={lang} places={allPlaces} onBrowseCountry={onBrowseCountry} />
 
       <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} openId={openCollection} setOpenId={setOpenCollection} />
-
     </div>
   );
 }
@@ -3859,7 +3890,7 @@ function YourTrips({
                   {/* The best-known sights here that aren't in your list yet: tap one to add it. */}
                   {suggestions.length > 0 && (
                     <div className={mine.length > 0 ? "mt-1.5" : ""}>
-                      <p className="px-1.5 text-[11px] font-bold text-slate-400">{lang === "zh" ? "去过这些吗？点一下加上" : "Been to these? Tap to add"}</p>
+                      <p className="px-1.5 text-[11px] font-bold text-slate-600">{lang === "zh" ? "去过这些吗？点一下加上" : "Been to these? Tap to add"}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5 px-1">
                         {suggestions.map((place) => {
                           const shown = localizePlace(place, lang);
@@ -4297,9 +4328,10 @@ function FeatureCard({
           </span>
           <span className="relative -mt-7 block px-1 text-slate-900">
             <span className="block truncate text-[1.35rem] font-black leading-tight tracking-[-0.03em]">{displayPlace.name}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-              <Flag code={place.country} className="h-3 w-3" round />
-              <span className="truncate">
+            <span className="soft-halo mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+              <Flag code={place.country} className="h-3 w-3 shrink-0" round />
+              {/* Room around the words, so cutting long ones short doesn't cut the glow. */}
+              <span className="-m-3 truncate p-3">
                 {placeSubtitle(displayPlace, lang)}
               </span>
             </span>
@@ -4634,13 +4666,13 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
       <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">
         {c.exploreByCountry}
       </h2>
-      <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 no-scrollbar">
+      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 no-scrollbar">
         {ordered.map((item) => (
-          <button key={item.code} className="flex w-12 shrink-0 flex-col items-center gap-1 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
+          <button key={item.code} className="flex min-w-14 shrink-0 flex-col items-center gap-1.5 transition active:scale-95" onClick={() => onBrowseCountry(item.code)}>
             <span className="grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_22px_-12px_rgba(15,26,102,0.55)]">
               <Flag code={item.code} className="h-12 w-12 opacity-95 !ring-0" round />
             </span>
-            <span className="w-full truncate text-center text-[11px] font-bold text-slate-600">{item[lang]}</span>
+            <span className="soft-halo whitespace-nowrap text-center text-[11px] font-semibold text-slate-700">{item[lang]}</span>
           </button>
         ))}
       </div>
@@ -4911,7 +4943,7 @@ function SharePost({
           {teamPick ? (
             <p className="mt-0.5 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-600">{c.teamPickBadge}</p>
           ) : (
-            place.createdAt && <p className="text-[11px] font-semibold text-slate-400">{timeAgo(place.createdAt, lang)}</p>
+            place.createdAt && <p className="text-[11px] font-semibold text-slate-600">{timeAgo(place.createdAt, lang)}</p>
           )}
         </div>
         <button
@@ -4929,7 +4961,7 @@ function SharePost({
             <Flag code={place.country} className="h-3 w-3" round />
             <span className="truncate">{displayPlace.name}</span>
           </span>
-          <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">
+          <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-600">
             {placeSubtitle(displayPlace, lang)}
           </span>
         </span>
@@ -4952,7 +4984,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-slate-800">{review.author}</p>
-          <p className="text-[11px] font-semibold text-slate-400">{timeAgo(review.createdAt, lang)}</p>
+          <p className="text-[11px] font-semibold text-slate-600">{timeAgo(review.createdAt, lang)}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-600">
           <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>rate_review</span> {c.reviewedBadge}
@@ -4965,7 +4997,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
             <Flag code={place.country} className="h-3 w-3" round />
             <span className="truncate">{displayPlace.name}</span>
           </span>
-          <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-400">{placeSubtitle(displayPlace, lang)}</span>
+          <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-semibold text-slate-600">{placeSubtitle(displayPlace, lang)}</span>
         </span>
         {review.photo ? (
           <span className="relative h-24 w-24 shrink-0">
@@ -5315,7 +5347,7 @@ function DetailPage({
           <PlaceImage place={displayPlace} className="h-full w-full object-cover" />
           <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-900/35 to-transparent" />
         </span>
-        <div className="absolute left-5 right-5 top-5 flex items-center justify-between">
+        <div className="detail-bar absolute left-5 right-5 top-5 flex items-center justify-between">
           <button data-back className="glass-icon" onClick={onBack} aria-label="Back">
             <Icon name="arrow_back_ios_new" />
           </button>
@@ -6337,16 +6369,76 @@ const microstateDots: { code: CountryCode; lon: number; lat: number }[] = [
   { code: "MT", lon: 14.45, lat: 35.9 },
 ];
 
+// One country filling with its colour from where you touched it (or draining back to there).
+function MapFlood({ id, d, color, from, delay, drain, onDone }: { id: string; d: string; color: string; from?: { x: number; y: number }; delay: number; drain: boolean; onDone: () => void }) {
+  const pathRef = useRef<SVGPathElement | null>(null);
+  const circleRef = useRef<SVGCircleElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+  const [startX, startY] = [from?.x, from?.y];
+  useLayoutEffect(() => {
+    const [path, circle, ring] = [pathRef.current, circleRef.current, ringRef.current];
+    if (!path || !circle || !ring) return;
+    const box = path.getBBox();
+    const x = startX ?? box.x + box.width / 2;
+    const y = startY ?? box.y + box.height / 2;
+    // Far enough to reach the country's furthest corner.
+    const reach = Math.hypot(Math.max(x - box.x, box.x + box.width - x), Math.max(y - box.y, box.y + box.height - y));
+    for (const item of [circle, ring]) {
+      item.setAttribute("cx", String(x));
+      item.setAttribute("cy", String(y));
+      item.setAttribute("r", "0");
+    }
+    const length = 520 + Math.min(420, reach * 2);
+    let frame = 0;
+    let began = 0;
+    const tick = (now: number) => {
+      began ||= now + delay;
+      const t = Math.min(1, Math.max(0, (now - began) / length));
+      const e = 1 - (1 - t) ** 3;
+      circle.setAttribute("r", String(reach * (drain ? 1 - e : e)));
+      ring.setAttribute("r", String(drain ? 0 : e * (reach * 0.6 + 40)));
+      ring.setAttribute("opacity", String(t > 0 ? 1 - t : 0));
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else done.current();
+    };
+    if (drain) circle.setAttribute("r", String(reach));
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [startX, startY, delay, drain]);
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      <clipPath id={id}>
+        <circle ref={circleRef} r={0} />
+      </clipPath>
+      <path ref={pathRef} d={d} fill={color} stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" clipPath={`url(#${id})`} />
+      <circle ref={ringRef} r={0} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+
+// Your countries colour in one after another the first time the map shows after opening the app.
+let mapIntroPlayed = false;
+
 function EuropeMap({
   lang,
   visitedCountries,
   setVisitedCountries,
   trips,
+  route,
+  onReplay,
 }: {
   lang: Lang;
   visitedCountries: string[];
   setVisitedCountries: (codes: string[]) => void;
   trips: Trip[];
+  // Where you've been, in order: a dot for each city, joined by a line.
+  route: { lng: number; lat: number }[];
+  // Opens the trip replay; missing until a country is lit.
+  onReplay?: () => void;
 }) {
   const c = copy[lang];
   const [hover, setHover] = useState<{ code: string; x: number; y: number } | null>(null);
@@ -6423,8 +6515,25 @@ function EuropeMap({
     else gesture.current = null;
   };
   const zoomed = view.scale > 1.01;
-  const toggle = (code: string) =>
-    setVisitedCountries(visitedCountries.includes(code) ? visitedCountries.filter((item) => item !== code) : [...visitedCountries, code]);
+  // Countries whose colour is on the move right now, and where it spreads from.
+  type Flood = { from?: { x: number; y: number }; delay: number; drain: boolean; key: number };
+  const [floods, setFloods] = useState<Record<string, Flood>>(() => {
+    if (mapIntroPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return {};
+    return Object.fromEntries(visitedCountries.map((code, index) => [code, { delay: 350 + index * 110, drain: false, key: 0 }]));
+  });
+  const [intro] = useState(() => !mapIntroPlayed);
+  useEffect(() => {
+    mapIntroPlayed = true;
+  }, []);
+  const endFlood = (code: string) => setFloods((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== code)));
+  const toggle = (code: string, from?: { x: number; y: number }) => {
+    const lit = visitedCountries.includes(code);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setFloods((current) => ({ ...current, [code]: { from, delay: 0, drain: lit, key: (current[code]?.key ?? 0) + 1 } }));
+      if (!lit) navigator.vibrate?.(10);
+    }
+    setVisitedCountries(lit ? visitedCountries.filter((item) => item !== code) : [...visitedCountries, code]);
+  };
   // Cities come from the trip journal, e.g. two UK trips to London and Edinburgh.
   const citiesIn = (code: string) =>
     Array.from(new Set(trips.filter((trip) => trip.country === code && trip.city.trim()).map((trip) => localizeCity(trip.city.trim(), lang))));
@@ -6443,7 +6552,18 @@ function EuropeMap({
     if (!box) return;
     setHover({ code, x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 });
   };
-  const fillFor = (code: string) => (visitedCountries.includes(code) ? (flagColors[code] ?? defaultFlag).base : "#dbeafe");
+  const fillFor = (code: string) => (visitedCountries.includes(code) && !floods[code] ? (flagColors[code] ?? defaultFlag).base : "#dbeafe");
+  // The line through your cities: a gentle arch between each stop and the next.
+  const points = route.map((stop) => projectToMap(stop.lng, stop.lat));
+  const routePath = points
+    .map((point, index) => {
+      if (index === 0) return `M${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+      const before = points[index - 1];
+      const lift = Math.hypot(point.x - before.x, point.y - before.y) * 0.22;
+      return `Q${((point.x + before.x) / 2).toFixed(1)},${((point.y + before.y) / 2 - lift).toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+    })
+    .join("");
+  const thin = 1 / view.scale ** 0.75;
   const interactive = (code: string) => ({
     role: "button",
     tabIndex: 0,
@@ -6453,7 +6573,8 @@ function EuropeMap({
     onClick: (event: React.MouseEvent<SVGElement>) => {
       // The end of a drag or pinch isn't a tap.
       if (dragged.current) return;
-      toggle(code);
+      const point = toMap(event.clientX, event.clientY);
+      toggle(code, { x: (point.x - view.x) / view.scale, y: (point.y - view.y) / view.scale });
       showAt(code, event);
     },
     onMouseMove: (event: React.MouseEvent<SVGElement>) => showAt(code, event),
@@ -6468,8 +6589,18 @@ function EuropeMap({
   });
   return (
     <section className="glass-card rounded-[2rem] p-4">
-      <h2 className="text-lg font-bold">{c.europeMap}</h2>
-      <p className="mt-1 text-xs font-semibold text-slate-400">{c.europeMapHint}</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold">{c.europeMap}</h2>
+          <p className="mt-1 text-xs font-semibold text-slate-500">{c.europeMapHint}</p>
+        </div>
+        {onReplay && (
+          <button className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-slate-900 pl-2.5 pr-4 text-sm font-bold text-white transition active:scale-95" onClick={onReplay}>
+            <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
+            {lang === "zh" ? "回放" : "Replay"}
+          </button>
+        )}
+      </div>
       <div className="relative mt-3">
       <svg
         ref={svgRef}
@@ -6494,8 +6625,37 @@ function EuropeMap({
           )}
           {microstateDots.map((dot) => {
             const point = projectToMap(dot.lon, dot.lat);
-            return <circle key={dot.code} cx={point.x} cy={point.y} r={7 / Math.sqrt(view.scale)} fill={fillFor(dot.code)} stroke="#ffffff" strokeWidth={2} vectorEffect="non-scaling-stroke" {...interactive(dot.code)} />;
+            return <circle key={dot.code} cx={point.x} cy={point.y} r={7 / Math.sqrt(view.scale)} fill={visitedCountries.includes(dot.code) ? (flagColors[dot.code] ?? defaultFlag).base : "#dbeafe"} stroke="#ffffff" strokeWidth={2} vectorEffect="non-scaling-stroke" {...interactive(dot.code)} />;
           })}
+          {Object.entries(floods).map(([code, flood]) => {
+            const shape = europeMapShapes.find((item) => item.code === code);
+            if (!shape) return null;
+            return (
+              <MapFlood
+                key={`${code}-${flood.key}`}
+                id={`flood-${code}`}
+                d={shape.d}
+                color={(flagColors[code] ?? defaultFlag).base}
+                from={flood.from}
+                delay={flood.delay}
+                drain={flood.drain}
+                onDone={() => endFlood(code)}
+              />
+            );
+          })}
+          {points.length > 0 && (
+            <g className={intro ? "map-route" : undefined} pointerEvents="none" aria-hidden="true">
+              {points.length > 1 && (
+                <>
+                  <path d={routePath} pathLength={1} fill="none" stroke="#ffffff" strokeOpacity={0.85} strokeWidth={6 * thin} strokeLinecap="round" strokeLinejoin="round" />
+                  <path d={routePath} pathLength={1} fill="none" stroke="#0f172a" strokeWidth={2.6 * thin} strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              )}
+              {points.map((point, index) => (
+                <circle key={index} cx={point.x} cy={point.y} r={5 * thin} fill="#ffffff" stroke="#0f172a" strokeWidth={2.6 * thin} style={{ "--i": index } as React.CSSProperties} />
+              ))}
+            </g>
+          )}
         </g>
       </svg>
       <div className="absolute right-2 top-2 flex flex-col gap-1.5">
@@ -6571,6 +6731,8 @@ function CountrySheet({
 }) {
   const c = copy[lang];
   const [pickingCover, setPickingCover] = useState(false);
+  // Back from one of its places, the page is simply there rather than sliding up again.
+  const [instant] = useState(isMorphing);
   const checkedIn = places.filter((place) => visitedPlaceIds.includes(place.id));
   // The full city list, and the field to add one, open in a sheet.
   const [citySheet, setCitySheet] = useState(false);
@@ -6642,7 +6804,7 @@ function CountrySheet({
   const notYet = famousFirst(code, places).filter((place) => !seenPlaces.has(place.id)).slice(0, been.length === 0 ? 6 : 4);
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#ecebe8]" role="dialog" aria-modal="true" aria-label={countryName(code, lang)}>
-      <div className="sheet-up relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12">
+      <div className={`${instant ? "" : "sheet-up"} relative mx-auto min-h-full w-full max-w-md overflow-hidden pb-12`}>
         <CountryGlow code={code} />
         <GreetingHero
           lang={lang}
@@ -7088,6 +7250,65 @@ function buildPosterData(name: string, visitedCountries: string[], trips: Trip[]
   };
 }
 
+// The stops of the trip replay, from the same records as the posters and in the same English:
+// your trips in order, each followed by the other cities you marked in that country, then the
+// countries you lit up without writing a trip.
+function buildReplayData(name: string, records: CityRecords & { visitedCountries: string[] }, covers: Record<string, TripCover>): ReplayData {
+  const { trips, places, visitedPlaceIds, visitedCountries } = records;
+  const poster = buildPosterData(name, visitedCountries, trips, places, visitedPlaceIds, records.visitedCities);
+  const coords = new Map([...cityCoords, ...exchangeCities].map((city) => [city.name.toLowerCase(), city]));
+  const color = (code: string) => (flagColors[code] ?? defaultFlag).base;
+  const been = places.filter((place) => visitedPlaceIds.includes(place.id) || trips.some((trip) => trip.placeIds.includes(place.id)));
+  const usedPhotos = new Set<string>();
+  const photosFor = (code: string, city: string, placeIds: string[] = []) => {
+    const cover = covers[code];
+    const own = cover?.photo && !usedPhotos.has(cover.photo) ? [cover.photo] : [];
+    // The trip's own places first, then others you went to in that city.
+    const near = been.filter((place) => place.country === code && place.image && (placeIds.includes(place.id) || (city && sameCity(place.city, city))));
+    const ranked = [...near].sort((a, b) => Number(placeIds.includes(b.id)) - Number(placeIds.includes(a.id)) || Number(b.id === cover?.placeId) - Number(a.id === cover?.placeId));
+    const picked = [...own, ...ranked.map((place) => place.image!)].filter((photo) => !usedPhotos.has(photo)).slice(0, 2);
+    picked.forEach((photo) => usedPhotos.add(photo));
+    return picked;
+  };
+  const stops: ReplayStop[] = [];
+  const add = (code: string, city: string, when: string, placeIds?: string[]) => {
+    const country = countryName(code, "en");
+    const found = coords.get(city.toLowerCase());
+    stops.push({ title: city || country, country, code, color: color(code), when, lng: found?.lng, lat: found?.lat, photos: photosFor(code, city, placeIds) });
+  };
+  const doneCities = new Set<string>();
+  const doneCountries = new Set<string>();
+  const addOthers = (code: string) => {
+    if (doneCountries.has(code)) return;
+    doneCountries.add(code);
+    const tripCities = trips.filter((trip) => trip.country === code).map((trip) => localizeCity(trip.city.trim(), "en").toLowerCase());
+    const others = (poster.countries.find((country) => country.code === code)?.cities ?? []).filter((city) => !tripCities.includes(city.toLowerCase()) && coords.has(city.toLowerCase()));
+    others.forEach((city) => add(code, city, ""));
+    if (others.length === 0 && !stops.some((stop) => stop.code === code)) add(code, "", "");
+  };
+  const ordered = [...trips].sort((a, b) => (a.month || a.createdAt.slice(0, 7)).localeCompare(b.month || b.createdAt.slice(0, 7)) || a.createdAt.localeCompare(b.createdAt));
+  for (const trip of ordered) {
+    const typed = localizeCity(trip.city.trim(), "en");
+    // A name only known in Chinese, or a place that isn't a city, shows as the country.
+    const city = /\p{Script=Han}/u.test(typed) ? "" : typed;
+    const key = `${trip.country}:${city.toLowerCase()}`;
+    // The same city twice in a row isn't a journey.
+    if (stops.at(-1) && doneCities.has(key) && stops.at(-1)!.title === (city || countryName(trip.country, "en"))) continue;
+    doneCities.add(key);
+    add(trip.country, city, posterRange([trip.month]).short, trip.placeIds);
+    addOthers(trip.country);
+  }
+  visitedCountries.forEach(addOthers);
+  return {
+    name: poster.name,
+    period: poster.periodShort,
+    countryCount: poster.countryCount,
+    cityCount: poster.cityCount,
+    countries: poster.visitedCodes.map((code) => ({ code, color: color(code) })),
+    stops: stops.slice(0, 40),
+  };
+}
+
 function TripsPage({
   lang,
   profileName,
@@ -7121,7 +7342,7 @@ function TripsPage({
   onBrowseCountry: (countryCode: string) => void;
   onAdd: (countryCode?: string) => void;
   onEdit: (tripId: string) => void;
-  onOpenPlace: (place: Place) => void;
+  onOpenPlace: (place: Place, fromCountry?: string) => void;
   onShare: (countryCode?: CountryCode, city?: string, name?: string) => void;
   // One tap on a suggested sight: mark it as a place you went (it also lights the country).
   onMarkVisited: (place: Place) => void;
@@ -7129,6 +7350,7 @@ function TripsPage({
   const c = copy[lang];
   const [openCountry, setOpenCountry] = useState<string | null>(initialCountry);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [replay, setReplay] = useState<ReplayData | null>(null);
   const [covers, setCovers] = useState<Record<string, TripCover>>(loadTripCovers);
   const changeCover = (code: string, cover: TripCover | null) => {
     const next = { ...covers };
@@ -7138,6 +7360,8 @@ function TripsPage({
     saveTripCovers(next);
     setCovers(next);
   };
+  const replayData = () => buildReplayData(profileName, { trips, places, visitedPlaceIds, visitedCities, visitedCountries }, covers);
+  const route = replayData().stops.flatMap((stop) => (stop.lng !== undefined && stop.lat !== undefined ? [{ lng: stop.lng, lat: stop.lat }] : []));
   // Newest trip first: by month when given, otherwise by when it was written down.
   const sorted = [...trips].sort((a, b) => (b.month || b.createdAt.slice(0, 7)).localeCompare(a.month || a.createdAt.slice(0, 7)) || b.createdAt.localeCompare(a.createdAt));
   return (
@@ -7171,7 +7395,19 @@ function TripsPage({
           </div>
         }
       />
-      <EuropeMap lang={lang} visitedCountries={visitedCountries} setVisitedCountries={setVisitedCountries} trips={trips} />
+      <EuropeMap
+        lang={lang}
+        visitedCountries={visitedCountries}
+        setVisitedCountries={setVisitedCountries}
+        trips={trips}
+        route={route}
+        onReplay={visitedCountries.length > 0 ? () => setReplay(replayData()) : undefined}
+      />
+      {replay && (
+        <Suspense fallback={null}>
+          <ReplayPlayer lang={lang} data={replay} onClose={() => setReplay(null)} />
+        </Suspense>
+      )}
       {posterOpen && (
         <PosterSheet lang={lang} data={buildPosterData(profileName, visitedCountries, trips, places, visitedPlaceIds, visitedCities)} onClose={() => setPosterOpen(false)} />
       )}
@@ -7184,7 +7420,7 @@ function TripsPage({
         visitedPlaceIds={visitedPlaceIds}
         onAdd={onAdd}
         onMarkVisited={onMarkVisited}
-        onOpenPlace={onOpenPlace}
+        onOpenPlace={(place) => onOpenPlace(place)}
         onOpenCountry={setOpenCountry}
       />
       {openCountry && (
@@ -7203,7 +7439,7 @@ function TripsPage({
           }}
           onAddTrip={() => onAdd(openCountry)}
           onEditTrip={onEdit}
-          onOpenPlace={onOpenPlace}
+          onOpenPlace={(place) => onOpenPlace(place, openCountry)}
           onShare={() => onShare(openCountry as CountryCode)}
           onBrowse={() => onBrowseCountry(openCountry)}
           onMarkVisited={onMarkVisited}
@@ -8063,7 +8299,7 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
   const activeIndex = items.findIndex((item) => item.page === navPage);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <nav className="bottom-nav fixed inset-x-0 bottom-0 z-50 px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="relative mx-auto grid h-16 max-w-sm grid-cols-5 items-center rounded-full border border-white/80 bg-white/60 px-2 shadow-[0_16px_36px_-20px_rgba(15,26,102,0.55)] backdrop-blur-xl">
         {activeIndex >= 0 && (
           <span
@@ -8985,7 +9221,7 @@ const categoryArt: Record<string, { icon: string; gradient: string }> = {
 
 // Places without a photo get a colored tile based on their category.
 function PlaceImage({ place, className }: { place: Place; className: string }) {
-  if (place.image) return <img alt="" className={className} src={place.image} />;
+  if (place.image) return <img alt="" className={className} src={place.image} data-photo={place.id} />;
   const art = categoryArt[place.category] ?? categoryArt["City Walk"];
   return (
     <div className={`${className} grid place-items-center bg-gradient-to-br ${art.gradient} text-white`} aria-hidden="true">
