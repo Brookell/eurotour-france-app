@@ -33,7 +33,6 @@ import { TransferSheet } from "./transfer-sheet";
 import { PosterSheet } from "./poster-sheet";
 import type { PosterData } from "./poster-canvas";
 import { enableOffline } from "./offline";
-import { boardColumns, WhereNextBoard, WhereNextTile, type NextCity } from "./where-next";
 import type { ReplayData, ReplayStop } from "./replay-film";
 
 // The replay brings its own world map, so it loads once the app is up rather than with it.
@@ -2429,43 +2428,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     }));
   };
 
-  // "Where next": cities with photos that you haven't been to, shuffled each time it opens.
-  // Kept here, so coming back from a place finds the board on the same city.
-  const [nextCities, setNextCities] = useState<NextCity[]>([]);
-  const [nextIndex, setNextIndex] = useState<number | null>(null);
-  const findNext = () => {
-    const found = new Map<string, Place[]>();
-    for (const place of places) {
-      if (!place.image || !isCity(place.city)) continue;
-      const city = localizeCity(place.city.trim(), "en");
-      if (/\p{Script=Han}/u.test(city) || city.length > boardColumns || countryName(place.country, "en").length > boardColumns) continue;
-      found.set(`${place.country}:${city}`, [...(found.get(`${place.country}:${city}`) ?? []), place]);
-    }
-    const been = new Set(countries.flatMap(({ code }) => citiesIn(code, { trips, places, visitedPlaceIds: visited, visitedCities }).map((city) => `${code}:${city.toLowerCase()}`)));
-    const cities = [...found]
-      .filter(([key]) => !been.has(`${key.slice(0, 3)}${key.slice(3).toLowerCase()}`))
-      .map(([key, inCity]): NextCity => {
-        const code = key.slice(0, 2);
-        const city = key.slice(3);
-        return {
-          key,
-          city,
-          country: countryName(code, "en"),
-          label: `${localizeCity(city, lang)} ${countryName(code, lang)}`,
-          places: inCity.slice(0, 6).map((place) => {
-            const shown = localizePlace(place, lang);
-            return { id: place.id, image: place.image!, title: shown.name, subtitle: placeSubtitle(shown, lang) };
-          }),
-        };
-      });
-    for (let index = cities.length - 1; index > 0; index -= 1) {
-      const other = Math.floor(Math.random() * (index + 1));
-      [cities[index], cities[other]] = [cities[other], cities[index]];
-    }
-    setNextCities(cities);
-    setNextIndex(cities.length > 0 ? 0 : null);
-  };
-
   // Going deeper (tab -> place -> review) expands or slides in; coming back reverses it;
   // switching tabs fades. Each page keeps its scroll position for when you come back.
   const navigateTo = (nextPage: Page) => {
@@ -2648,10 +2610,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onSave={toggleSaved}
               saved={wanted}
               onOpenChristmas={() => navigateTo("christmas")}
-              nextCities={nextCities}
-              nextIndex={nextIndex}
-              setNextIndex={setNextIndex}
-              onFindNext={findNext}
             />
           )}
           {onboarded && page === "christmas" && showChristmas() && (
@@ -3317,7 +3275,6 @@ const minimumFeedPosts = 4;
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
   { id: "2026-12-25-replay", icon: "play_circle", title: { zh: "旅程回放", en: "Trip replay" }, body: { zh: "在「旅途」的地图上点回放，看着你的旅程飞过地球，还能存成视频。", en: "Tap Replay on the Trips map to fly through your trips, and save it as a video." } },
-  { id: "2026-12-25-next", icon: "flight_takeoff", title: { zh: "下一站去哪", en: "Where next" }, body: { zh: "点首页标题旁的问号，翻出一座你还没去过的城市。", en: "Tap the question mark on the home page for a city you haven't been to." } },
   { id: "2026-11-21-posters", icon: "ios_share", title: { zh: "旅途海报", en: "Trip posters" }, body: { zh: "在「旅途」右上角点分享按钮，生成你的 Been there. 海报，有 7 种样式可选。", en: "Tap the share button at the top of Trips to make your Been there. poster, in 7 styles." } },
   { id: "2026-11-21-swipe-back", icon: "swipe_right", title: { zh: "左滑返回", en: "Swipe back" }, body: { zh: "从屏幕左边缘往右滑，就能回到上一页。", en: "Swipe in from the left edge to go back." } },
   { id: "2026-11-21-map-zoom", icon: "zoom_in", title: { zh: "地图可以放大", en: "Zoom the map" }, body: { zh: "两指捏合放大欧洲地图，小国家也能点到。", en: "Pinch the Europe map to zoom in and reach small countries." } },
@@ -3530,20 +3487,12 @@ function DiscoveryPage({
   onSave,
   saved,
   onOpenChristmas,
-  nextCities,
-  nextIndex,
-  setNextIndex,
-  onFindNext,
 }: {
   lang: Lang;
   setLang: (lang: Lang) => void;
   profileName: string;
   litCount: number;
   // The "where next" board: its shuffled cities, and which one is up (null = closed).
-  nextCities: NextCity[];
-  nextIndex: number | null;
-  setNextIndex: (index: number | null) => void;
-  onFindNext: () => void;
   onOpenTrips: () => void;
   onBrowseCountry: (countryCode: string) => void;
   allPlaces: Place[];
@@ -3591,14 +3540,11 @@ function DiscoveryPage({
             <LanguageToggle lang={lang} setLang={setLang} />
           </div>
         </div>
-        <div className="mt-6 flex items-end justify-between">
-          <h1 className="text-[4.25rem] font-black leading-[0.84] tracking-[-0.06em]">
-            Where
-            <br />
-            next.
-          </h1>
-          <WhereNextTile label={lang === "zh" ? "帮我选下一站" : "Pick my next stop"} onOpen={onFindNext} />
-        </div>
+        <h1 className="mt-6 text-[4.25rem] font-black leading-[0.84] tracking-[-0.06em]">
+          Where
+          <br />
+          next.
+        </h1>
         {/* A small personal line: who you are and how far you've got. */}
         {(name || litCount > 0) && (
           <p className="mt-3 text-[15px] font-bold tracking-[-0.01em] text-slate-900">
@@ -3647,25 +3593,6 @@ function DiscoveryPage({
       <CountryStrip lang={lang} places={allPlaces} onBrowseCountry={onBrowseCountry} />
 
       <Collections lang={lang} places={allPlaces} onOpenPlace={onOpenPlace} openId={openCollection} setOpenId={setOpenCollection} />
-
-      {nextIndex !== null &&
-        nextCities.length > 0 &&
-        createPortal(
-          <WhereNextBoard
-            lang={lang}
-            cities={nextCities}
-            start={nextIndex}
-            onLand={setNextIndex}
-            saved={saved}
-            onSave={onSave}
-            onOpenPlace={(id) => {
-              const place = allPlaces.find((item) => item.id === id);
-              if (place) onOpenPlace(place);
-            }}
-            onClose={() => setNextIndex(null)}
-          />,
-          document.body,
-        )}
     </div>
   );
 }
