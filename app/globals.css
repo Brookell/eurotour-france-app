@@ -541,6 +541,15 @@ html:has(input:focus, textarea:focus) *::after {
   }
 }
 
+/* Small text straight on the page: a glow in the page's own colour, invisible on the plain
+   background, that lifts the words off the blue when it runs behind them. */
+.soft-halo {
+  text-shadow:
+    0 0 3px rgba(238, 237, 232, 0.9),
+    0 0 8px rgba(238, 237, 232, 0.85),
+    0 0 16px rgba(238, 237, 232, 0.7);
+}
+
 /* Photo to page (app/photo-morph.ts): the tapped photo grows into the place page while the rest
    cross-fades. The page's own entrance is off, so the two don't play on top of each other. */
 html[data-morph] :is(.page-expand, .page-back, .page-slide, .page-fade, .detail-hero, .detail-rise) {

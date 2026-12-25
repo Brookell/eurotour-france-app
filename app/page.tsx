@@ -3601,7 +3601,7 @@ function DiscoveryPage({
         </div>
         {/* A small personal line: who you are and how far you've got. */}
         {(name || litCount > 0) && (
-          <p className="mt-4 w-fit rounded-full bg-white/75 px-3 py-1 text-sm font-bold text-slate-800">
+          <p className="mt-3 text-[15px] font-bold tracking-[-0.01em] text-slate-900">
             {lang === "zh"
               ? [name, litCount > 0 ? `已点亮 ${litCount} 个国家` : "下一站去哪？"].filter(Boolean).join("，")
               : [name, litCount > 0 ? `${litCount} ${litCount === 1 ? "country" : "countries"} lit up` : "where to first?"].filter(Boolean).join(" · ")}
@@ -4401,10 +4401,10 @@ function FeatureCard({
           </span>
           <span className="relative -mt-7 block px-1 text-slate-900">
             <span className="block truncate text-[1.35rem] font-black leading-tight tracking-[-0.03em]">{displayPlace.name}</span>
-            {/* On its own light strip: the page's blue can run right behind it. */}
-            <span className="-ml-0.5 mt-1 flex w-fit max-w-full items-center gap-1.5 rounded-full bg-white/75 py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-slate-700">
+            <span className="soft-halo mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
               <Flag code={place.country} className="h-3 w-3 shrink-0" round />
-              <span className="truncate">
+              {/* Room around the words, so cutting long ones short doesn't cut the glow. */}
+              <span className="-m-3 truncate p-3">
                 {placeSubtitle(displayPlace, lang)}
               </span>
             </span>
@@ -4745,7 +4745,7 @@ function CountryStrip({ lang, places, onBrowseCountry }: { lang: Lang; places: P
             <span className="grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_22px_-12px_rgba(15,26,102,0.55)]">
               <Flag code={item.code} className="h-12 w-12 opacity-95 !ring-0" round />
             </span>
-            <span className="whitespace-nowrap rounded-full bg-white/75 px-1.5 text-center text-[11px] font-bold text-slate-800">{item[lang]}</span>
+            <span className="soft-halo whitespace-nowrap text-center text-[11px] font-semibold text-slate-700">{item[lang]}</span>
           </button>
         ))}
       </div>
