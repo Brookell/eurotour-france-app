@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Places shared by students. `hidden` lets us take content down without deleting it.
 export const spots = sqliteTable(
@@ -147,16 +147,45 @@ export const spotAvatars = sqliteTable("spot_avatars", {
   dataUrl: text("data_url").notNull(),
 });
 
-// Moving to another device (or from Safari to the home-screen app): one phone parks its local
-// data under a short random code; the other phone claims it once. Rows expire after
-// `ttlMinutes` and are deleted when claimed. `clientHash` limits how often one network can make codes.
+// Automatic backups of what a phone keeps to itself (saved places, journal, private places…).
+// Everything is encrypted on the phone with its recovery code, which is never stored here:
+// `id` is the hash of a lookup key worked out from that code, `manifest` and the parts are
+// unreadable without it. Only the phone holding the writer secret can change a backup;
+// restoring on another phone hands that over, so two phones never overwrite each other.
+export const backups = sqliteTable(
+  "backups",
+  {
+    id: text("id").primaryKey(),
+    writerHash: text("writer_hash").notNull(),
+    // Which parts make up the backup, encrypted. Empty until the first save has finished.
+    manifest: text("manifest").notNull().default(""),
+    clientHash: text("client_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("backups_client_idx").on(table.clientHash, table.createdAt), index("backups_updated_idx").on(table.updatedAt)],
+);
+
+// The encrypted pieces. `size` sits before `data` so adding sizes up never reads the data.
+export const backupParts = sqliteTable(
+  "backup_parts",
+  {
+    backupId: text("backup_id").notNull(),
+    partId: text("part_id").notNull(),
+    size: integer("size").notNull(),
+    data: text("data").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.backupId, table.partId] }), index("backup_parts_size_idx").on(table.size)],
+);
+
+// Recovery codes made by the Been There team (see /api/admin-restore): what the server knows
+// about someone's posts, parked under a short code that works once and expires after
+// `ttlMinutes`.
 export const transfers = sqliteTable(
   "transfers",
   {
     code: text("code").primaryKey(),
     payload: text("payload").notNull(),
-    // How long the code works: 15 minutes for a phone-to-phone move, longer for a recovery
-    // code made by the EuroTour team.
     ttlMinutes: integer("ttl_minutes").notNull().default(15),
     clientHash: text("client_hash").notNull(),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

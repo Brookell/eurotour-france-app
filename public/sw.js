@@ -101,8 +101,6 @@ self.addEventListener("fetch", (event) => {
     else if (["/api/spot-photo", "/api/spot-avatar", "/api/review-photo"].includes(url.pathname)) event.respondWith(savedFirst(event, "photos", () => fetch(request)));
     return;
   }
-  if (url.hostname === "fonts.googleapis.com") event.respondWith(savedThenRefresh(event, "shell"));
-  else if (url.hostname === "fonts.gstatic.com") event.respondWith(savedFirst(event, "shell", () => fetch(request)));
-  else if (photoHosts.includes(url.hostname))
+  if (photoHosts.includes(url.hostname))
     event.respondWith(savedFirst(event, "photos", () => fetch(request.url, { mode: "cors", credentials: "omit" }).catch(() => fetch(request))));
 });

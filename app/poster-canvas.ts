@@ -614,17 +614,6 @@ export function drawPoster(canvas: HTMLCanvasElement, template: PosterTemplate, 
 let extraFonts: Promise<void> | null = null;
 export function loadPosterFonts() {
   extraFonts ??= (async () => {
-    if (!document.querySelector("link[data-poster-fonts]")) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = "https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@500&display=swap";
-      link.dataset.posterFonts = "1";
-      document.head.appendChild(link);
-      await new Promise((resolve) => {
-        link.onload = resolve;
-        link.onerror = resolve;
-      });
-    }
     await Promise.all(
       ["300 36px", "400 36px", "500 36px", "600 36px", "700 36px", "800 36px"].map((font) => document.fonts.load(`${font} "Inter Tight"`)).concat([
         document.fonts.load('400 36px "Newsreader"'),

@@ -29,7 +29,9 @@ import { popularSights, sightName, sightNameZh } from "./popular-places";
 import { ChristmasBanner, ChristmasPage, showChristmas } from "./christmas-page";
 import { loadGsap, useBatchReveal } from "./batch-reveal";
 import { isMorphing, morphPhoto, pageChanging, rememberTaps, returnPhoto, tappedPhoto } from "./photo-morph";
-import { TransferSheet } from "./transfer-sheet";
+import { backupStatus, backupSupported, finishBackup, forgetThisPhone, keepBackedUp, recover, turnOffBackup, turnOnBackup } from "./backup";
+import { BackupSheet, ClearDialog } from "./backup-sheet";
+import { clearLocalData, countRecords, writeLocal } from "./local-data";
 import { PosterSheet } from "./poster-sheet";
 import type { PosterData } from "./poster-canvas";
 import { enableOffline } from "./offline";
@@ -688,12 +690,12 @@ const copy = {
     feedbackThanks: "Thanks! Every message gets read.",
     privacyTitle: "Privacy",
     privacyPoints: [
-      { title: "Stays on your phone", body: "Your photo, exchange city, saved places, check-ins, countries, trip journal and any places you keep to yourself live only in this browser. We can't see them. Signing out or clearing browser data deletes them." },
+      { title: "Stays on your phone", body: "Your photo, saved places, check-ins, countries, trip journal and any places you keep to yourself live in this browser. We can't see them." },
       { title: "Public", body: "Places you share publicly (with their photo), reviews, and the nickname you type can be seen by everyone. Your profile photo shows next to your public shares and updates when you change it. Photos are shrunk on your phone first, which also removes hidden data such as where they were taken." },
-      { title: "Moving devices (transfer code)", body: "When you get a transfer code, this browser's Been There data is parked on our server for at most 15 minutes. It is deleted as soon as the code is used on the new device, or when it expires. No account, and it isn't tied to your name or device." },
+      { title: "Automatic backup", body: "With backup on, your phone encrypts all of the above and saves a copy on our server. Opening it takes your recovery code, which we don't keep, so if you lose the code we can't open it for you either. Your browser also keeps the code in a cookie, used only to bring everything back if the browser clears its data. Turn it off under Profile → Backup and the copy is deleted right away. So is any copy nobody has opened for two years." },
       { title: "What our server keeps", body: "The shares, reviews, reports and feedback you send, plus a scrambled (hashed) version of your IP address to stop spam. Never the IP itself." },
-      { title: "Usage counts", body: "To know if Been There is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the Been There team can see. No saved places, no journal, no cookies." },
-      { title: "Other services", body: "Fonts load from Google Fonts and place photos from Wikimedia Commons, so they see your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
+      { title: "Usage counts", body: "To know if Been There is useful, we count visits (once a day per browser). When you finish setup we also note the name and exchange city you entered then, which only the Been There team can see. No saved places, no journal, no cookies involved." },
+      { title: "Other services", body: "Place photos load from Wikimedia Commons, so it sees your IP when the page loads. Map buttons open Google Maps. No ads, no tracking cookies, nothing sold." },
       { title: "Delete something you posted", body: "Send us feedback saying which place or review, and we'll remove it." },
     ],
     teamPickAuthor: "Been There team",
@@ -716,7 +718,7 @@ const copy = {
       { icon: "add_to_home_screen", text: "Then add it to your home screen from there" },
     ],
     installBeforeSetup: "Add it first, then open Been There from the home screen icon to set up. On iPhone, browser data doesn't carry over by itself.",
-    installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, get a transfer code from Profile → Move my data to bring what you have here.",
+    installAfterSetup: "On iPhone the home-screen app keeps its own data. After adding it, enter your recovery code there to bring everything over. It's under Profile → Backup.",
     welcomeInstallTitle: "Add to home screen first",
     installLater: "Maybe later",
     installDone: "I've added it",
@@ -818,10 +820,7 @@ const copy = {
     currentProgress: "Current progress",
     close: "Close",
     cancel: "Cancel",
-    signOut: "Sign out",
-    signOutTitle: "Sign out on this device?",
-    signOutBody: "This clears your name, saved places, check-ins, visited countries and trip journal from this device, and takes you back to the start. Places and reviews you've already published stay public.",
-    signOutConfirm: "Sign out",
+    clearData: "Clear my data",
     unlocked: "Unlocked",
     locked: "Locked",
     titles: {
@@ -1143,12 +1142,12 @@ const copy = {
     feedbackThanks: "谢谢！每条反馈我们都会看。",
     privacyTitle: "隐私说明",
     privacyPoints: [
-      { title: "只存在你手机里的", body: "头像、交换城市、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都只存在这个浏览器里，我们看不到。退出登录或清除浏览器数据就会删除。" },
+      { title: "存在你手机里的", body: "头像、收藏、打卡、去过的国家、旅途日记，以及你设为「仅自己可见」的地点，都存在这个浏览器里，我们看不到。" },
       { title: "公开的", body: "你公开分享的地点（包括照片）、点评，以及你填的昵称，所有人都能看到。你的头像会显示在你公开的分享旁边，换头像后也会跟着更新。照片会先在手机上压缩，同时去掉拍摄地点等隐藏信息。" },
-      { title: "迁移数据", body: "生成迁移码时，这个浏览器里的 Been There 数据会暂存在服务器上，最多 15 分钟；在新设备上输入码之后立刻删除，过期没用也会删除。不需要账号，也不会和你的名字或设备绑定。" },
+      { title: "自动备份", body: "开着自动备份时，上面这些会先在手机上加密，再存一份到服务器。打开它要用你的找回码，我们不保存找回码，所以你弄丢了码，我们也打不开。你的浏览器还会把找回码记在一个 cookie 里，只用来在浏览器清掉数据后自动帮你找回。在「我的 → 备份」关掉，服务器上的那份会马上删除；两年没人打开的备份也会删除。" },
       { title: "服务器上存的", body: "你提交的分享、点评、举报和反馈，以及 IP 地址加密后的哈希值（不是 IP 本身），只用来防止刷屏。" },
-      { title: "使用统计", body: "为了知道 Been There 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 Been There 团队能看到。不包含收藏、日记，也不用 cookie。" },
-      { title: "第三方服务", body: "字体来自 Google Fonts，地点照片来自 Wikimedia Commons，打开页面时它们会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
+      { title: "使用统计", body: "为了知道 Been There 有没有人用，我们会统计访问次数（每个浏览器每天只算一次）。完成设置时，还会记下你当时填的名字和交换城市，只有 Been There 团队能看到。不包含收藏和日记，也不靠 cookie。" },
+      { title: "第三方服务", body: "地点照片来自 Wikimedia Commons，打开页面时它会看到你的 IP。地图按钮会打开 Google 地图。没有广告，不用追踪 cookie，不卖任何数据。" },
       { title: "想删除发过的内容", body: "在「意见反馈」里告诉我们是哪个地点或哪条点评，我们会删掉。" },
     ],
     teamPickAuthor: "Been There 小编",
@@ -1171,7 +1170,7 @@ const copy = {
       { icon: "add_to_home_screen", text: "再从浏览器添加到主屏幕" },
     ],
     installBeforeSetup: "建议先添加，再从桌面图标打开 Been There 完成设置。在 iPhone 上，浏览器里的数据不会自动带到桌面 App 里。",
-    installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在「我的 → 迁移数据」生成迁移码，把现在的数据带过去。",
+    installAfterSetup: "在 iPhone 上，桌面 App 和浏览器的数据是分开的。添加后，在桌面 App 里输入你的找回码，记录就都过去了。码在「我的 → 备份」。",
     welcomeInstallTitle: "先添加到桌面",
     installLater: "以后再说",
     installDone: "我已添加",
@@ -1273,10 +1272,7 @@ const copy = {
     currentProgress: "当前进度",
     close: "关闭",
     cancel: "取消",
-    signOut: "退出登录",
-    signOutTitle: "要在这台设备上退出吗？",
-    signOutBody: "这会清除这台设备上的姓名、收藏、打卡、去过的国家和旅途日记，并回到开始页面。你已经发布的地点和点评会继续公开显示。",
-    signOutConfirm: "退出",
+    clearData: "清空数据",
     unlocked: "已解锁",
     locked: "未解锁",
     titles: {
@@ -1936,7 +1932,7 @@ function readClaim() {
 
 function saveEditKeys(keys: Record<string, string>) {
   try {
-    window.localStorage.setItem(editKeysKey, JSON.stringify(keys));
+    writeLocal(editKeysKey, JSON.stringify(keys));
   } catch {
     // Without storage the share just can't be edited later.
   }
@@ -1944,7 +1940,7 @@ function saveEditKeys(keys: Record<string, string>) {
 
 function savePrivatePlaces(places: Place[]) {
   try {
-    window.localStorage.setItem(privatePlacesKey, JSON.stringify(places));
+    writeLocal(privatePlacesKey, JSON.stringify(places));
     return true;
   } catch {
     return false;
@@ -2014,7 +2010,7 @@ function loadTripCovers(): Record<string, TripCover> {
 
 function saveTripCovers(covers: Record<string, TripCover>) {
   try {
-    window.localStorage.setItem(tripCoversKey, JSON.stringify(covers));
+    writeLocal(tripCoversKey, JSON.stringify(covers));
     return true;
   } catch {
     return false;
@@ -2022,7 +2018,7 @@ function saveTripCovers(covers: Record<string, TripCover>) {
 }
 
 // A cover only needs to fill a phone-wide banner, so it is kept smaller than a place photo,
-// which also keeps "迁移数据" well under its size limit.
+// which also keeps the backup small.
 // The trip cover banner's shape (full phone width × 14rem), width ÷ height.
 const coverRatio = 16 / 9;
 
@@ -2046,7 +2042,7 @@ function encodeCover(image: HTMLImageElement, rect: PhotoRect = { x: 0, y: 0, wi
 
 function saveStoredState(state: StoredState) {
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(state));
+    writeLocal(storageKey, JSON.stringify(state));
   } catch {
     // Storage can be full or blocked (private mode); the app keeps working in memory.
   }
@@ -2082,6 +2078,12 @@ function loadBackdrops() {
   return backdropsLoading;
 }
 
+let recovering: Promise<boolean> | null = null;
+function recoverOnce() {
+  recovering ??= loadStoredState().onboarded ? Promise.resolve(false) : recover();
+  return recovering;
+}
+
 export default function Home() {
   // localStorage only exists in the browser, so render an empty shell on the server
   // and mount the app once we are on the client.
@@ -2091,6 +2093,7 @@ export default function Home() {
   // Show the app only once every background picture is downloaded and decoded, so no band of
   // grain pops in after the page is already showing. A slow network waits at most 4 seconds.
   const [backdropsReady, setBackdropsReady] = useState(false);
+  // If the browser threw this app's data away, it comes back from the backup in the same wait.
   useEffect(() => {
     let done = false;
     const show = () => {
@@ -2098,23 +2101,33 @@ export default function Home() {
       done = true;
       setBackdropsReady(true);
     };
-    loadBackdrops().then(show);
+    const recovered = recoverOnce();
+    Promise.all([loadBackdrops(), recovered]).then(show);
     const timer = window.setTimeout(show, 4000);
+    // A slow line: the welcome page is already up, so start over with what came back.
+    recovered.then((back) => {
+      if (back && done) setSession((current) => current + 1);
+    });
     return () => window.clearTimeout(timer);
   }, []);
   if (!isClient || !backdropsReady) return <main className={mainBackground} />;
-  const signOut = (lang: Lang) => {
-    // There are no accounts: signing out forgets this device's profile, but keeps the language.
+  // Forgets everything on this device but the language. With `keepBackup` the latest changes
+  // are saved first; without it the copy on the server goes too. Throws when that fails.
+  const clearDevice = async (lang: Lang, keepBackup: boolean) => {
+    if (backupStatus().on) {
+      if (!keepBackup) await turnOffBackup();
+      else if (!(await finishBackup())) throw new Error("not backed up");
+    }
+    clearLocalData();
+    await forgetThisPhone();
     saveStoredState({ ...defaultState, lang });
-    savePrivatePlaces([]);
-    saveEditKeys({});
     setSession((current) => current + 1);
     window.scrollTo({ top: 0 });
   };
-  return <App key={session} onSignOut={signOut} />;
+  return <App key={session} onClear={clearDevice} />;
 }
 
-function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
+function App({ onClear }: { onClear: (lang: Lang, keepBackup: boolean) => Promise<void> }) {
   const [initial] = useState(loadStoredState);
   const [page, setPage] = useState<Page>("home");
   const [transition, setTransition] = useState<PageTransition>("fade");
@@ -2156,12 +2169,25 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
   // Suggest adding Been There to the home screen only once someone has set up and had a few
   // seconds on Home: asking before they've seen anything is a wall, not a welcome. (The
   // welcome page still has its own "add to home screen" card for anyone who wants it first.)
-  // On iPhone the home-screen app has its own storage, so the guide points to the transfer code.
+  // On iPhone the home-screen app has its own storage, so the guide points to the recovery code.
   useEffect(() => {
     if (!onboarded || page !== "home" || !shouldSuggestInstall()) return;
     const timer = setTimeout(() => setInstallOpen(true), 4000);
     return () => clearTimeout(timer);
   }, [onboarded, page]);
+
+  // Backup: on by itself for anyone who sets up now (the privacy note there says so). People
+  // from before were told everything stays on their phone, so they're asked once first. And
+  // everyone gets to see their recovery code once they have something worth keeping.
+  const [backupPrompt, setBackupPrompt] = useState<"" | "ask" | "code">("");
+  useEffect(keepBackedUp, []);
+  useEffect(() => {
+    if (!onboarded || page !== "home" || installOpen || shouldSuggestInstall()) return;
+    const timer = setTimeout(() => {
+      if (!document.querySelector("[aria-modal=true]")) setBackupPrompt(backupPromptNow());
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [onboarded, page, installOpen]);
 
   // Anonymous usage counts (see /api/events): one "visit" per browser per day.
   useEffect(() => {
@@ -2251,7 +2277,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
     if (!newest) return;
     setNoticesSeen(newest);
     try {
-      window.localStorage.setItem(noticesSeenKey, newest);
+      writeLocal(noticesSeenKey, newest);
     } catch {
       // Then they just show as unread again next time.
     }
@@ -2567,6 +2593,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               setVisitedCountries={setVisitedCountries}
               onDone={() => {
                 setOnboarded(true);
+                turnOnBackup();
                 sendEvent({ type: "join", city: "", name: profileName.trim(), lang });
               }}
             />
@@ -2765,7 +2792,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenSaved={() => navigateTo("saved")}
               onOpenReviews={() => navigateTo("myReviews")}
               onShowInstall={() => setInstallOpen(true)}
-              onSignOut={() => onSignOut(lang)}
+              onClear={(keepBackup) => onClear(lang, keepBackup)}
               onClaim={claimShare}
             />
           )}
@@ -2778,6 +2805,21 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
             <Icon name="verified" filled /> {copy[lang].claimDone}
           </span>
         </div>
+      )}
+      {backupPrompt && (
+        <BackupSheet
+          lang={lang}
+          start={backupPrompt}
+          prompted
+          onDecline={() => {
+            rememberBackupAnswer("no");
+            setBackupPrompt("");
+          }}
+          onClose={() => {
+            rememberBackupAnswer(String(Date.now()));
+            setBackupPrompt("");
+          }}
+        />
       )}
       {installOpen && <InstallGuide lang={lang} installPrompt={installPrompt} beforeSetup={!onboarded} onClose={() => setInstallOpen(false)} />}
     </main>
@@ -2933,6 +2975,7 @@ function PageBackdrop({ image }: { image: "bg-feed" | "bg-trips" | "bg-saved" | 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
     <span
+      aria-hidden="true"
       className="material-symbols-outlined"
       style={{ fontVariationSettings: filled ? "'FILL' 1" : "'FILL' 0" }}
     >
@@ -2969,6 +3012,29 @@ function shouldSuggestInstall() {
   } catch {
     return false;
   }
+}
+
+// "no", or when the offer was last waved away (ms).
+const backupAskKey = "eurotour:backup-ask";
+const backupAskAgainDays = 7;
+
+function rememberBackupAnswer(answer: string) {
+  try {
+    window.localStorage.setItem(backupAskKey, answer);
+  } catch {
+    // Then it asks again next time.
+  }
+}
+
+function backupPromptNow(): "" | "ask" | "code" {
+  if (!backupSupported()) return "";
+  const status = backupStatus();
+  if (status.on) return !status.seen && status.savedAt > 0 && countRecords() >= 3 ? "code" : "";
+  // Switched off by hand: that's an answer.
+  if (status.code) return "";
+  const answer = readStoredText(backupAskKey);
+  if (answer === "no" || Date.now() - Number(answer || 0) < backupAskAgainDays * 24 * 60 * 60 * 1000) return "";
+  return countRecords() > 0 ? "ask" : "";
 }
 
 function rememberInstallChoice(choice: "done" | "later") {
@@ -3073,7 +3139,7 @@ function WelcomeScreen({
   onStart: () => void;
   onShowInstall: () => void;
 }) {
-  const [transferOpen, setTransferOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const c = copy[lang];
   const platform = installPlatform();
   const canInstall = platform !== "standalone" && platform !== "desktop";
@@ -3149,10 +3215,10 @@ function WelcomeScreen({
           {c.welcomeStart} <Icon name="arrow_forward" />
         </button>
         {/* Already used Been There in Safari or on another phone: bring that data here first. */}
-        <button className="welcome-rise mt-2 w-full py-2.5 text-sm font-bold text-slate-500" style={{ animationDelay: "480ms" }} onClick={() => setTransferOpen(true)}>
-          {lang === "zh" ? "用过 Been There？输入迁移码" : "Used Been There before? Enter a transfer code"}
+        <button className="welcome-rise mt-2 w-full py-2.5 text-sm font-bold text-slate-500" style={{ animationDelay: "480ms" }} onClick={() => setCodeOpen(true)}>
+          {lang === "zh" ? "用过 Been There？输入找回码" : "Used Been There before? Enter your recovery code"}
         </button>
-        {transferOpen && <TransferSheet lang={lang} startWith="receive" onClose={() => setTransferOpen(false)} />}
+        {codeOpen && <BackupSheet lang={lang} start="enter" onClose={() => setCodeOpen(false)} />}
       </div>
     </div>
   );
@@ -3254,12 +3320,12 @@ const minimumFeedPosts = 4;
 // What's new, newest first: a short title and a few words each. Add an entry at the top for
 // a release worth mentioning; the bell shows a dot until it's opened once after that.
 const appUpdates = [
+  { id: "2026-12-28-backup", icon: "backup", title: { zh: "自动备份", en: "Automatic backup" }, body: { zh: "换手机、清掉浏览器都不怕。你的找回码在「我的 → 备份」。", en: "A new phone or a cleared browser no longer loses anything. Your recovery code is under Profile → Backup." } },
   { id: "2026-12-25-replay", icon: "play_circle", title: { zh: "旅程回放", en: "Trip replay" }, body: { zh: "在「旅途」的地图上点回放，看着你的旅程飞过地球，还能存成视频。", en: "Tap Replay on the Trips map to fly through your trips, and save it as a video." } },
   { id: "2026-11-21-posters", icon: "ios_share", title: { zh: "旅途海报", en: "Trip posters" }, body: { zh: "在「旅途」右上角点分享按钮，生成你的 Been there. 海报，有 7 种样式可选。", en: "Tap the share button at the top of Trips to make your Been there. poster, in 7 styles." } },
   { id: "2026-11-21-swipe-back", icon: "swipe_right", title: { zh: "左滑返回", en: "Swipe back" }, body: { zh: "从屏幕左边缘往右滑，就能回到上一页。", en: "Swipe in from the left edge to go back." } },
   { id: "2026-11-21-map-zoom", icon: "zoom_in", title: { zh: "地图可以放大", en: "Zoom the map" }, body: { zh: "两指捏合放大欧洲地图，小国家也能点到。", en: "Pinch the Europe map to zoom in and reach small countries." } },
   { id: "2026-11-21-famous", icon: "where_to_vote", title: { zh: "一键加上去过的名胜", en: "Add famous sights in one tap" }, body: { zh: "「我的旅行」里每个国家都有推荐，点一下就记为去过。", en: "Each country in My trips suggests famous sights to tick off." } },
-  { id: "2026-11-20-transfer", icon: "move_up", title: { zh: "迁移数据", en: "Move my data" }, body: { zh: "换手机或添加到桌面时，在「我的 → 迁移数据」用迁移码带走你的数据。", en: "Take your data to a new phone or the home-screen app with a transfer code." } },
   { id: "2026-11-20-new-look", icon: "auto_awesome", title: { zh: "新的样子", en: "A new look" }, body: { zh: "新 logo、颗粒感的蓝色背景和玻璃质感的卡片。", en: "A new logo, grainy blue backgrounds and glass cards." } },
 ] as const;
 
@@ -3290,7 +3356,7 @@ function loadMyReplies(): string[] {
 
 function rememberMyReply(id: string) {
   try {
-    window.localStorage.setItem(myRepliesKey, JSON.stringify([...loadMyReplies(), id].slice(-200)));
+    writeLocal(myRepliesKey, JSON.stringify([...loadMyReplies(), id].slice(-200)));
   } catch {
     // Worst case it shows up once as a notification.
   }
@@ -3334,7 +3400,7 @@ function BellButton({
     onOpened();
     setSeenUpdate(latest);
     try {
-      window.localStorage.setItem(updatesSeenKey, latest);
+      writeLocal(updatesSeenKey, latest);
     } catch {
       // Then the dot just shows again next time.
     }
@@ -3467,7 +3533,7 @@ function DiscoveryPage({
   const hidePosterTip = () => {
     setShowPosterTip(false);
     try {
-      window.localStorage.setItem(posterTipKey, "seen");
+      writeLocal(posterTipKey, "seen");
     } catch {
       // Then it shows again next time; harmless.
     }
@@ -4921,7 +4987,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
           <p className="text-[11px] font-semibold text-slate-600">{timeAgo(review.createdAt, lang)}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-600">
-          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>rate_review</span> {c.reviewedBadge}
+          <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "14px" }}>rate_review</span> {c.reviewedBadge}
         </span>
       </div>
       <button className="mt-3 flex w-full gap-3 text-left" onClick={onOpen}>
@@ -4938,7 +5004,7 @@ function ReviewPost({ lang, review, place, onOpen }: { lang: Lang; review: Share
             <img src={review.photo} alt="" loading="lazy" className="h-full w-full rounded-2xl object-cover" />
             {reviewPhotoList(review).length > 1 && (
               <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>photo_library</span>
+                <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "12px" }}>photo_library</span>
                 {reviewPhotoList(review).length}
               </span>
             )}
@@ -5084,7 +5150,7 @@ function SearchPage({
                         onToggleVisited(place);
                       }}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: 22 }}>{isVisited ? "check" : "where_to_vote"}</span>
+                      <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 22 }}>{isVisited ? "check" : "where_to_vote"}</span>
                     </button>
                   </span>
                 </div>
@@ -5451,7 +5517,7 @@ function DetailPage({
               className="mx-auto flex items-center gap-1 text-xs font-semibold text-slate-400"
               onClick={() => setReportTarget({ type: "spot", id: place.id })}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "14px" }}>flag</span>
               {c.reportPlace}
             </button>
           )}
@@ -5507,7 +5573,7 @@ function QuickPicks({
   const setFolded = (folded: boolean) => {
     setHidden(folded);
     try {
-      window.localStorage.setItem(hiddenKey, folded ? "1" : "0");
+      writeLocal(hiddenKey, folded ? "1" : "0");
     } catch {
       // Fine: it just shows again next time.
     }
@@ -6092,7 +6158,7 @@ function SharePage({
                 <>
                   <img src={shownPhoto} alt="" className="aspect-square w-full object-cover" />
                   <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                    <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
+                    <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>photo_camera</span>
                     {c.changePhoto}
                   </span>
                 </>
@@ -6171,7 +6237,7 @@ function SharePage({
                   onClick={() => setCollection((current) => (current === item.id ? "" : item.id))}
                   aria-pressed={collection === item.id}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
+                  <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>{item.icon}</span>
                   {item.title[lang]}
                 </button>
               ))}
@@ -6182,7 +6248,7 @@ function SharePage({
                   onClick={() => setCollection((current) => (current === name ? "" : name))}
                   aria-pressed={collection === name}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
+                  <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>folder_special</span>
                   {name}
                 </button>
               ))}
@@ -6191,7 +6257,7 @@ function SharePage({
                   className="flex items-center gap-1 glass-btn rounded-full px-3 py-2 text-xs font-bold text-sky-600 transition active:scale-95"
                   onClick={() => setNewCollectionOpen(true)}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
+                  <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>add</span>
                   {c.newCollection}
                 </button>
               )}
@@ -6530,7 +6596,7 @@ function EuropeMap({
         </div>
         {onReplay && (
           <button className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-slate-900 pl-2.5 pr-4 text-sm font-bold text-white transition active:scale-95" onClick={onReplay}>
-            <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
+            <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
             {lang === "zh" ? "回放" : "Replay"}
           </button>
         )}
@@ -6763,7 +6829,7 @@ function CountrySheet({
                           onClick={() => setCitySheet(true)}
                           aria-label={lang === "zh" ? "添加去过的城市" : "Add a city"}
                         >
-                          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add</span>
+                          <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 20 }}>add</span>
                         </button>
                       ) : (
                         <button
@@ -6824,7 +6890,7 @@ function CountrySheet({
                       onClick={() => setPickingCover(true)}
                       aria-label={lang === "zh" ? "换封面" : "Change cover"}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: 21 }}>photo_library</span>
+                      <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 21 }}>photo_library</span>
                     </button>
                   </div>
                 )}
@@ -6833,7 +6899,7 @@ function CountrySheet({
                     className="mt-3 flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[1.5rem] border-2 border-dashed border-sky-200 text-sm font-bold text-sky-600 transition active:scale-[0.99]"
                     onClick={() => setPickingCover(true)}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: 26 }}>add_photo_alternate</span>
+                    <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 26 }}>add_photo_alternate</span>
                     {lang === "zh" ? "加一张封面" : "Add a cover photo"}
                   </button>
                 )}
@@ -6893,7 +6959,7 @@ function CountrySheet({
                       <span className="relative block h-28 overflow-hidden rounded-[1.25rem]">
                         <PlaceImage place={shown} className="h-full w-full object-cover" />
                         <span className="glass-btn absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-slate-700">
-                          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>check</span>
+                          <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 20 }}>check</span>
                         </span>
                       </span>
                       <span className="mt-1.5 block truncate text-sm font-extrabold tracking-[-0.01em] text-slate-900">{shown.name}</span>
@@ -6956,7 +7022,7 @@ function CountrySheet({
                   aria-label={lang === "zh" ? `去掉 ${cityLabel(city)}` : `Remove ${cityLabel(city)}`}
                 >
                   {cityLabel(city)}
-                  <span className="material-symbols-rounded text-white/70" style={{ fontSize: 16 }}>close</span>
+                  <span aria-hidden="true" className="material-symbols-rounded text-white/70" style={{ fontSize: 16 }}>close</span>
                 </button>
               ))}
             </div>
@@ -6980,7 +7046,7 @@ function CountrySheet({
                 disabled={!newCity.trim()}
                 aria-label={lang === "zh" ? "添加" : "Add"}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: 24 }}>add</span>
+                <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 24 }}>add</span>
               </button>
             </form>
           </section>
@@ -7035,7 +7101,7 @@ function CoverPicker({
           )}
         </div>
         <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2340ff] py-3.5 text-sm font-bold text-white shadow-blue transition active:scale-[0.98]">
-          <span className="material-symbols-rounded" style={{ fontSize: 20 }}>add_photo_alternate</span>
+          <span aria-hidden="true" className="material-symbols-rounded" style={{ fontSize: 20 }}>add_photo_alternate</span>
           {lang === "zh" ? "上传我的照片" : "Upload my photo"}
           <input
             type="file"
@@ -7883,7 +7949,7 @@ function ProfilePage({
   onOpenSaved,
   onOpenReviews,
   onShowInstall,
-  onSignOut,
+  onClear,
   onClaim,
 }: {
   lang: Lang;
@@ -7905,7 +7971,7 @@ function ProfilePage({
   onOpenSaved: () => void;
   onOpenReviews: () => void;
   onShowInstall: () => void;
-  onSignOut: () => void;
+  onClear: (keepBackup: boolean) => Promise<void>;
   onClaim: (text: string) => Promise<"done" | "invalid" | "wrong" | "network">;
 }) {
   const c = copy[lang];
@@ -7913,10 +7979,10 @@ function ProfilePage({
   const [moreOpen, setMoreOpen] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState<string | null>(null);
   const [showAllMedals, setShowAllMedals] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const countIn = (codes: string[]) => visitedCountries.filter((code) => codes.includes(code)).length;
   const medal = (id: AchievementId, icon: string, done: number, total: number) => ({
     id,
@@ -8021,7 +8087,7 @@ function ProfilePage({
         <span className="flex -space-x-2" aria-hidden="true">
           {earned.slice(0, 4).map((achievement) => (
             <span key={achievement.id} className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-gradient-to-br from-sky-400 to-blue-500 text-white">
-              <span className="material-symbols-outlined" style={{ fontSize: "1rem", fontVariationSettings: "'FILL' 1" }}>
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "1rem", fontVariationSettings: "'FILL' 1" }}>
                 {achievement.icon}
               </span>
             </span>
@@ -8037,7 +8103,7 @@ function ProfilePage({
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
             ? []
             : [{ icon: "add_to_home_screen", label: c.installTitle, onClick: onShowInstall }]),
-          { icon: "move_up", label: lang === "zh" ? "迁移数据" : "Move my data", onClick: () => setTransferOpen(true) },
+          { icon: "backup", label: lang === "zh" ? "备份" : "Backup", onClick: () => setBackupOpen(true) },
           { icon: "chat", label: c.feedbackTitle, onClick: () => setFeedbackOpen(true) },
           { icon: "shield_lock", label: c.privacyTitle, onClick: () => setPrivacyOpen(true) },
         ].map((row) => (
@@ -8055,11 +8121,11 @@ function ProfilePage({
         </div>
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
-      {transferOpen && <TransferSheet lang={lang} onClose={() => setTransferOpen(false)} />}
+      {backupOpen && <BackupSheet lang={lang} onClose={() => setBackupOpen(false)} />}
       {privacyOpen && <PrivacySheet lang={lang} onClose={() => setPrivacyOpen(false)} />}
       <section className="glass-card rounded-[2rem] p-4">
-        <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingSignOut(true)}>
-          <Icon name="logout" /> {c.signOut}
+        <button className="flex w-full items-center justify-center gap-1.5 py-1 text-sm font-bold text-rose-500" onClick={() => setConfirmingClear(true)}>
+          <Icon name="delete" /> {c.clearData}
         </button>
       </section>
       {/* Kept quiet on purpose: tools only some people need, usually because we sent them a link. */}
@@ -8067,32 +8133,7 @@ function ProfilePage({
         {c.moreTitle}
       </button>
       {moreOpen && <MoreSheet lang={lang} onClaim={onClaim} onClose={() => setMoreOpen(false)} />}
-      {confirmingSignOut && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
-          <button className="absolute inset-0 bg-slate-950/40" onClick={() => setConfirmingSignOut(false)} aria-label={c.cancel} />
-          <section
-            className="picker-popover relative w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-nav"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="sign-out-title"
-            aria-describedby="sign-out-body"
-          >
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-rose-50 text-rose-500">
-              <Icon name="logout" />
-            </span>
-            <h2 id="sign-out-title" className="mt-3 text-lg font-extrabold">{c.signOutTitle}</h2>
-            <p id="sign-out-body" className="mt-2 text-sm leading-6 text-slate-500">{c.signOutBody}</p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button className="rounded-full bg-sky-50 py-3 text-sm font-bold text-slate-600" onClick={() => setConfirmingSignOut(false)}>
-                {c.cancel}
-              </button>
-              <button className="rounded-full bg-rose-500 py-3 text-sm font-bold text-white shadow-soft" onClick={onSignOut}>
-                {c.signOutConfirm}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      {confirmingClear && <ClearDialog lang={lang} onClear={onClear} onClose={() => setConfirmingClear(false)} />}
       {showAllMedals && (
         <MedalsSheet lang={lang} achievements={achievements} onClose={() => setShowAllMedals(false)} onOpen={(id) => setSelectedAchievement(id)} />
       )}
@@ -8221,9 +8262,9 @@ function BottomNav({ lang, page, setPage, dots = {} }: { lang: Lang; page: Page;
             >
               <span className="relative leading-none">
                 <span
+                  aria-hidden="true"
                   className="material-symbols-rounded transition-[font-variation-settings] duration-300"
                   style={{ fontSize: item.size, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' ${active ? 500 : 400}, 'opsz' 24` }}
-                  aria-hidden="true"
                 >
                   {item.icon}
                 </span>
@@ -8729,7 +8770,7 @@ function ReviewComposer({
                 onClick={() => setPhotos((current) => current.filter((_, at) => at !== index))}
                 aria-label={c.removePhoto}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
+                <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
               </button>
             </div>
           ))}
@@ -8942,12 +8983,12 @@ function Comment({
               onClick={() => setReplying((open) => !open)}
               aria-expanded={replying}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>reply</span> {c.reply}
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>reply</span> {c.reply}
             </button>
           )}
           {onReport && (
             <button className="shrink-0 text-slate-300 transition hover:text-slate-500" onClick={onReport} aria-label={reportLabel} title={reportLabel}>
-              <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>flag</span>
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "16px" }}>flag</span>
             </button>
           )}
         </div>
@@ -8966,7 +9007,7 @@ function Comment({
                   aria-label={reportLabel}
                   title={reportLabel}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "13px" }}>flag</span>
+                  <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "13px" }}>flag</span>
                 </button>
               )}
             </li>
@@ -9125,7 +9166,7 @@ function PlaceImage({ place, className }: { place: Place; className: string }) {
   const art = categoryArt[place.category] ?? categoryArt["City Walk"];
   return (
     <div className={`${className} grid place-items-center bg-gradient-to-br ${art.gradient} text-white`} aria-hidden="true">
-      <span className="material-symbols-outlined opacity-90" style={{ fontSize: "3rem", fontVariationSettings: "'FILL' 1" }}>
+      <span aria-hidden="true" className="material-symbols-outlined opacity-90" style={{ fontSize: "3rem", fontVariationSettings: "'FILL' 1" }}>
         {art.icon}
       </span>
     </div>
@@ -9258,7 +9299,7 @@ function MedalsSheet({
             <span className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full bg-white/20 blur-xl" />
             <span className="relative flex items-center gap-4">
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white/25 ring-4 ring-white/40">
-                <span className="material-symbols-outlined" style={{ fontSize: "2rem", fontVariationSettings: "'FILL' 1" }}>
+                <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "2rem", fontVariationSettings: "'FILL' 1" }}>
                   {next.icon}
                 </span>
               </span>
@@ -9325,13 +9366,13 @@ function MedalButton({
         <span
           className={`grid h-[58px] w-[58px] place-items-center rounded-full ${current ? "bg-gradient-to-br from-sky-400 to-blue-500 text-white" : done > 0 ? "bg-sky-50 text-sky-500" : "bg-slate-50 text-slate-300"}`}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "1.75rem", fontVariationSettings: current ? "'FILL' 1" : "'FILL' 0" }}>
+          <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "1.75rem", fontVariationSettings: current ? "'FILL' 1" : "'FILL' 0" }}>
             {icon}
           </span>
         </span>
       </span>
       <span className={`flex items-center gap-0.5 text-xs font-bold leading-tight ${current ? "text-slate-800" : "text-slate-500"}`}>
-        {done === 0 && <span className="material-symbols-outlined text-slate-300" style={{ fontSize: "12px" }}>lock</span>}
+        {done === 0 && <span aria-hidden="true" className="material-symbols-outlined text-slate-300" style={{ fontSize: "12px" }}>lock</span>}
         {title}
       </span>
       <span className="-mt-1.5 text-[11px] font-semibold text-slate-400">

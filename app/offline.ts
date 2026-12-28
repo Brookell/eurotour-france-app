@@ -10,11 +10,7 @@ export function enableOffline() {
       const loaded = performance
         .getEntriesByType("resource")
         .map((entry) => new URL(entry.name))
-        .filter((url) =>
-          url.origin === window.location.origin
-            ? /^\/((_next\/static|style|brand)\/|[^/]+\.(png|svg)$|api\/(spots|reviews)$)/.test(url.pathname)
-            : ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname),
-        )
+        .filter((url) => url.origin === window.location.origin && /^\/((_next\/static|style|brand)\/|[^/]+\.(png|svg)$|api\/(spots|reviews)$)/.test(url.pathname))
         .map((url) => url.href);
       registration.active?.postMessage({ keep: [...new Set(loaded)] });
     })
