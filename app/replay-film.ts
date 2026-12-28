@@ -104,7 +104,9 @@ function loadWorld(): Shape[] {
 
 // ---------- the timeline ----------
 
-type Camera = { at: Vec; radius: number; focusX: number; focusY: number; tilt: number };
+// `zoom` is how far the camera has moved in (above 1) or out (below 1) by the time it leaves a stop,
+// `drift` how many degrees it slides sideways meanwhile.
+type Camera = { at: Vec; radius: number; focusX: number; focusY: number; tilt: number; zoom?: number; drift?: number };
 type Stop = ReplayStop & { at: Vec; exact: boolean; images: ImageBitmap[]; camera: Camera; fly: number; start: number; arrive: number; end: number; look: "iris" | "card" | "fan" | "map" };
 export type ReplayFilm = { data: ReplayData; stops: Stop[]; duration: number; introEnd: number; outroStart: number; marks: number[]; grain: CanvasImageSource; wide: Camera };
 
@@ -114,6 +116,12 @@ const focusY = 585;
 // the words above it have clean paper behind them.
 const lowTilt = (radius: number, above = focusY - horizon) => Math.asin(clamp(1 - above / radius, 0, 0.97)) / rad;
 const pushIn = 1.07;
+// Stops without a photo are all globe, so the shot itself changes from one to the next.
+const mapShots = [
+  { size: 1, zoom: 1.3, drift: 0 },
+  { size: 1.35, zoom: 0.74, drift: 0 },
+  { size: 1.2, zoom: 1.04, drift: 3.4 },
+];
 
 async function loadPhoto(src: string): Promise<ImageBitmap | null> {
   try {
@@ -171,11 +179,13 @@ export async function loadReplay(data: ReplayData): Promise<ReplayFilm> {
     // Take turns, so no two stops in a row reveal their photo the same way.
     const photos = images[index];
     const look = photos.length === 0 ? "map" : index % 3 === 0 ? "iris" : photos.length > 1 && index % 3 === 2 ? "fan" : "card";
-    const hold = (look === "map" ? 1.15 : look === "iris" ? 2.1 : 1.9) * pace;
+    const hold = (look === "map" ? 1.6 : look === "iris" ? 2.1 : 1.9) * pace;
     const start = clock;
     clock += fly + hold;
     before = at;
-    return { ...stop, at, exact, images: photos, look, fly, start, arrive: start + fly, end: clock, camera: { at, radius, focusX: W / 2, focusY, tilt: lowTilt(radius) } };
+    const shot = look === "map" ? mapShots[index % mapShots.length] : { size: 1, zoom: pushIn, drift: 0 };
+    const near = clamp(radius * shot.size, 1050, 2900);
+    return { ...stop, at, exact, images: photos, look, fly, start, arrive: start + fly, end: clock, camera: { at, radius: near, focusX: W / 2, focusY, tilt: lowTilt(near), zoom: shot.zoom, drift: shot.drift } };
   });
   const outroStart = clock;
 
@@ -192,10 +202,12 @@ export async function loadReplay(data: ReplayData): Promise<ReplayFilm> {
 
 // ---------- the camera ----------
 
-const pushed = (camera: Camera): Camera => {
-  const radius = camera.radius * pushIn;
-  return { ...camera, radius, tilt: lowTilt(radius) };
-};
+// Where the camera is `e` of the way through its time at a stop; at 1 it's ready to leave.
+function settled(camera: Camera, e: number): Camera {
+  const radius = camera.radius * mix(1, camera.zoom ?? pushIn, e);
+  const { lng, lat } = toLngLat(camera.at);
+  return { ...camera, at: camera.drift ? toVec(lng + camera.drift * e, lat) : camera.at, radius, tilt: lowTilt(radius) };
+}
 
 function flight(from: Camera, to: Camera, t: number): Camera {
   const e = easeInOut(t);
@@ -220,20 +232,18 @@ function cameraAt(film: ReplayFilm, t: number): Camera {
   const current = stops.findLast((stop) => t >= stop.start);
   if (t >= outroStart || !current) {
     const last = stops.at(-1);
-    const from = last ? pushed(last.camera) : spin(introEnd);
+    const from = last ? settled(last.camera, 1) : spin(introEnd);
     const e = span(t, outroStart, 1.7);
-    const settled = flight(from, wide, e);
+    const pulled = flight(from, wide, e);
     // Keep breathing out slowly while the numbers count up.
-    return { ...settled, radius: settled.radius * mix(1, 0.965, span(t, outroStart + 1, 3.2)) };
+    return { ...pulled, radius: pulled.radius * mix(1, 0.965, span(t, outroStart + 1, 3.2)) };
   }
   const index = stops.indexOf(current);
   if (t < current.arrive) {
-    const from = index === 0 ? spin(introEnd) : pushed(stops[index - 1].camera);
+    const from = index === 0 ? spin(introEnd) : settled(stops[index - 1].camera, 1);
     return flight(from, index === 0 ? first : current.camera, span(t, current.start, current.fly));
   }
-  const e = span(t, current.arrive, current.end - current.arrive);
-  const radius = current.camera.radius * mix(1, pushIn, e);
-  return { ...current.camera, radius, tilt: lowTilt(radius) };
+  return settled(current.camera, span(t, current.arrive, current.end - current.arrive));
 }
 
 // Turns a point on the globe into a point on screen. `height` lifts it off the ground.

@@ -790,7 +790,6 @@ const copy = {
     privatePlaceNote: "This place is only on your phone. Reviews are for public places.",
     deletePlace: "Delete this place",
     deletePlaceConfirm: "Delete",
-    allMedals: "All",
     myReviewsTitle: "My reviews",
     myReviewsCount: "{n} written",
     myReviewsEmpty: "No reviews yet",
@@ -812,9 +811,7 @@ const copy = {
     medalsNoneYet: "Your first one is only a tap away.",
     medalNext: "Up next",
     medalToGo: "{n} to go",
-    weeklyQuest: "Getting started",
     progress: "progress",
-    completed: "Completed",
     lockHint: "Keep exploring to unlock",
     achievementDetail: "Title details",
     unlockRule: "Unlock rule",
@@ -844,11 +841,6 @@ const copy = {
       checker: "Check-in Machine",
       seasons: "All-Season Traveller",
       perfect: "Perfect Day",
-    },
-    quests: {
-      saveTwo: "Save 2 new places",
-      reviewOne: "Write your first review",
-      checkOne: "Tap I've been here on a place",
     },
     titleDetails: {
       starter: "Your exchange adventure starts with the first place you want to see.",
@@ -1010,7 +1002,6 @@ const copy = {
     inFeedOffHint: "Shows on this place only, not in the Feed.",
     updatesTitle: "What's new",
     noticesTitle: "For you",
-    noticesEmpty: "When someone reviews a place you shared or replies to your review, it shows up here.",
     noticeReviewed: "reviewed {place}, which you shared",
     noticeReplied: "replied to your review of {place}",
     reply: "Reply",
@@ -1254,7 +1245,6 @@ const copy = {
     privatePlaceNote: "这个地点只在你的手机上。点评功能只对公开地点开放。",
     deletePlace: "删除这个地点",
     deletePlaceConfirm: "删除",
-    allMedals: "全部",
     myReviewsTitle: "我的点评",
     myReviewsCount: "写过 {n} 条",
     myReviewsEmpty: "还没写过点评",
@@ -1276,9 +1266,7 @@ const copy = {
     medalsNoneYet: "第一枚，点一下就能拿到。",
     medalNext: "下一枚",
     medalToGo: "还差 {n} 步",
-    weeklyQuest: "新手任务",
     progress: "进度",
-    completed: "已完成",
     lockHint: "继续探索即可解锁",
     achievementDetail: "称号详情",
     unlockRule: "解锁条件",
@@ -1308,11 +1296,6 @@ const copy = {
       checker: "打卡狂魔",
       seasons: "四季旅人",
       perfect: "完美一天",
-    },
-    quests: {
-      saveTwo: "收藏 2 个新地点",
-      reviewOne: "写下第一条点评",
-      checkOne: "在地点页点一次「我去过」",
     },
     titleDetails: {
       starter: "从第一个想去的地方开始你的交换旅程。",
@@ -1474,7 +1457,6 @@ const copy = {
     inFeedOffHint: "只显示在这个地点下面，不会出现在动态页。",
     updatesTitle: "最新更新",
     noticesTitle: "和你有关",
-    noticesEmpty: "有人评论你分享的地点、或回复你的评论时，会显示在这里。",
     noticeReviewed: "评论了你分享的 {place}",
     noticeReplied: "回复了你在 {place} 的评论",
     reply: "回复",
@@ -2592,7 +2574,9 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
           {onboarded && page === "home" && (
             <DiscoveryPage
               lang={lang}
-              setLang={setLang}
+              notices={knownNotices}
+              noticesSeen={noticesSeen}
+              onNoticesOpened={markNoticesRead}
               profileName={profileName}
               litCount={visitedCountries.length}
               onOpenTrips={() => navigateTo("trips")}
@@ -2649,10 +2633,6 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onOpenPlace={openPlace}
               onSave={toggleSaved}
               saved={wanted}
-              notices={knownNotices}
-              noticesSeen={noticesSeen}
-              onNoticesOpened={markNoticesRead}
-              onOpenChristmas={() => navigateTo("christmas")}
             />
           )}
           {onboarded && page === "search" && (
@@ -2767,6 +2747,7 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
           {onboarded && page === "profile" && (
             <ProfilePage
               lang={lang}
+              setLang={setLang}
               savedPlaces={places.filter((place) => saved.includes(place.id))}
               visitedPlaces={places.filter((place) => visited.includes(place.id))}
               reviewCount={myReviewIds.length}
@@ -2786,12 +2767,11 @@ function App({ onSignOut }: { onSignOut: (lang: Lang) => void }) {
               onShowInstall={() => setInstallOpen(true)}
               onSignOut={() => onSignOut(lang)}
               onClaim={claimShare}
-              makePosterData={() => buildPosterData(profileName, visitedCountries, trips, places, visited, visitedCities)}
             />
           )}
         </div>
       </div>
-      {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} dots={{ feed: hasUnreadNotices }} />}
+      {onboarded && <BottomNav lang={lang} page={pageDepth[page] === 0 ? page : returnTo} setPage={navigateTo} dots={{ home: hasUnreadNotices }} />}
       {claimToast && (
         <div className="page-fade pointer-events-none fixed inset-x-0 top-6 z-[80] flex justify-center px-5" role="status">
           <span className="flex items-center gap-1.5 rounded-full bg-slate-900/90 px-4 py-2.5 text-sm font-bold text-white shadow-nav">
@@ -3324,66 +3304,9 @@ function readUpdatesSeen() {
   }
 }
 
-// The home page bell: what's new in the app. A dot shows until the latest entry is seen.
-function UpdatesButton({ lang }: { lang: Lang }) {
-  const c = copy[lang];
-  const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(readUpdatesSeen);
-  const latest = appUpdates[0].id;
-  const hasNew = seen !== latest;
-  const openSheet = () => {
-    setOpen(true);
-    setSeen(latest);
-    try {
-      window.localStorage.setItem(updatesSeenKey, latest);
-    } catch {
-      // Then the dot just shows again next time.
-    }
-  };
-  return (
-    <>
-      <button
-        className="glass-ghost relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90"
-        onClick={openSheet}
-        aria-label={c.updatesTitle}
-        title={c.updatesTitle}
-      >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" fill={hasNew ? "currentColor" : "none"} fillOpacity={hasNew ? 0.15 : 0} />
-          <path d="M10 20.5a2 2 0 0 0 4 0" />
-        </svg>
-        {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
-          <button className="absolute inset-0 bg-slate-950/35" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.updatesTitle}>
-            <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
-            <ul className="mt-4 space-y-3">
-              {appUpdates.map((item) => (
-                <li key={item.id} className="flex items-center gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-500">
-                    <Icon name={item.icon} />
-                  </span>
-                  <p className="min-w-0 text-sm text-slate-700">
-                    <span className="font-bold">{item.title[lang]}</span>
-                    <span className="text-slate-400"> · {item.body[lang]}</span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={() => setOpen(false)}>
-              {c.close}
-            </button>
-          </section>
-        </div>
-      )}
-    </>
-  );
-}
-
-// The Feed page bell: new reviews on your shares and replies to your reviews.
-function NoticesButton({
+// The bell on the home page. News about you comes first (reviews on your shares, replies to your
+// reviews), then what's new in the app. A dot shows until both have been seen.
+function BellButton({
   lang,
   notices,
   seenUpTo,
@@ -3399,35 +3322,41 @@ function NoticesButton({
 }) {
   const c = copy[lang];
   const [open, setOpen] = useState(false);
+  const [seenUpdate, setSeenUpdate] = useState(readUpdatesSeen);
   // What was unread when the sheet opened, so it stays highlighted while it's open.
   const [unreadAtOpen, setUnreadAtOpen] = useState("");
-  const hasNew = notices.some((notice) => notice.createdAt > seenUpTo);
-  const shown = notices;
+  const latest = appUpdates[0].id;
+  const hasNew = seenUpdate !== latest || notices.some((notice) => notice.createdAt > seenUpTo);
+  const label = lang === "zh" ? "通知" : "Notifications";
+  const openSheet = () => {
+    setUnreadAtOpen(seenUpTo);
+    setOpen(true);
+    onOpened();
+    setSeenUpdate(latest);
+    try {
+      window.localStorage.setItem(updatesSeenKey, latest);
+    } catch {
+      // Then the dot just shows again next time.
+    }
+  };
   return (
     <>
-      <button
-        className="relative glass-ghost grid h-9 w-9 place-items-center rounded-full text-slate-900 transition active:scale-90"
-        onClick={() => {
-          setUnreadAtOpen(seenUpTo);
-          setOpen(true);
-          onOpened();
-        }}
-        aria-label={c.noticesTitle}
-        title={c.noticesTitle}
-      >
-        <Icon name="notifications" filled={hasNew} />
+      <button className="glass-ghost relative grid h-9 w-9 place-items-center rounded-full text-slate-800 transition active:scale-90" onClick={openSheet} aria-label={label} title={label}>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" fill={hasNew ? "currentColor" : "none"} fillOpacity={hasNew ? 0.15 : 0} />
+          <path d="M10 20.5a2 2 0 0 0 4 0" />
+        </svg>
         {hasNew && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true" />}
       </button>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
           <button className="absolute inset-0 bg-slate-950/35" onClick={() => setOpen(false)} aria-label={c.close} />
-          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={c.noticesTitle}>
-            <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
-            {shown.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">{c.noticesEmpty}</p>
-            ) : (
-              <ul className="mt-3 space-y-1">
-                  {shown.slice(0, 20).map((notice) => {
+          <section className="sheet-up relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[#ecebe8] p-5 pb-8 shadow-nav sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label={label}>
+            {notices.length > 0 && (
+              <>
+                <h2 className="text-lg font-extrabold">{c.noticesTitle}</h2>
+                <ul className="mb-6 mt-3 space-y-1">
+                  {notices.slice(0, 20).map((notice) => {
                     const placeName = localizePlace(notice.place, lang).name;
                     const unread = notice.createdAt > unreadAtOpen;
                     const hue = [...notice.author].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
@@ -3448,7 +3377,7 @@ function NoticesButton({
                               <span className="font-bold">{notice.author}</span>{" "}
                               {(notice.kind === "review" ? c.noticeReviewed : c.noticeReplied).replace("{place}", placeName)}
                             </span>
-                            <span className="mt-0.5 block truncate text-xs text-slate-400">
+                            <span className="mt-0.5 block truncate text-xs text-slate-500">
                               “{notice.text}” · {timeAgo(notice.createdAt, lang)}
                             </span>
                           </span>
@@ -3457,7 +3386,22 @@ function NoticesButton({
                     );
                   })}
                 </ul>
+              </>
             )}
+            <h2 className="text-lg font-extrabold">{c.updatesTitle}</h2>
+            <ul className="mt-4 space-y-3">
+              {appUpdates.map((item) => (
+                <li key={item.id} className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-500">
+                    <Icon name={item.icon} />
+                  </span>
+                  <p className="min-w-0 text-sm text-slate-700">
+                    <span className="font-bold">{item.title[lang]}</span>
+                    <span className="text-slate-500"> · {item.body[lang]}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
             <button className="mt-5 w-full rounded-full bg-sky-500 py-3 text-sm font-bold text-white" onClick={() => setOpen(false)}>
               {c.close}
             </button>
@@ -3472,7 +3416,9 @@ const posterTipKey = "eurotour:poster-tip";
 
 function DiscoveryPage({
   lang,
-  setLang,
+  notices,
+  noticesSeen,
+  onNoticesOpened,
   profileName,
   litCount,
   onOpenTrips,
@@ -3489,7 +3435,9 @@ function DiscoveryPage({
   onOpenChristmas,
 }: {
   lang: Lang;
-  setLang: (lang: Lang) => void;
+  notices: (Notice & { place: Place })[];
+  noticesSeen: string;
+  onNoticesOpened: () => void;
   profileName: string;
   litCount: number;
   // The "where next" board: its shuffled cities, and which one is up (null = closed).
@@ -3535,10 +3483,7 @@ function DiscoveryPage({
       <header>
         <div className="flex items-center justify-between border-b-[1.5px] border-slate-900 pb-2">
           <span className="text-[11px] font-semibold tracking-[0.08em]">BEEN THERE</span>
-          <div className="flex items-center gap-2">
-            <UpdatesButton lang={lang} />
-            <LanguageToggle lang={lang} setLang={setLang} />
-          </div>
+          <BellButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
         </div>
         <h1 className="mt-6 text-[4.25rem] font-black leading-[0.84] tracking-[-0.06em]">
           Where
@@ -3611,13 +3556,8 @@ function FeedPage({
   onOpenPlace,
   onSave,
   saved,
-  notices,
-  noticesSeen,
-  onNoticesOpened,
-  onOpenChristmas,
 }: {
   lang: Lang;
-  onOpenChristmas: () => void;
   sharedPlaces: Place[];
   allPlaces: Place[];
   sharedStatus: LoadStatus;
@@ -3629,9 +3569,6 @@ function FeedPage({
   onOpenPlace: (place: Place) => void;
   onSave: (id: string) => void;
   saved: string[];
-  notices: (Notice & { place: Place })[];
-  noticesSeen: string;
-  onNoticesOpened: () => void;
 }) {
   const c = copy[lang];
   // New shares and new reviews in one list, newest first. A review only shows when its place
@@ -3671,7 +3608,6 @@ function FeedPage({
               <Icon name="refresh" />
             </span>
           </button>
-          <NoticesButton lang={lang} notices={notices} seenUpTo={noticesSeen} onOpened={onNoticesOpened} onOpenPlace={onOpenPlace} />
           <button
             className="glass-ghost grid h-9 w-9 place-items-center rounded-full text-sky-600 transition active:scale-90"
             onClick={() => onShare()}
@@ -3683,8 +3619,6 @@ function FeedPage({
         </div>
         }
       />
-      {/* Something fresh at the top while the season lasts, so the feed never feels stale. */}
-      {showChristmas() && <ChristmasBanner lang={lang} onOpen={onOpenChristmas} />}
       {sharedStatus === "loading" ? (
         <LoadingState title={c.loadingPlaces} hint={c.loadingHint} />
       ) : sharedStatus === "error" ? (
@@ -7258,23 +7192,20 @@ function buildReplayData(name: string, records: CityRecords & { visitedCountries
   const poster = buildPosterData(name, visitedCountries, trips, places, visitedPlaceIds, records.visitedCities);
   const coords = new Map([...cityCoords, ...exchangeCities].map((city) => [city.name.toLowerCase(), city]));
   const color = (code: string) => (flagColors[code] ?? defaultFlag).base;
-  const been = places.filter((place) => visitedPlaceIds.includes(place.id) || trips.some((trip) => trip.placeIds.includes(place.id)));
+  // Only your own photos (the cover you uploaded for a country), each shown once. Stops without
+  // one stay on the globe.
   const usedPhotos = new Set<string>();
-  const photosFor = (code: string, city: string, placeIds: string[] = []) => {
-    const cover = covers[code];
-    const own = cover?.photo && !usedPhotos.has(cover.photo) ? [cover.photo] : [];
-    // The trip's own places first, then others you went to in that city.
-    const near = been.filter((place) => place.country === code && place.image && (placeIds.includes(place.id) || (city && sameCity(place.city, city))));
-    const ranked = [...near].sort((a, b) => Number(placeIds.includes(b.id)) - Number(placeIds.includes(a.id)) || Number(b.id === cover?.placeId) - Number(a.id === cover?.placeId));
-    const picked = [...own, ...ranked.map((place) => place.image!)].filter((photo) => !usedPhotos.has(photo)).slice(0, 2);
-    picked.forEach((photo) => usedPhotos.add(photo));
-    return picked;
+  const photosFor = (code: string) => {
+    const own = covers[code]?.photo;
+    if (!own || usedPhotos.has(own)) return [];
+    usedPhotos.add(own);
+    return [own];
   };
   const stops: ReplayStop[] = [];
-  const add = (code: string, city: string, when: string, placeIds?: string[]) => {
+  const add = (code: string, city: string, when: string) => {
     const country = countryName(code, "en");
     const found = coords.get(city.toLowerCase());
-    stops.push({ title: city || country, country, code, color: color(code), when, lng: found?.lng, lat: found?.lat, photos: photosFor(code, city, placeIds) });
+    stops.push({ title: city || country, country, code, color: color(code), when, lng: found?.lng, lat: found?.lat, photos: photosFor(code) });
   };
   const doneCities = new Set<string>();
   const doneCountries = new Set<string>();
@@ -7295,7 +7226,7 @@ function buildReplayData(name: string, records: CityRecords & { visitedCountries
     // The same city twice in a row isn't a journey.
     if (stops.at(-1) && doneCities.has(key) && stops.at(-1)!.title === (city || countryName(trip.country, "en"))) continue;
     doneCities.add(key);
-    add(trip.country, city, posterRange([trip.month]).short, trip.placeIds);
+    add(trip.country, city, posterRange([trip.month]).short);
     addOthers(trip.country);
   }
   visitedCountries.forEach(addOthers);
@@ -7370,9 +7301,6 @@ function TripsPage({
         title="Trips."
         action={
           <div className="flex items-center gap-2 pb-1">
-          <span className="text-slate-400" title={c.privateNote} aria-label={c.privateNote}>
-            <Icon name="lock" />
-          </span>
           {/* Make a "Been there." poster of your trips. */}
           {visitedCountries.length > 0 && (
             <button
@@ -7937,6 +7865,7 @@ function MyReviewsPage({
 
 function ProfilePage({
   lang,
+  setLang,
   savedPlaces,
   visitedPlaces,
   reviewCount,
@@ -7956,9 +7885,9 @@ function ProfilePage({
   onShowInstall,
   onSignOut,
   onClaim,
-  makePosterData,
 }: {
   lang: Lang;
+  setLang: (lang: Lang) => void;
   savedPlaces: Place[];
   visitedPlaces: Place[];
   reviewCount: number;
@@ -7977,10 +7906,8 @@ function ProfilePage({
   onOpenReviews: () => void;
   onShowInstall: () => void;
   onSignOut: () => void;
-  makePosterData: () => PosterData;
   onClaim: (text: string) => Promise<"done" | "invalid" | "wrong" | "network">;
 }) {
-  const [posterOpen, setPosterOpen] = useState(false);
   const c = copy[lang];
   const [editing, setEditing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -7990,7 +7917,6 @@ function ProfilePage({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
-  const checkInCount = visitedPlaces.length;
   const countIn = (codes: string[]) => visitedCountries.filter((code) => codes.includes(code)).length;
   const medal = (id: AchievementId, icon: string, done: number, total: number) => ({
     id,
@@ -8021,17 +7947,8 @@ function ProfilePage({
     medal("seasons", "calendar_month", new Set(trips.map((trip) => trip.month.slice(5, 7)).filter(Boolean)).size, 4),
     medal("perfect", "hotel_class", trips.some((trip) => trip.rating === 5) ? 1 : 0, 1),
   ];
-  // Three medals on the profile: up to two that are under way, then easy locked ones to aim for,
-  // then earned ones if there's still room.
-  const inProgress = achievements.filter((achievement) => !achievement.current && achievement.done > 0).sort((a, b) => b.progress - a.progress);
-  const locked = achievements.filter((achievement) => achievement.done === 0).sort((a, b) => a.total - b.total);
-  const shownMedals = [...inProgress.slice(0, 2), ...locked, ...inProgress.slice(2), ...achievements.filter((achievement) => achievement.current)].slice(0, 3);
+  const earned = achievements.filter((achievement) => achievement.current);
   const activeAchievement = achievements.find((achievement) => achievement.id === selectedAchievement);
-  const quests = [
-    { title: c.quests.saveTwo, done: Math.min(2, savedPlaces.length), total: 2, icon: "bookmark_add" },
-    { title: c.quests.reviewOne, done: Math.min(1, reviewCount), total: 1, icon: "edit_note" },
-    { title: c.quests.checkOne, done: Math.min(1, checkInCount), total: 1, icon: "where_to_vote" },
-  ];
   const initials = profileName
     .split(" ")
     .filter(Boolean)
@@ -8098,46 +8015,23 @@ function ProfilePage({
           ))}
         </div>
       </header>
-      <section className="glass-card rounded-[2rem] p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[1.6rem] font-black leading-none tracking-[-0.04em]">{c.badgeWall}</h2>
-          <button className="flex items-center text-sm font-bold text-sky-600" onClick={() => setShowAllMedals(true)}>
-            {c.allMedals} <Icon name="chevron_right" />
-          </button>
-        </div>
-        <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
-          {shownMedals.map((achievement) => (
-            <MedalButton key={achievement.id} {...achievement} onOpen={() => setSelectedAchievement(achievement.id)} />
+      {/* Honours in one row: the ones you have, and the rest a tap away. */}
+      <button className="glass-card flex w-full items-center gap-3 rounded-[2rem] px-5 py-4 text-left transition active:scale-[0.99]" onClick={() => setShowAllMedals(true)}>
+        <span className="flex-1 text-lg font-black tracking-[-0.03em]">{c.badgeWall}</span>
+        <span className="flex -space-x-2" aria-hidden="true">
+          {earned.slice(0, 4).map((achievement) => (
+            <span key={achievement.id} className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-gradient-to-br from-sky-400 to-blue-500 text-white">
+              <span className="material-symbols-outlined" style={{ fontSize: "1rem", fontVariationSettings: "'FILL' 1" }}>
+                {achievement.icon}
+              </span>
+            </span>
           ))}
-        </div>
-        {/* Honours and posters belong together: what you've done, then something to share. */}
-        {visitedCountries.length > 0 && (
-          <button
-            className="mt-5 flex w-full items-center gap-3 border-t border-white/60 pt-4 text-left transition active:scale-[0.99]"
-            onClick={() => setPosterOpen(true)}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-blue">
-              <Icon name="ios_share" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-black tracking-[-0.02em] text-slate-900">Been there.</span>
-              <span className="block text-xs font-semibold text-slate-500">{lang === "zh" ? "制作我的旅途海报" : "Make my trip poster"}</span>
-            </span>
-            <span className="text-slate-400"><Icon name="chevron_right" /></span>
-          </button>
-        )}
-      </section>
-      {posterOpen && <PosterSheet lang={lang} data={makePosterData()} onClose={() => setPosterOpen(false)} />}
-      {quests.some((quest) => quest.done < quest.total) && (
-        <section className="glass-card rounded-[2rem] p-4">
-          <SectionHeader title={c.weeklyQuest} icon="flag" />
-          <div className="mt-4 space-y-3">
-            {quests.map((quest) => (
-              <QuestRow key={quest.title} {...quest} completedLabel={c.completed} />
-            ))}
-          </div>
-        </section>
-      )}
+        </span>
+        <span className="text-sm font-bold text-slate-500">
+          {earned.length}/{achievements.length}
+        </span>
+        <span className="text-slate-400"><Icon name="chevron_right" /></span>
+      </button>
       <section className="glass-card divide-y divide-white/60 overflow-hidden rounded-[2rem]">
         {[
           ...(installPlatform() === "standalone" || installPlatform() === "desktop"
@@ -8153,6 +8047,12 @@ function ProfilePage({
             <span className="text-slate-300"><Icon name="chevron_right" /></span>
           </button>
         ))}
+        <div className="flex items-center gap-3 px-5 py-3 text-sm font-bold text-slate-700">
+          <span className="text-sky-500"><Icon name="translate" /></span>
+          {/* In both languages, so it can be found from the wrong one. */}
+          <span className="flex-1">语言 · Language</span>
+          <LanguageToggle lang={lang} setLang={setLang} />
+        </div>
       </section>
       {feedbackOpen && <ReportSheet lang={lang} target={{ type: "app", id: "" }} onClose={() => setFeedbackOpen(false)} />}
       {transferOpen && <TransferSheet lang={lang} onClose={() => setTransferOpen(false)} />}
@@ -9509,37 +9409,4 @@ function AchievementDetailSheet({
   );
 }
 
-function QuestRow({
-  title,
-  done,
-  total,
-  icon,
-  completedLabel,
-}: {
-  title: string;
-  done: number;
-  total: number;
-  icon: string;
-  completedLabel: string;
-}) {
-  const complete = done >= total;
-  const progress = Math.round((done / total) * 100);
-  return (
-    <article className="flex items-center gap-3 rounded-[1.5rem] bg-sky-50/70 p-3">
-      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${complete ? "bg-sky-500 text-white" : "bg-white text-sky-500"}`}>
-        <Icon name={complete ? "check" : icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="truncate text-sm font-bold">{title}</h3>
-          <span className="shrink-0 text-xs font-bold text-slate-500">{done}/{total}</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
-          <div className="h-full rounded-full bg-sky-400 transition-all duration-700" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
-      {complete && <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-sky-600">{completedLabel}</span>}
-    </article>
-  );
-}
 
