@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, type RefObject } from "react";
+import { isMorphing } from "./photo-morph";
 
 // GSAP is loaded once, early (see the app's first effect), so a reveal can hide its items
 // before the first paint instead of flashing them.
@@ -14,6 +15,8 @@ export function useBatchReveal(ref: RefObject<HTMLElement | null>, key: unknown,
     const root = ref.current;
     if (!root || key === undefined) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Coming back from a place: the list is where you left it, already in view.
+    if (isMorphing()) return;
     let cleanup = () => {};
     let cancelled = false;
     loadGsap().then(([{ gsap }, { ScrollTrigger }]) => {

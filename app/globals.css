@@ -137,7 +137,7 @@ html:has(input:focus, textarea:focus) *::after {
 
 /* Frosted glass for feed cards: lets the blue grain behind show through, blurred. */
 .glass-card {
-  background: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.54);
   border: 1px solid rgba(255, 255, 255, 0.7);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
@@ -215,7 +215,7 @@ html:has(input:focus, textarea:focus) *::after {
 .glass-card:has(input, textarea) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.64);
 }
 
 /* Glass text boxes (reviews, trip notes). */
@@ -465,6 +465,100 @@ html:has(input:focus, textarea:focus) *::after {
   }
 }
 
+/* Trip replay: the player grows in; while it loads, a small blue globe breathes. */
+.replay-in {
+  animation: replay-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.replay-loading {
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 28%, #5f74ff, #2340ff 55%, #1526ab);
+  animation: replay-loading 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes replay-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes replay-loading {
+  from {
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+}
+
+/* Trips map, first time after opening the app: the route draws itself through the cities. */
+.map-route path {
+  stroke-dasharray: 1 1;
+  animation: map-route 1.8s 0.9s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+.map-route circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-dot 420ms calc(0.8s + var(--i) * 0.18s) cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes map-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes map-dot {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Small text straight on the page: a glow in the page's own colour, invisible on the plain
+   background, that lifts the words off the blue when it runs behind them. */
+.soft-halo {
+  text-shadow:
+    0 0 3px rgba(238, 237, 232, 0.9),
+    0 0 8px rgba(238, 237, 232, 0.85),
+    0 0 16px rgba(238, 237, 232, 0.7);
+}
+
+/* Photo to page (app/photo-morph.ts): the tapped photo grows into the place page while the rest
+   cross-fades. The page's own entrance is off, so the two don't play on top of each other. */
+html[data-morph] :is(.page-expand, .page-back, .page-slide, .page-fade, .detail-hero, .detail-rise) {
+  animation: none;
+}
+html[data-morph] .page-veil {
+  display: none;
+}
+
+/* The buttons and the bottom bar stay on top of the moving photo. */
+html[data-morphing] .detail-bar {
+  view-transition-name: place-bar;
+}
+html[data-morphing] .bottom-nav {
+  view-transition-name: bottom-nav;
+}
+html[data-morphing] .bottom-nav > * {
+  background-color: rgba(255, 255, 255, 0.86);
+}
+
+::view-transition-group(place-photo) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(place-photo),
+::view-transition-new(place-photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 320ms;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
 /* "More below" arrow: a gentle bob. */
 .scroll-hint {
   animation: scroll-hint 1.6s ease-in-out infinite;
@@ -551,6 +645,10 @@ html:has(input:focus, textarea:focus) *::after {
   }
 
   .segmented-pill,
+  .replay-in,
+  .replay-loading,
+  .map-route path,
+  .map-route circle,
   .welcome-rise,
   .welcome-ticker,
   .picker-popover,
