@@ -7,7 +7,7 @@ import test from "node:test";
 // place so the "can't type" bug can't quietly come back.
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-const sources = ["page.tsx", "transfer-sheet.tsx", "christmas-page.tsx", "stats/page.tsx"].map((file) => ({
+const sources = ["page.tsx", "backup-sheet.tsx", "christmas-page.tsx", "stats/page.tsx"].map((file) => ({
   file,
   text: readFileSync(new URL(`../app/${file}`, import.meta.url), "utf8"),
 }));

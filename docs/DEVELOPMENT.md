@@ -75,6 +75,7 @@ npm run deploy
 |---|---|
 | 内置地点（名字、介绍、小贴士） | `content/new-places.csv`，用 Excel / Numbers 打开，一行一个地点，中英文并排 |
 | 地点照片 | `content/place-photos.csv`，换 `photo_url` 就行，说明见 `content/README.md` |
+| 用了新图标之后更新字体 | `npm run fonts`。字体只含用到的图标，忘了跑的话 `npm test` 会提醒 |
 | 一眼检查所有照片 | `npm run photos:review`，会生成一个只在本地看的 `photo-review.html` |
 | 用自己拍的照片 | 放进 `public/places/`，表格里填 `/places/文件名.jpg` |
 | 趣味合集里有哪些地点 | `app/page.tsx` 里搜 `const collections` |
@@ -137,7 +138,11 @@ app/
   popular-places.ts     旅途记录用的预设景点
   cities.ts             城市中英文对照
   europe-map.ts         欧洲地图的国界路径
+  local-data.ts         存在手机里的数据，都从这里读写
+  backup.ts             自动备份：加密、保存、找回
+  fonts/                自带的图标和文字字体（`npm run fonts` 生成）
   api/
+    backup/             自动备份：只存手机上加密好的内容，不存找回码
     spots/              分享地点：发布、编辑、删除
     spot-photo/         分享地点的照片
     spot-avatar/        分享者头像

@@ -179,7 +179,7 @@ const hueOf = (text: string) => [...text].reduce((total, char) => total + char.c
 const initial = (text: string) => text.trim().slice(0, 1).toUpperCase() || "?";
 
 function Icon({ name, className = "" }: { name: string; className?: string }) {
-  return <span className={`material-symbols-outlined ${className}`}>{name}</span>;
+  return <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>{name}</span>;
 }
 
 const subscribeToNothing = () => () => {};
@@ -1070,7 +1070,7 @@ type FoundSpot = { id: string; name: string; city: string; author: string; creat
 type FoundReview = { id: string; placeId: string; text: string; author: string; createdAt: string; hidden: number };
 
 // Recovery for someone who lost their phone's data. Search their nickname, tick what they
-// posted, and give them the code: in the app they open 我的 → 迁移数据 → 迁入这台设备 (or the link on
+// posted, and give them the code: in the app they open 我的 → 备份 → 输入找回码 (or the link on
 // the welcome page) and enter it. Their places become editable again and their reviews count
 // as theirs. Check it's really them first: anyone can type any nickname, and making a code
 // replaces the edit key on the ticked places.
@@ -1190,7 +1190,7 @@ function RecoverPanel({ statsKey }: { statsKey: string }) {
           <p className="mt-2 text-sm text-slate-600">
             包含 {result.places} 个地点、{result.reviews} 条点评。7 天内有效，只能用一次。
           </p>
-          <p className="mt-1 text-xs text-slate-400">TA 在 App 里打开「我的 → 迁移数据 → 迁入这台设备」（或欢迎页的「输入迁移码」），输入这个码。不会覆盖 TA 现在手机上的数据。收藏、旅途日记和仅自己可见的地点只存在原来的手机里，找不回来。</p>
+          <p className="mt-1 text-xs text-slate-400">TA 在 App 里打开「我的 → 备份 → 输入找回码」（或欢迎页的「输入找回码」），输入这个码。不会覆盖 TA 现在手机上的数据。收藏、旅途日记和仅自己可见的地点不在这个码里；如果 TA 存过自己的 12 位找回码，用那个就能全部找回。</p>
         </Card>
       )}
       {message && <p className="text-sm font-bold text-rose-500">{message}</p>}

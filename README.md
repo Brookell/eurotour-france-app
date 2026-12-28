@@ -40,8 +40,8 @@ Been There 把这些经验收集起来，变成下一个同学的周末攻略。
 
 ## 你的数据
 
-- 收藏、去过的国家和旅途**只存在你的手机里**，别人看不到。清除浏览器数据或者点「退出登录」就会删掉
-- 换手机时，用「我的 → 迁移数据」带走
+- 收藏、去过的国家和旅途存在你的手机里，别人看不到
+- 开着自动备份，会加密再存一份。换手机，或者记录不见了，**输入找回码就能全部找回**。码在「我的 → 备份」，记得存好，弄丢了我们也找不回
 - 公开的分享、评论和昵称，所有人都能看到
 - 我们会统计访问次数，也会记下你开始使用时填的名字，只有 Been There 团队能看到
 - 完整说明在「我的 → 隐私说明」
@@ -76,8 +76,8 @@ Halfway through an exchange, everyone has stories: a sunset in Prague, a pastel 
 
 ### Your data
 
-- Saved places, visited countries and trips **stay on your phone**. Clearing your browser data or signing out deletes them
-- Changing phones? Use *Move my data* in your profile
+- Saved places, visited countries and trips live on your phone, where nobody else can see them
+- With automatic backup on, an encrypted copy is kept too. New phone, or everything gone? **Your recovery code brings it all back.** It's under *Backup* in your profile. Keep it safe: we can't recover it for you
 - Anything you share publicly, including your nickname, can be seen by everyone
 - We count visits and keep the name you enter at setup, which only the Been There team can see
 - The full privacy note is in your profile

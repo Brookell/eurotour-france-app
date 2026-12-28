@@ -83,7 +83,7 @@ const typeIcons: Record<ChristmasType, string> = {
 
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
   return (
-    <span className="material-symbols-outlined" style={{ fontVariationSettings: filled ? "'FILL' 1" : "'FILL' 0" }}>
+    <span aria-hidden="true" className="material-symbols-outlined" style={{ fontVariationSettings: filled ? "'FILL' 1" : "'FILL' 0" }}>
       {name}
     </span>
   );
